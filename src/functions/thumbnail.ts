@@ -30,7 +30,7 @@ export function thumbnail(content: string) {
 
   // The first graph only: the others use the same coordinates and would draw on top of it.
   const graphs = splitGraphs(content);
-  const boxes = parseNodes((graphs.find((g) => g.kind !== 'widget') ?? graphs[0]).text).slice(0, 400).map((n) => ({
+  const boxes = parseNodes((graphs.find((g) => g.kind !== 'widget' && g.kind !== 'cpp') ?? graphs[0]).text).slice(0, 400).map((n) => ({
     // Capped so a crafted paste with thousands of pins cannot stall the drawing.
     ...n, pins: n.pins.slice(0, 40).map((p) => ({ ...p, links: p.links.slice(0, 20) })), w: 220, h: 36 + Math.min(12, Math.max(1, n.pins.length)) * 18,
   }));

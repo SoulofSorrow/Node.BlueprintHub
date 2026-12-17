@@ -4,7 +4,9 @@
 
 **Graphs**: paste and view 11 graph types (function, function library, macro library and Widget Blueprint included), resizable and fullscreen viewer, copy nodes, versions.
 
-**Whole blueprints**: event graphs, functions, macros and the widget Designer hierarchy nested in one blueprint, with a graph list, tabs, breadcrumb and double-click to open a call.
+**C++**: `.h` and `.cpp` files inside a blueprint, with syntax colours, **Copy code**, and jumps from call and variable nodes to the declaration.
+
+**Whole blueprints**: event graphs, functions, macros and the widget Designer hierarchy nested in one blueprint, with a graph list, tabs, breadcrumb and double-click a call to go to its function, macro or event node.
 
 **Accounts**: register, sign in, password reset, guest accounts with upgrade, Google sign-in (needs credentials), bio and avatar.
 

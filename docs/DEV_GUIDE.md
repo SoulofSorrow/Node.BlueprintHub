@@ -95,6 +95,10 @@ old rows valid. Code that draws or edits must call `splitGraphs` first, because 
 between graphs. Pages call `mountBlueprint` (`blueprint.js`), which mounts one viewer per graph the first time it
 is shown; a save posts all of them. `widgets.js` reads the Designer hierarchy.
 
+**C++ files are one more section kind** (`cpp`). Anything that reads nodes skips them by itself, since they have
+no `Begin Object` blocks; type detection, thumbnails and diffs filter them out explicitly. `cpp.js` colours code
+and finds declarations with patterns, not a parser, so unusual formatting can miss a link.
+
 **No third-party viewer.** Write viewer code from Unreal's clipboard text and editor behaviour, never from
 another site's source.
 

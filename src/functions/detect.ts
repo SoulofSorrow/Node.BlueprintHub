@@ -16,9 +16,10 @@ const typeOf = (text: string) => MARKERS.find(([marker]) => text.includes(marker
 
 /** A blueprint with several graphs is typed by its event graphs; its functions do not make it a function. */
 export function detectType(text: string, classTag = '') {
-  const graphs = splitGraphs(text);
+  // C++ may mention any node class, so it does not count.
+  const graphs = splitGraphs(text).filter((g) => g.kind !== 'cpp');
   if (classTag === 'Widget' || graphs.some((g) => g.kind === 'widget')) return 'widget-blueprint';
-  if (graphs.length === 1) return typeOf(text);
+  if (graphs.length === 1) return typeOf(graphs[0].text);
   const type = typeOf(graphs.filter((g) => g.kind === 'graph').map((g) => g.text).join('\n'));
   return type === 'function' ? 'blueprint' : type;
 }

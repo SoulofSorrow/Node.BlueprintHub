@@ -5,7 +5,7 @@ import { angled, curved, WIRE_STYLES } from './wires.js';
 import { el, helpDialog, setIcon, SVG, tool } from './ui.js';
 import { editor } from './editor.js';
 import { conversions, convertOperator, convertType } from './edit.js';
-import { look, member, pinColour, pinTip, property, replication, unescape, usesReplicated, words } from './kinds.js';
+import { eventNode, localCall, look, member, pinColour, pinTip, property, replication, unescape, usesReplicated, words } from './kinds.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
 /** @typedef {import('./parse.js').Pin} Pin */
@@ -99,6 +99,7 @@ function drawNode(/** @type {GraphNode} */ node, /** @type {Map<string, HTMLElem
 }
 
 /** @typedef {{ slug: string, title: string }} NodeLink */
+/** @typedef {{ label: string, go: () => void }} Target somewhere in this blueprint that a node leads to */
 
 const isVariable = (/** @type {GraphNode} */ node) => node.cls === 'K2Node_VariableGet' || node.cls === 'K2Node_VariableSet';
 
@@ -225,7 +226,7 @@ const store = (/** @type {string} */ value) => { try { localStorage.setItem('bh-
  * @param {{ height?: string, replicated?: string, repnotify?: string, type?: string, links?: Record<string, NodeLink>,
  *   edit?: { action: string, csrf: string },
  *   save?: { action: string, csrf: string, base: string }, onChange?: (content: string) => void,
- *   name?: string, screen?: HTMLElement, open?: (node: GraphNode) => boolean,
+ *   name?: string, screen?: HTMLElement, find?: (node: GraphNode) => Target | undefined,
  *   whole?: (content: string) => string, changed?: () => boolean, session?: { saved: boolean } }} [options]
  */
 export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ holder, options = {}) {
@@ -303,16 +304,25 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     route();
   });
 
+  /** Where a call leads inside this blueprint: a node of this graph first, then another graph. */
+  const target = (/** @type {GraphNode} */ node) => {
+    const call = localCall(node);
+    const event = call?.kind === 'function' ? eventNode(nodes, call.name) : undefined;
+    if (call && event) return { label: call.name, go: () => focus(call.name) };
+    return options.find?.(node);
+  };
+
   function draw() {
     /** @type {Map<string, HTMLElement>} */
     const dots = new Map();
     boxes = nodes.map((node) => {
       const box = drawNode(node, dots);
       if (usesReplicated(node, options.replicated ?? '')) box.append(el('gv-replicated'));
+      const local = target(node);
       const link = links[keyOf(node)];
-      if (link) {
+      if (local || link) {
         const badge = el('gv-link', '', 'span');
-        setIcon(badge, 'link', `Double-click to open: ${link.title}`);
+        setIcon(badge, 'link', local ? `Double-click to go to: ${local.label}` : `Double-click to open: ${link.title}`);
         box.append(badge);
       }
       return box;
@@ -370,6 +380,18 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     x = (frame.clientWidth - width * scale) / 2 - left * scale;
     y = (frame.clientHeight - height * scale) / 2 - top * scale;
     apply();
+  }
+  /** Puts the event of that name in the middle and marks it for a moment. */
+  function focus(/** @type {string} */ name) {
+    const found = eventNode(nodes, name);
+    const box = found && boxes[nodes.indexOf(found)];
+    if (!found || !box) return;
+    scale = Math.max(scale, 0.75);
+    x = frame.clientWidth / 2 - (found.x + box.offsetWidth / 2) * scale;
+    y = frame.clientHeight / 2 - (found.y + box.offsetHeight / 2) * scale;
+    apply();
+    box.classList.add('gv-found');
+    setTimeout(() => box.classList.remove('gv-found'), 1600);
   }
   draw();
   fit();
@@ -453,8 +475,11 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   // Double left-click follows a node's link.
   frame.addEventListener('dblclick', (event) => {
     const index = nodeAt(event);
-    // A function or macro kept in this blueprint opens here, as in the editor.
-    if (index < 0 || options.open?.(nodes[index]) || !keyOf(nodes[index])) return;
+    if (index < 0) return;
+    // A call to something in this blueprint goes there, as in the editor.
+    const local = target(nodes[index]);
+    if (local) return local.go();
+    if (!keyOf(nodes[index])) return;
     const link = links[keyOf(nodes[index])];
     if (!link) {
       notice(options.edit ? 'Not linked yet. Double right-click the node to link it.'
@@ -514,5 +539,5 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   };
   frame.addEventListener('wheel', (event) => { if (!menu.contains(/** @type {Node} */ (event.target))) closeMenu(); }, { passive: true });
   frame.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeMenu(); });
-  return { refresh: editing.mark };
+  return { refresh: editing.mark, focus };
 }

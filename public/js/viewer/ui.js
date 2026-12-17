@@ -58,7 +58,7 @@ export const CONTROLS = [
   ['Right-click an operator node', 'Convert the operator or its pin type'],
   ['Double right-click a node', 'Raw text, link and replication settings'],
   ['Double left-click a linked node', 'Open its blueprint in a new tab'],
-  ['Double left-click a function or macro call', 'Open that graph, when this blueprint has it'],
+  ['Double left-click a call to your own event, function or macro', 'Go to that node or graph'],
   ['Graph list, tabs and arrows', 'Move between event graph, functions, macros and designer'],
 ];
 export const EDITING = [

@@ -12,7 +12,12 @@ Keep a whole Blueprint under one link. On **Create** or **Edit**, paste the even
 in its box. Type the name as it is in Unreal (a function's name is filled in when its entry node is in the paste).
 
 On the page, pick graphs in **My Blueprint**, use the tabs and arrows, or double-click a function or macro call.
+Double-clicking a call to your own custom event jumps to the event's node, even in the same graph.
 **Copy nodes** takes the graph on screen.
+
+**C++**: press the same add button and paste a `.h` or `.cpp` file (up to the paste size limit, shared with the
+graphs). Name it like the file. Double-click a function call or a variable node to jump to where the file declares it.
+**Copy code** takes the file on screen.
 
 **Widget Blueprints**: paste the event graph and functions as above. For the Designer, select the widgets in the
 Hierarchy, copy, and paste them in their own box. The page shows the widget tree, not the drawn layout.

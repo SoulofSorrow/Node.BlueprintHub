@@ -2,12 +2,12 @@
 // Unreal's own lines at column 0 are only "Begin Object" and "End Object", so a header cannot be mistaken.
 // Text without headers is a single event graph, which is every blueprint saved before this.
 
-/** @typedef {'graph' | 'function' | 'macro' | 'widget'} GraphKind */
+/** @typedef {'graph' | 'function' | 'macro' | 'widget' | 'cpp'} GraphKind */
 /** @typedef {{ kind: GraphKind, name: string, text: string }} Graph */
 
-export const KINDS = /** @type {const} */ (['graph', 'function', 'macro', 'widget']);
+export const KINDS = /** @type {const} */ (['graph', 'function', 'macro', 'widget', 'cpp']);
 export const MAX_GRAPHS = 40;
-const HEADER = /^#graph (graph|function|macro|widget) (.*)$/;
+const HEADER = /^#graph (graph|function|macro|widget|cpp) (.*)$/;
 
 export const cleanName = (/** @type {string} */ name) => name.replace(/[\r\n]+/g, ' ').trim().slice(0, 80);
 
@@ -40,11 +40,13 @@ export function graphProblem(/** @type {string} */ content) {
   const graphs = splitGraphs(content);
   if (graphs.length > MAX_GRAPHS) return `A blueprint holds ${MAX_GRAPHS} graphs at most.`;
   const seen = new Set();
-  for (const { name, text } of graphs) {
-    if (!name) return 'Every graph needs a name.';
+  for (const { kind, name, text } of graphs) {
+    if (!name) return 'Every graph and file needs a name.';
     if (seen.has(name.toLowerCase())) return `Two graphs are called "${name}".`;
     seen.add(name.toLowerCase());
-    if (!/^\s*Begin Object\b/m.test(text)) return `The graph "${name}" has no Unreal text in it.`;
+    if (kind === 'cpp') {
+      if (!text.trim()) return `The file "${name}" is empty.`;
+    } else if (!/^\s*Begin Object\b/m.test(text)) return `The graph "${name}" has no Unreal text in it.`;
   }
   return '';
 }
@@ -60,5 +62,11 @@ export function guessGraph(/** @type {string} */ text) {
   }
   if (/^Begin Object Class=\/Script\/UMG\./m.test(text)) return { kind: 'widget', name: 'Designer' };
   if (/^Begin Object Class=\S*K2Node_Tunnel\b/m.test(text)) return { kind: 'macro', name: '' };
+  if (!/^Begin Object\b/m.test(text) && /^\s*#(include|pragma)\b|\bU(CLASS|STRUCT|FUNCTION|PROPERTY)\s*\(|\b\w+::\w+\s*\(/m.test(text)) {
+    // A header is named after its class, a source file after the class its functions belong to.
+    const declared = /\b(?:class|struct)\s+(?:\w+_API\s+)?[AUFI](\w+)/.exec(text)?.[1];
+    const defined = /\b[AUF](\w+)::\w+\s*\(/.exec(text)?.[1];
+    return { kind: 'cpp', name: declared ? `${declared}.h` : defined ? `${defined}.cpp` : '' };
+  }
   return { kind: 'graph', name: '' };
 }

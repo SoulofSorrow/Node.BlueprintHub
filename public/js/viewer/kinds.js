@@ -127,3 +127,25 @@ export function look(/** @type {GraphNode} */ node) {
 
 export const pinColour = (/** @type {import('./parse.js').Pin} */ pin) =>
   STRUCT_COLOURS[pin.subObject] ?? PIN_COLOURS[pin.category] ?? '#8a8a8a';
+
+/**
+ * The function, event or macro of this same Blueprint that a node calls; undefined when it calls something else.
+ * @returns {{ name: string, kind: 'function' | 'macro' } | undefined}
+ */
+export function localCall(/** @type {GraphNode} */ node) {
+  if (node.cls === 'K2Node_CallFunction') {
+    const self = node.lines.some((l) => l.startsWith('FunctionReference=(') && l.includes('bSelfContext=True'));
+    const name = self ? member(node, 'FunctionReference') : '';
+    return name ? { name, kind: 'function' } : undefined;
+  }
+  if (node.cls !== 'K2Node_MacroInstance') return undefined;
+  const line = node.lines.find((l) => l.startsWith('MacroGraphReference=('))?.slice(0, 1000) ?? '';
+  const name = /MacroGraph=[^,]*?:([^'",)]+)/.exec(line)?.[1];
+  // The engine's own macros are not in this Blueprint.
+  return name && !line.includes('/Engine/') ? { name, kind: 'macro' } : undefined;
+}
+
+/** The node where a called event starts: a custom event, or an overridden one. */
+export const eventNode = (/** @type {GraphNode[]} */ nodes, /** @type {string} */ name) => nodes.find((n) => (
+  (n.cls === 'K2Node_CustomEvent' && property(n, 'CustomFunctionName') === name)
+  || (n.cls === 'K2Node_Event' && member(n, 'EventReference') === name)));

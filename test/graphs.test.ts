@@ -3,7 +3,10 @@ import { test } from 'node:test';
 import { detectType } from '../src/functions/detect.ts';
 import { diffGraphs } from '../src/functions/graph.ts';
 import { graphProblem, guessGraph, joinGraphs, splitGraphs } from '../public/js/viewer/graphs.js';
+import { colourLines, declarationLine } from '../public/js/viewer/cpp.js';
 import { widgetTree } from '../public/js/viewer/widgets.js';
+import { eventNode, localCall } from '../public/js/viewer/kinds.js';
+import { parseNodes } from '../public/js/viewer/parse.js';
 import { created, graph, post, registered, setup } from './helpers.ts';
 
 const fn = `Begin Object Class=/Script/BlueprintGraph.K2Node_FunctionEntry Name="E"
@@ -67,4 +70,46 @@ test('one blueprint is saved and shown with its graphs', async () => {
   } finally {
     await close();
   }
+});
+
+test('a call to your own event leads to its node', () => {
+  const [call, event, other] = parseNodes(`Begin Object Class=/Script/BlueprintGraph.K2Node_CallFunction Name="C"
+   FunctionReference=(MemberName="OpenMenu",bSelfContext=True)
+End Object
+Begin Object Class=/Script/BlueprintGraph.K2Node_CustomEvent Name="E"
+   CustomFunctionName="OpenMenu"
+End Object
+Begin Object Class=/Script/BlueprintGraph.K2Node_CallFunction Name="O"
+   FunctionReference=(MemberParent="/Script/Engine.Actor",MemberName="OpenMenu")
+End Object`);
+  assert.deepEqual(localCall(call), { name: 'OpenMenu', kind: 'function' });
+  assert.equal(eventNode([call, event], 'OpenMenu'), event);
+  assert.equal(localCall(other), undefined);
+});
+
+const header = `#include "CoreMinimal.h"
+UCLASS()
+class GAME_API UMainMenu : public UUserWidget
+{
+	// void Commented();
+	UPROPERTY(EditAnywhere) float Volume = 1.f;
+	UFUNCTION(BlueprintCallable)
+	void ApplySettings();
+};`;
+
+test('a C++ file is part of the blueprint', () => {
+  const content = joinGraphs([{ kind: 'graph', name: 'EventGraph', text: graph }, { kind: 'cpp', name: 'MainMenu.h', text: header }]);
+  assert.equal(graphProblem(content), '');
+  assert.deepEqual(guessGraph(header), { kind: 'cpp', name: 'MainMenu.h' });
+  assert.equal(detectType(`${content}\n// AnimGraphNode_ K2Node_FunctionEntry`), 'blueprint');
+  assert.deepEqual(diffGraphs(content, content.replace('1.f', '2.f')).map((c) => [c.graph, c.name, c.status]), [['C++', 'MainMenu.h', 'changed']]);
+});
+
+test('declarations are found, comments and calls are not', () => {
+  assert.equal(declarationLine(header, 'ApplySettings', 'function'), 7);
+  assert.equal(declarationLine(header, 'Volume', 'variable'), 5);
+  assert.equal(declarationLine(header, 'Commented', 'function'), -1);
+  assert.equal(declarationLine('  Menu->ApplySettings();', 'ApplySettings', 'function'), -1);
+  assert.equal(declarationLine('void UMainMenu::ApplySettings()', 'ApplySettings', 'function'), 0);
+  assert.deepEqual(colourLines('/* a\nb */ int x;')[1][0], ['b */', 'comment']);
 });

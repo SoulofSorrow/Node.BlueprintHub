@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- C++ files can be added to a blueprint: coloured, copyable, compared between versions, and linked from the
+  nodes that call their functions or use their variables.
+- Double-click a call to your own custom event to jump to its node, in the same graph or another one.
 - One blueprint now holds all its graphs: event graphs, functions, macros and the widget designer, with a
   "My Blueprint" list, tabs, breadcrumb and back and forward. Double-click a function or macro call to open it.
 - Widget Blueprint support: a `widget-blueprint` type and the Designer's widget hierarchy.

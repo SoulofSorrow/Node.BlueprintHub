@@ -15,12 +15,13 @@
 
   function setHeight(value) {
     height = clamp(value);
-    for (const view of holder.querySelectorAll('.gv, .gv-widgets')) view.style.height = `${height}px`;
+    for (const view of holder.querySelectorAll('.gv, .gv-widgets, .gv-code')) view.style.height = `${height}px`;
     localStorage.setItem('bh-graph-height', String(height));
   }
 
   // The graph on screen. Copy nodes takes this one, since Unreal pastes into one graph at a time.
   let shown = source.value;
+  let copyLabel = 'Copy nodes';
   const copy = document.getElementById('copy-graph');
   const hint = document.getElementById('copy-hint');
 
@@ -38,7 +39,12 @@
       },
       onGraph: (graph) => {
         shown = graph.text;
+        if (copy) copy.textContent = copyLabel = graph.kind === 'cpp' ? 'Copy code' : 'Copy nodes';
         if (!hint) return;
+        if (graph.kind === 'cpp') {
+          hint.textContent = `${graph.name}, as the author posted it.`;
+          return;
+        }
         hint.textContent = graph.kind === 'widget' ? 'Then press Ctrl+V on the Hierarchy in the Widget Blueprint Designer.'
           : `Then press Ctrl+V in the Unreal graph editor${source.value.startsWith('#graph ') ? `, in ${graph.name}` : ''}.`;
       } }))
@@ -70,7 +76,7 @@
 
   document.addEventListener('fullscreenchange', () => {
     const full = document.fullscreenElement;
-    for (const view of holder.querySelectorAll('.gv, .gv-widgets')) view.style.height = full ? '' : `${height}px`;
+    for (const view of holder.querySelectorAll('.gv, .gv-widgets, .gv-code')) view.style.height = full ? '' : `${height}px`;
   });
 
   copy.addEventListener('click', async () => {
@@ -85,6 +91,6 @@
       box.remove();
     }
     copy.textContent = 'Copied';
-    setTimeout(() => { copy.textContent = 'Copy nodes'; }, 1500);
+    setTimeout(() => { copy.textContent = copyLabel; }, 1500);
   });
 })();

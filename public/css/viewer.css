@@ -202,3 +202,18 @@
   .gv-bp { grid-template-columns: minmax(0, 1fr); }
   .gv-side { border-right: 0; max-height: 160px; }
 }
+.gv-node.gv-found { outline: 3px solid #22d3ee; outline-offset: 4px; }
+
+/* C++ files. */
+.gv-code { position: relative; box-sizing: border-box; height: 600px; overflow: auto; margin: 0; padding: 10px 0; background: #1e1e1e; color: #d4d4d4;
+  font: 13px/1.5 ui-monospace, Consolas, monospace; text-align: left; tab-size: 4; counter-reset: line; }
+.gv-line { position: relative; padding-left: 7ch; white-space: pre; min-height: 1.5em; counter-increment: line; }
+.gv-line::before { content: counter(line); position: absolute; left: 1ch; width: 4ch; text-align: right; color: #6e6e6e; user-select: none; }
+.gv-line.gv-found { background: #264f78; }
+.gv-code .gv-code-comment { color: #6a9955; }
+.gv-code .gv-code-string { color: #ce9178; }
+.gv-code .gv-code-keyword { color: #569cd6; }
+.gv-code .gv-code-macro { color: #c586c0; }
+.gv-code .gv-code-type { color: #4ec9b0; }
+.gv-code .gv-code-number { color: #b5cea8; }
+.gv-bp:fullscreen .gv-code { flex: 1; min-height: 0; }

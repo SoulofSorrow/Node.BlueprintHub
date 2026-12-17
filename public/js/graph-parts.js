@@ -7,11 +7,11 @@ const field = holder?.querySelector('textarea[name="content"]');
 const form = field?.closest('form');
 
 if (holder && field && form) {
-  const LABELS = { graph: 'Event graph', function: 'Function', macro: 'Macro', widget: 'Widget designer' };
-  const DEFAULTS = { graph: 'EventGraph', function: 'NewFunction', macro: 'NewMacro', widget: 'Designer' };
+  const LABELS = { graph: 'Event graph', function: 'Function', macro: 'Macro', widget: 'Widget designer', cpp: 'C++ file' };
+  const DEFAULTS = { graph: 'EventGraph', function: 'NewFunction', macro: 'NewMacro', widget: 'Designer', cpp: 'MyClass.h' };
   const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
   const list = make('div', { className: 'graph-list' });
-  const add = make('button', { type: 'button', className: 'btn ghost', textContent: 'Add function, macro or designer' });
+  const add = make('button', { type: 'button', className: 'btn ghost', textContent: 'Add function, macro, designer or C++' });
   const readers = new Map();
 
   // The hidden field carries the result, so it must not be "required" itself.
@@ -42,7 +42,7 @@ if (holder && field && form) {
     const name = make('input', { value: graph.name, maxLength: 80, ariaLabel: 'Graph name', placeholder: 'Name, as in Unreal' });
     const remove = make('button', { type: 'button', className: 'btn ghost small part-remove', textContent: 'Remove' });
     const text = make('textarea', { rows: 8, spellcheck: false, className: 'code', value: graph.text,
-      ariaLabel: 'Graph text', placeholder: 'Select nodes in Unreal, press Ctrl+C, then paste here' });
+      ariaLabel: 'Graph text or code', placeholder: 'Paste nodes copied in Unreal, or a .h or .cpp file' });
     const row = make('div', { className: 'row' });
     row.append(kind, name, remove);
     box.append(row, text);
@@ -78,7 +78,7 @@ if (holder && field && form) {
     event.preventDefault();
     list.querySelector('textarea').focus();
   });
-  const hint = make('p', { className: 'hint', textContent: 'One blueprint holds all its graphs. In Unreal open each one, select all, copy, and paste it in its own box.' });
+  const hint = make('p', { className: 'hint', textContent: 'One blueprint holds all its graphs. In Unreal open each graph, select all, copy, and paste it in its own box. C++ files go in their own boxes too.' });
   holder.append(list, add, hint);
   sync();
 }

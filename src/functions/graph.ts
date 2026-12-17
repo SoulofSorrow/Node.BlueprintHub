@@ -74,6 +74,21 @@ function placed(content: string) {
     { node, graph: graphs.length > 1 ? g.name : '', key: `${g.kind} ${g.name} ${node.id}` })));
 }
 
+/** The C++ files, compared by the lines each one gained and lost. */
+function diffFiles(before: string, after: string): NodeChange[] {
+  const files = (content: string) => new Map(splitGraphs(content).filter((g) => g.kind === 'cpp').map((g) => [g.name, g.text]));
+  const [old, now] = [files(before), files(after)];
+  return [...new Set([...old.keys(), ...now.keys()])].flatMap((name): NodeChange[] => {
+    const [was, is] = [old.get(name)?.split('\n') ?? [], now.get(name)?.split('\n') ?? []];
+    const [had, has] = [new Set(was), new Set(is)];
+    const removed = was.filter((l) => !has.has(l));
+    const added = is.filter((l) => !had.has(l));
+    if (!removed.length && !added.length) return [];
+    const status = !old.has(name) ? 'added' : !now.has(name) ? 'removed' : 'changed';
+    return [{ graph: 'C++', name, status, removed, added }];
+  });
+}
+
 /** Compares two versions node by node, matched by graph and NodeGuid. */
 export function diffGraphs(before: string, after: string): NodeChange[] {
   const old = new Map(placed(before).map((p) => [p.key, p]));
@@ -92,5 +107,5 @@ export function diffGraphs(before: string, after: string): NodeChange[] {
     changes.push({ graph, name: node.name, status: moved ? 'moved' : 'changed', removed, added });
   }
   for (const { node, graph } of old.values()) changes.push({ graph, name: node.name, status: 'removed', removed: node.lines, added: [] });
-  return changes;
+  return [...changes, ...diffFiles(before, after)];
 }
