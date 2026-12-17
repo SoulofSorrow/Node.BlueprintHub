@@ -1,5 +1,5 @@
 // The mouse and keyboard side of editing. The changes themselves are in edit.js.
-import { connect, disconnect, moveNodes, pasteNodes, removeNodes, setBool } from './edit.js';
+import { connect, disconnect, moveNodes, pasteNodes, removeNodes, setValue } from './edit.js';
 import { button, el, SVG, tool } from './ui.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
@@ -351,6 +351,49 @@ export function editor(graph) {
     notice(canEdit ? 'Changed. Save to keep it, or Ctrl+Z to undo.' : 'Changed on your screen only. Fork this blueprint to save changes.');
   }
 
+  const endOf = (/** @type {HTMLElement} */ row) => ({ node: row.dataset.node ?? '', pin: row.dataset.pin ?? '' });
+
+  frame.addEventListener('change', (event) => {
+    const picked = /** @type {HTMLElement} */ (event.target);
+    const row = picked instanceof HTMLSelectElement ? picked.closest('.gv-pin') : null;
+    if (!(picked instanceof HTMLSelectElement) || !(row instanceof HTMLElement)) return;
+    const result = setValue(content, endOf(row), picked.value);
+    frame.focus();
+    change(result.content);
+  });
+
+  /** Swaps a value box for one to type in. Enter or leaving it keeps the text; Esc drops it. */
+  function type(/** @type {HTMLElement} */ box, /** @type {Ends[number]} */ end) {
+    const before = box.dataset.value ?? '';
+    const field = /** @type {HTMLTextAreaElement} */ (el('gv-field', '', before.includes('\n') ? 'textarea' : 'input'));
+    field.value = before;
+    field.size = Math.min(40, Math.max(6, before.length + 2));
+    field.setAttribute('aria-label', 'Pin value');
+    let done = false;
+    const finish = (/** @type {boolean} */ keep) => {
+      if (done) return;
+      done = true;
+      field.replaceWith(box);
+      if (!keep || field.value === before) return;
+      const result = setValue(content, end, field.value);
+      if (result.error) notice(result.error);
+      else change(result.content);
+    };
+    field.addEventListener('keydown', (event) => {
+      // Keys typed here are not the graph's: Delete must not remove nodes.
+      event.stopPropagation();
+      if (event.key !== 'Escape' && (event.key !== 'Enter' || event.shiftKey)) return;
+      event.preventDefault();
+      finish(event.key === 'Enter');
+      frame.focus();
+    });
+    field.addEventListener('paste', (event) => event.stopPropagation());
+    field.addEventListener('blur', () => finish(true));
+    box.replaceWith(field);
+    field.focus();
+    field.select();
+  }
+
   return {
     buttons: [toggle, paste, undo, redo, save],
     mark,
@@ -367,7 +410,14 @@ export function editor(graph) {
         // The redraw removes what was pressed, so keep the keyboard on the graph for Ctrl+Z.
         event.preventDefault();
         frame.focus();
-        change(setBool(content, { node: row.dataset.node ?? '', pin: row.dataset.pin ?? '' }, !check.classList.contains('gv-on')));
+        change(setValue(content, endOf(row), String(!check.classList.contains('gv-on'))).content);
+        return true;
+      }
+      const value = /** @type {HTMLElement | null | undefined} */ (document.elementFromPoint(event.clientX, event.clientY)?.closest('.gv-typed'));
+      const boxRow = /** @type {HTMLElement | null | undefined} */ (value?.closest('.gv-pin'));
+      if (value && boxRow) {
+        event.preventDefault();
+        type(value, endOf(boxRow));
         return true;
       }
       const pins = on ? pinsAt(event.clientX, event.clientY) : null;

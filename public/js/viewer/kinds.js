@@ -1,5 +1,5 @@
 // How each node class looks: title, subtitle, header colour and shape.
-import { COMPACT_TITLES, MACRO_ICONS, NODE_ICONS, NODE_TINTS, OPERATORS, PIN_COLOURS, STRUCT_COLOURS } from './engine-style.js';
+import { CALL_CLASSES, COMPACT_TITLES, MACRO_ICONS, NODE_ICONS, NODE_TINTS, OPERATORS, PIN_COLOURS, STRUCT_COLOURS, VARIABLE_CLASSES } from './engine-style.js';
 import { shortName } from './parse.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
@@ -107,11 +107,20 @@ export function look(/** @type {GraphNode} */ node) {
   if (node.cls === 'K2Node_Knot') return { shape: 'knot', title: '' };
   if (node.cls === 'K2Node_VariableGet') return { shape: 'variable', title: '' };
   if (node.cls === 'K2Node_VariableSet') return { shape: 'node', title: 'SET', tone: 'variable' };
+  // Self and object references are drawn like a Get: a pill, tinted with the class's colour or else the pin's.
+  if (VARIABLE_CLASSES.includes(node.cls)) return { shape: 'variable', title: '', tint: NODE_TINTS[node.cls] };
   if (node.cls === 'K2Node_IfThenElse') return { shape: 'node', title: 'Branch', tone: 'other', icon: 'Branch' };
   if (node.cls === 'K2Node_Event' || node.cls === 'K2Node_CustomEvent') {
     const custom = property(node, 'CustomFunctionName');
     const name = custom || member(node, 'EventReference').replace(/^Receive/, '');
     return { shape: 'node', title: custom ? words(name) : `Event ${words(name)}`, subtitle: replication(node) || (custom ? 'Custom Event' : ''), tone: 'event', icon: 'Event' };
+  }
+  if (node.cls === 'K2Node_SpawnActorFromClass') {
+    // The title says which class, unless a wire decides that while the game runs.
+    const pin = node.lines.find((l) => l.startsWith('CustomProperties Pin') && l.includes('PinName="Class"'))?.slice(0, 2000) ?? '';
+    const cls = shortName(/DefaultObject="?([^",)]+)/.exec(pin)?.[1] ?? '');
+    const of = pin.includes('LinkedTo=(') ? '' : cls ? (cls.endsWith('_C') ? cls.slice(0, -2) : words(cls)) : 'NONE';
+    return { shape: 'node', title: `SpawnActor ${of}`.trim(), tone: 'function', icon: NODE_ICONS[node.cls] };
   }
   if (node.cls === 'K2Node_ExecutionSequence') return { shape: 'node', title: 'Sequence', tone: 'other', icon: 'Sequence' };
   if (node.cls === 'K2Node_GetArrayItem') return { shape: 'compact', title: 'GET' };
@@ -135,8 +144,7 @@ export function look(/** @type {GraphNode} */ node) {
       subtitle: targetLine(node, 'DelegateReference'), tone: 'function',
     };
   }
-  if (['K2Node_CallFunction', 'K2Node_CallArrayFunction', 'K2Node_CommutativeAssociativeBinaryOperator',
-    'K2Node_CallParentFunction', 'K2Node_Message'].includes(node.cls)) {
+  if (CALL_CLASSES.includes(node.cls) && member(node, 'FunctionReference')) {
     const parent = /MemberParent=("?)(.*?)\1,MemberName=/.exec(property(node, 'FunctionReference'))?.[2] ?? '';
     const compact = /Kismet\w*Library/.test(parent) && COMPACT_TITLES[member(node, 'FunctionReference')];
     if (compact) return { shape: 'compact', title: compact };

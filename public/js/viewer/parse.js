@@ -12,7 +12,7 @@
  * @property {string} sub PinSubCategory
  * @property {string} subObject short name of PinSubCategoryObject, or empty
  * @property {string} container Array, Set, Map or empty
- * @property {string} value DefaultValue
+ * @property {string} value DefaultValue, or the words of DefaultTextValue on a text pin; still escaped
  * @property {boolean} hidden
  * @property {string} tip PinToolTip as the editor wrote it, or empty
  */
@@ -41,6 +41,9 @@ export const shortName = (/** @type {string} */ path) => {
   return clean === 'None' ? '' : clean.slice(clean.lastIndexOf('.') + 1);
 };
 
+/** A text pin's default: what comes before the words, the words, and what follows. */
+export const TEXT_VALUE = /[(,]DefaultTextValue=((?:NSLOCTEXT\((?:"(?:\\.|[^"\\])*",\s*){2}|INVTEXT\()?)"?((?:(?<=")(?:\\.|[^"\\])*)?)"?\)?/;
+
 /** @returns {Pin} */
 function readPin(/** @type {string} */ line) {
   const links = [...(/LinkedTo=\(([^)]*)\)/.exec(line)?.[1] ?? '').matchAll(/(?:^|,)([^\s,]+) ([0-9A-Fa-f]+)/g)];
@@ -57,7 +60,7 @@ function readPin(/** @type {string} */ line) {
     sub: field(line, 'PinType\\.PinSubCategory'),
     subObject: shortName(field(line, 'PinType\\.PinSubCategoryObject')),
     container: container === 'None' ? '' : container,
-    value: field(line, 'DefaultValue'),
+    value: field(line, 'PinType\\.PinCategory') === 'text' ? TEXT_VALUE.exec(line)?.[2] ?? '' : field(line, 'DefaultValue'),
     hidden: line.includes('bHidden=True'),
     tip: field(line, 'PinToolTip'),
   };

@@ -138,7 +138,9 @@ Append a new entry to `libs/migrations.ts`. Never edit a shipped one.
 ## Graph viewer and engine style
 
 - Code: `public/js/viewer/` (`parse.js` is shared with the server), layout in `public/css/viewer.css`.
-- Generated, do not edit: `public/js/viewer/engine-style.js`, `public/css/engine-style.css`, `public/img/engine/`.
+- Generated, do not edit: `public/js/viewer/engine-style.js`, `public/js/viewer/engine-enums.js`, `public/css/engine-style.css`, `public/img/engine/`.
+- Which classes draw as pills (`VARIABLE_CLASSES`), count as function calls (`CALL_CLASSES`) or inherit a
+  title colour is read from the class headers, not listed by hand.
 - Refresh after an engine upgrade: `npm run sync:engine-style -- "D:\UE5 Engines\UE_5.9"`. Check the classes it lists as "decided in code" against editor screenshots.
 - Engine images belong to Epic Games and are not covered by this repository's licence.
 

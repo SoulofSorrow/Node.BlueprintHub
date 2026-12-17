@@ -86,6 +86,46 @@ for (const [cls, body] of methods('GetNodeTitleColor')) {
   else manual.push(cls);
 }
 
+// --- What a class inherits ------------------------------------------------------------------------
+// Read from the headers: a class with no colour or shape of its own takes its parent's.
+const classes = new Map<string, { parent: string; body: string }>();
+for (const folder of ['Source/Editor/BlueprintGraph/Classes', 'Source/Editor/BlueprintGraph/Public']) {
+  if (!existsSync(join(engine, folder))) continue;
+  for (const file of (readdirSync(join(engine, folder), { recursive: true }) as string[]).filter((f) => f.endsWith('.h'))) {
+    const header = read(join(folder, file));
+    const found = [...header.matchAll(/^class\s+(?:\w+_API\s+)?U(K2Node\w*)\s*:\s*public\s+U(\w+)/gm)];
+    found.forEach((m, i) => classes.set(m[1], { parent: m[2], body: header.slice(m.index, found[i + 1]?.index) }));
+  }
+}
+/** The class and its parents, nearest first. */
+function chain(cls: string) {
+  const out: string[] = [];
+  for (let c: string | undefined = cls; c && !out.includes(c); c = classes.get(c)?.parent) out.push(c);
+  return out;
+}
+const pureBodies = methods('IsNodePure');
+/** The answer of the nearest class that declares a yes or no method. */
+function answers(cls: string, method: string) {
+  const own = chain(cls).find((c) => new RegExp(`\\b${method}\\(\\)\\s*const`).test(classes.get(c)?.body ?? ''));
+  if (!own) return false;
+  const inline = new RegExp(`\\b${method}\\(\\)\\s*const[^;{]*\\{\\s*return\\s+(\\w+)`).exec(classes.get(own)!.body)?.[1];
+  const defined = method === 'IsNodePure' ? /^\s*return\s+true;\s*$/.test((pureBodies.get(own) ?? '').replace(/[{}]/g, '')) : false;
+  return inline === 'true' || defined;
+}
+const variableClasses: string[] = [];
+const callClasses: string[] = [];
+for (const cls of [...classes.keys()].sort()) {
+  if (answers(cls, 'DrawNodeAsVariable')) variableClasses.push(cls);
+  if (chain(cls).includes('K2Node_CallFunction')) callClasses.push(cls);
+  const owner = chain(cls).find((c) => c === 'K2Node' || /\bGetNodeTitleColor\(\)/.test(classes.get(c)?.body ?? ''));
+  if (nodeTints[cls] || !owner) continue;
+  const inherited = owner === 'K2Node'
+    ? titleColours.get(answers(cls, 'IsNodePure') ? 'PureFunctionCall' : 'FunctionCall')
+    : nodeTints[owner];
+  if (inherited) nodeTints[cls] = inherited;
+}
+need(variableClasses.includes('K2Node_Self') || undefined, 'variable-shaped classes', false);
+
 const nodeIcons: Record<string, string> = {};
 for (const [cls, body] of methods('GetIconAndTint')) {
   const names = [...new Set([...body.matchAll(/"((?:GraphEditor|Kismet)\.[\w.]+_16x)"/g)].map((m) => m[1]))];
@@ -125,6 +165,28 @@ for (const [name, title] of Object.entries(compactTitles)) {
 }
 const operators = Object.fromEntries([...families]
   .map(([family, titles]) => [family, [...titles].sort((a, b) => b[1] - a[1])[0][0]]));
+
+// --- Enums --------------------------------------------------------------------------------------
+// A pin holds an enum value's code name; the editor lists and shows their display names.
+const enums: Record<string, [string, string][]> = {};
+const spaced = (name: string) => name.replace(/_/g, ' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').trim();
+for (const module of ['CoreUObject', 'Engine', 'InputCore', 'SlateCore', 'Slate', 'UMG', 'AIModule', 'NavigationSystem', 'GameplayTags']) {
+  for (const visibility of ['Classes', 'Public']) {
+    const folder = join('Source/Runtime', module, visibility);
+    if (!existsSync(join(engine, folder))) continue;
+    for (const file of (readdirSync(join(engine, folder), { recursive: true }) as string[]).filter((f) => f.endsWith('.h'))) {
+      const header = read(join(folder, file)).replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*(\/\/|#).*$/gm, '').replace(/([,{}\w)])[ \t]*\/\/.*$/gm, '$1');
+      const found = header.matchAll(/UENUM\s*\([^\n]*\n\s*(?:namespace\s+(\w+)\s*\{\s*enum\s+\w+|enum\s+(?:class\s+)?(\w+))[^{;]*\{([\s\S]*?)\}/g);
+      for (const m of found) {
+        const entries = [...m[3].matchAll(/(\w+)\s*(?:=[^,U]+)?(?:\s*UMETA\s*\(((?:"(?:\\.|[^"\\])*"|[^()"]|\([^()]*\))*)\))?\s*(?:,|$)/g)]
+          .filter((e) => !/(^|_)MAX$/i.test(e[1]) && !/\bHidden\b/.test((e[2] ?? '').replace(/"(?:\\.|[^"\\])*"/g, '')))
+          .map((e): [string, string] => [e[1], /DisplayName\s*=\s*"((?:\\.|[^"\\])*)"/.exec(e[2] ?? '')?.[1] ?? spaced(e[1])]);
+        if (entries.length) enums[m[1] ?? m[2]] = entries;
+      }
+    }
+  }
+}
+need(enums.ESpawnActorCollisionHandlingMethod, 'enum values', []);
 
 // --- Editor style values ------------------------------------------------------------------------
 const linear = (brush: string) => {
@@ -202,7 +264,11 @@ mkdirSync(join(out, 'public/css'), { recursive: true });
 writeFileSync(join(out, 'public/js/viewer/engine-style.js'), `// ${note}\n`
   + table('PIN_COLOURS', pinColours) + table('STRUCT_COLOURS', structColours) + table('NODE_TINTS', nodeTints)
   + table('NODE_ICONS', nodeIcons) + table('MACRO_ICONS', macroIcons) + table('COMPACT_TITLES', compactTitles)
-  + table('OPERATORS', operators));
+  + table('OPERATORS', operators)
+  + `export const VARIABLE_CLASSES = ${JSON.stringify(variableClasses)};\n`
+  + `export const CALL_CLASSES = ${JSON.stringify(callClasses)};\n`);
+writeFileSync(join(out, 'public/js/viewer/engine-enums.js'), `// ${note}\n`
+  + `export const ENUMS = /** @type {Record<string, [string, string][]>} */ (${JSON.stringify(Object.fromEntries(Object.entries(enums).sort(([a], [b]) => (a < b ? -1 : 1))))});\n`);
 writeFileSync(join(out, 'public/css/engine-style.css'),
   `/* ${note} */\n:root {\n${Object.entries(css).map(([k, v]) => `  --gv-${k}: ${v};`).join('\n')}\n}\n`);
 writeFileSync(join(imageDir, 'README.txt'), `Images copied from the Unreal Engine ${version} editor. (c) Epic Games, Inc.\n`

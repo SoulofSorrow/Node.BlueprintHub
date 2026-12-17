@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Engine enum pins are dropdowns with the editor's names, and SpawnActor is titled as in the editor.
+- Click a value on an unwired pin (text, number, name, colour, vector) to change it on the graph.
+- Self references are drawn as the editor draws them, and nodes without a colour of their own take the
+  engine's pure or function colour.
 - Click a bool's checkbox on a node, such as a Branch condition, to tick or untick it.
 - Double-click a variable node to see or set its default value; "What this graph needs" lists it.
 - The double right-click window lets you edit a node's raw text and apply it to the graph.

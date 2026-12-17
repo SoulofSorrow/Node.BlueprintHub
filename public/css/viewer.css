@@ -49,6 +49,10 @@
 .gv-dot.gv-exec:not(.gv-linked) { clip-path: polygon(0 0, 55% 0, 100% 50%, 55% 100%, 0 100%, 0 0, 13% 13%, 13% 87%, 50% 87%, 85% 50%, 50% 13%, 13% 13%); }
 .gv-value { min-width: 14px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; padding: 0 6px;
   border: 1px solid #555; border-radius: 4px; color: #ccc; }
+.gv-enum { font: inherit; color: #ccc; background: #111; color-scheme: dark; cursor: pointer; padding: 0 2px; max-width: 260px; }
+.gv-typed { cursor: text; min-width: 28px; min-height: 18px; white-space: pre; }
+.gv-field { font: inherit; color: #eee; background: #111; border: 1px solid var(--pin, #888); border-radius: 4px; padding: 0 6px;
+  user-select: text; resize: both; }
 .gv-check { cursor: pointer; width: 13px; height: 13px; border: 1px solid #666; border-radius: 3px; background: #111; }
 .gv-check.gv-on { background: #111 linear-gradient(#ddd, #ddd) center / 7px 7px no-repeat; }
 

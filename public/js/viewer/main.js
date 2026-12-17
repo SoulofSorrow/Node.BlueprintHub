@@ -5,6 +5,7 @@ import { angled, curved, WIRE_STYLES } from './wires.js';
 import { el, helpDialog, setIcon, SVG, tool } from './ui.js';
 import { editor } from './editor.js';
 import { saveImage } from './image.js';
+import { ENUMS } from './engine-enums.js';
 import { conversions, convertOperator, convertType, replaceNode } from './edit.js';
 import { eventNode, localCall, look, member, onSelf, pinColour, pinTip, property, replication, unescape, usesReplicated, words } from './kinds.js';
 
@@ -13,6 +14,30 @@ import { eventNode, localCall, look, member, onSelf, pinColour, pinTip, property
 
 const MAX_NODES = 1000;
 const MAX_PINS = 60;
+const TYPED = ['string', 'name', 'text', 'int', 'int64', 'byte', 'real', 'float', 'double'];
+const TYPED_STRUCTS = ['Vector', 'Vector2D', 'Rotator', 'LinearColor', 'Color'];
+/** Whether the editor gives an unwired pin of this type a box to type in. */
+const typed = (/** @type {Pin} */ pin) => !pin.container && (TYPED.includes(pin.category)
+  || (pin.category === 'struct' && (TYPED_STRUCTS.includes(pin.subObject) || pin.value !== '')));
+
+/** The editor's dropdown for an engine enum. A project's own enum is not known here, so it stays a text box. */
+function enumPicker(/** @type {Pin} */ pin) {
+  const select = /** @type {HTMLSelectElement} */ (el('gv-value gv-enum', '', 'select'));
+  select.setAttribute('aria-label', pin.label || words(pin.name));
+  const entries = ENUMS[pin.subObject];
+  const value = pin.value || entries[0][0];
+  for (const [key, label] of entries.some(([k]) => k === value) ? entries : [...entries, [value, value]]) {
+    const option = /** @type {HTMLOptionElement} */ (el('', label, 'option'));
+    option.value = key;
+    // As an attribute, so the saved image shows the choice too.
+    if (key === value) option.setAttribute('selected', '');
+    select.append(option);
+  }
+  // Arrow keys pick a value here; they must not pan the graph.
+  select.addEventListener('keydown', (event) => event.stopPropagation());
+  return select;
+}
+
 function pinRow(/** @type {Pin} */ pin, /** @type {Map<string, HTMLElement>} */ dots, /** @type {string} */ key, bare = false, self = false) {
   const row = el(`gv-pin ${pin.output ? 'gv-out' : 'gv-in'}`);
   row.dataset.node = key.slice(0, key.length - pin.id.length - 1);
@@ -23,14 +48,21 @@ function pinRow(/** @type {Pin} */ pin, /** @type {Map<string, HTMLElement>} */ 
   dot.style.setProperty('--pin', pinColour(pin));
   dots.set(key, dot);
   // The editor leaves the plain execution pins unnamed.
-  const label = bare ? '' : pin.label || (['execute', 'then', 'self'].includes(pin.name) ? '' : words(pin.category === 'bool' ? pin.name.replace(/^b(?=[A-Z])/, '') : pin.name));
+  // The one output called self is the Self node's, which the editor labels.
+  const label = bare ? '' : pin.label || (pin.name === 'self' && pin.output ? 'Self' : ['execute', 'then', 'self'].includes(pin.name) ? '' : words(pin.category === 'bool' ? pin.name.replace(/^b(?=[A-Z])/, '') : pin.name));
   row.append(dot, el('gv-label', label, 'span'));
   // A free Target pin of a call on this Blueprint means itself, and the editor says so.
   if (self && pin.name === 'self' && !pin.output && !pin.links.length) row.append(el('gv-value', 'self', 'span'));
   else if (!pin.output && !pin.links.length && pin.category !== 'exec') {
     // A bool shows its box even when the text gives no value, which means false.
     if (pin.category === 'bool' && !pin.container) row.append(el(`gv-check${pin.value === 'true' ? ' gv-on' : ''}`, '', 'span'));
-    else if (pin.value) row.append(el('gv-value', pin.value, 'span'));
+    else if (!pin.container && Object.hasOwn(ENUMS, pin.subObject)) row.append(enumPicker(pin));
+    else if (typed(pin)) {
+      const value = pin.value.replace(/\\(.)/g, (_, c) => (c === 'n' ? '\n' : c === 'r' ? '' : c));
+      const box = el('gv-value gv-typed', value || (pin.category === 'name' ? 'None' : ''), 'span');
+      box.dataset.value = value;
+      row.append(box);
+    } else if (pin.value) row.append(el('gv-value', pin.value, 'span'));
   }
   return row;
 }
@@ -69,7 +101,7 @@ function drawNode(/** @type {GraphNode} */ node, /** @type {Map<string, HTMLElem
   if (node.cls === 'K2Node_VariableSet') box.classList.add('gv-set');
   if (kind.shape === 'variable') {
     const value = pins.find((p) => p.output) ?? pins[0];
-    box.style.setProperty('--pin', value ? pinColour(value) : '#888');
+    box.style.setProperty('--pin', kind.tint ?? (value ? pinColour(value) : '#888'));
   }
   if (kind.title && kind.shape === 'node') {
     const header = el(`gv-header gv-${kind.tone}`);
@@ -504,6 +536,10 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   frame.addEventListener('pointerdown', (event) => {
     const target = /** @type {Node} */ (event.target);
     if (tools.contains(target) || message.contains(target) || menu.contains(target)) return;
+    // A press inside a value being typed is for that box.
+    if (/** @type {Element} */ (target).closest?.('.gv-field, .gv-enum')) return;
+    // One elsewhere keeps what was typed first, so a drag does not start from the old text.
+    if (document.activeElement?.matches('.gv-field')) /** @type {HTMLElement} */ (document.activeElement).blur();
     closeMenu();
     pressed = { x: event.clientX, y: event.clientY };
     if (editing.pointerdown(event)) return;
@@ -549,8 +585,8 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     document.elementFromPoint(event.clientX, event.clientY)?.closest('.gv-node')));
   // Double left-click follows a node's link.
   frame.addEventListener('dblclick', (event) => {
-    // Two quick clicks on a checkbox just tick and untick it.
-    if (document.elementFromPoint(event.clientX, event.clientY)?.closest('.gv-check')) return;
+    // Two quick clicks on a checkbox or a value are meant for it.
+    if (document.elementFromPoint(event.clientX, event.clientY)?.closest('.gv-check, .gv-typed, .gv-field, .gv-enum')) return;
     const index = nodeAt(event);
     if (index < 0) return;
     // A variable shows its default value.
