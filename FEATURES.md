@@ -8,7 +8,7 @@
 
 **Whole blueprints**: event graphs, functions, macros and the widget Designer hierarchy nested in one blueprint, with a graph list, tabs, breadcrumb and double-click a call to go to its function, macro or event node.
 
-**Accounts**: register, sign in, password reset, guest accounts with upgrade, Google sign-in (needs credentials), bio and avatar.
+**Accounts**: register, sign in, password reset, email confirmation, guest accounts with upgrade, Google sign-in (needs credentials), bio and avatar.
 
 **Organising**: workspaces, projects, public/unlisted/private, expiry, tags, class tag, Markdown description.
 
