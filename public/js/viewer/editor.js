@@ -1,5 +1,5 @@
 // The mouse and keyboard side of editing. The changes themselves are in edit.js.
-import { connect, disconnect, moveNodes, pasteNodes, removeNodes } from './edit.js';
+import { connect, disconnect, moveNodes, pasteNodes, removeNodes, setBool } from './edit.js';
 import { button, el, SVG, tool } from './ui.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
@@ -343,21 +343,33 @@ export function editor(graph) {
     });
   }
 
+  /** Takes a change made outside the editor's own tools: a checkbox, the right-click menu, raw text. */
+  function change(/** @type {string} */ next) {
+    if (next === content) return;
+    if (canEdit) on = true;
+    commit(next);
+    notice(canEdit ? 'Changed. Save to keep it, or Ctrl+Z to undo.' : 'Changed on your screen only. Fork this blueprint to save changes.');
+  }
+
   return {
     buttons: [toggle, paste, undo, redo, save],
     mark,
     dirty,
     content: () => content,
-    /** Takes a change made outside the editor's own tools, such as from the right-click menu. */
-    change(/** @type {string} */ next) {
-      if (next === content) return;
-      if (canEdit) on = true;
-      commit(next);
-      notice(canEdit ? 'Changed. Save to keep it, or Ctrl+Z to undo.' : 'Changed on your screen only. Fork this blueprint to save changes.');
-    },
+    change,
     /** Takes over a left press on a pin or node while editing; false leaves it to panning. */
     pointerdown(/** @type {PointerEvent} */ event) {
       if (event.button !== 0) return false;
+      // A bool's checkbox ticks with one click, with or without the pencil.
+      const check = document.elementFromPoint(event.clientX, event.clientY)?.closest('.gv-check');
+      const row = /** @type {HTMLElement | null | undefined} */ (check?.closest('.gv-pin'));
+      if (check && row) {
+        // The redraw removes what was pressed, so keep the keyboard on the graph for Ctrl+Z.
+        event.preventDefault();
+        frame.focus();
+        change(setBool(content, { node: row.dataset.node ?? '', pin: row.dataset.pin ?? '' }, !check.classList.contains('gv-on')));
+        return true;
+      }
       const pins = on ? pinsAt(event.clientX, event.clientY) : null;
       if (pins) {
         if (event.altKey) commit(pins.ends.reduce((result, end) => disconnect(result, end), content));

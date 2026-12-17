@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Click a bool's checkbox on a node, such as a Branch condition, to tick or untick it.
 - Double-click a variable node to see or set its default value; "What this graph needs" lists it.
 - The double right-click window lets you edit a node's raw text and apply it to the graph.
 - Longer terms of service and privacy policy, without the draft notices.

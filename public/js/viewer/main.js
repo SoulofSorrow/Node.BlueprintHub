@@ -27,10 +27,10 @@ function pinRow(/** @type {Pin} */ pin, /** @type {Map<string, HTMLElement>} */ 
   row.append(dot, el('gv-label', label, 'span'));
   // A free Target pin of a call on this Blueprint means itself, and the editor says so.
   if (self && pin.name === 'self' && !pin.output && !pin.links.length) row.append(el('gv-value', 'self', 'span'));
-  else if (!pin.output && !pin.links.length && pin.value && pin.category !== 'exec') {
-    row.append(pin.category === 'bool'
-      ? el(`gv-check${pin.value === 'true' ? ' gv-on' : ''}`, '', 'span')
-      : el('gv-value', pin.value, 'span'));
+  else if (!pin.output && !pin.links.length && pin.category !== 'exec') {
+    // A bool shows its box even when the text gives no value, which means false.
+    if (pin.category === 'bool' && !pin.container) row.append(el(`gv-check${pin.value === 'true' ? ' gv-on' : ''}`, '', 'span'));
+    else if (pin.value) row.append(el('gv-value', pin.value, 'span'));
   }
   return row;
 }
@@ -549,6 +549,8 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     document.elementFromPoint(event.clientX, event.clientY)?.closest('.gv-node')));
   // Double left-click follows a node's link.
   frame.addEventListener('dblclick', (event) => {
+    // Two quick clicks on a checkbox just tick and untick it.
+    if (document.elementFromPoint(event.clientX, event.clientY)?.closest('.gv-check')) return;
     const index = nodeAt(event);
     if (index < 0) return;
     // A variable shows its default value.

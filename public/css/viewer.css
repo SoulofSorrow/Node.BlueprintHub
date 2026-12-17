@@ -49,7 +49,7 @@
 .gv-dot.gv-exec:not(.gv-linked) { clip-path: polygon(0 0, 55% 0, 100% 50%, 55% 100%, 0 100%, 0 0, 13% 13%, 13% 87%, 50% 87%, 85% 50%, 50% 13%, 13% 13%); }
 .gv-value { min-width: 14px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; padding: 0 6px;
   border: 1px solid #555; border-radius: 4px; color: #ccc; }
-.gv-check { width: 13px; height: 13px; border: 1px solid #666; border-radius: 3px; background: #111; }
+.gv-check { cursor: pointer; width: 13px; height: 13px; border: 1px solid #666; border-radius: 3px; background: #111; }
 .gv-check.gv-on { background: #111 linear-gradient(#ddd, #ddd) center / 7px 7px no-repeat; }
 
 .gv-compact .gv-body { align-items: center; gap: 14px; padding: 4px 10px; }

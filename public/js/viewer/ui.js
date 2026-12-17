@@ -60,6 +60,7 @@ export const CONTROLS = [
   ['Hover a pin', 'What it is'],
   ['Right-click an operator node', 'Convert the operator or its pin type'],
   ['Double right-click a node', 'Edit its raw text, link and replication'],
+  ['Click a checkbox', 'Tick or untick a bool'],
   ['Double left-click a variable', 'See or set its default value'],
   ['Double left-click a linked node', 'Open its blueprint in a new tab'],
   ['Double left-click a call to your own event, function or macro', 'Go to that node or graph'],

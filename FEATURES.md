@@ -50,5 +50,6 @@
 - Mark variables as replicated or RepNotify, with a link to the OnRep function
 - Default values for variables, typed by the author: double-click a variable node, listed under "What this graph needs"
 - Right-click operator nodes to convert the comparison or the pin type
+- Tick and untick bool checkboxes on nodes with one click
 - Graph editor: move, wire, delete and paste nodes, undo and redo, save as a new version
 - "?" button listing the controls
