@@ -2,7 +2,8 @@
 
 1. `NODE_ENV=production`, a fixed `SECRET`, and `BASE_URL` starting with `https://` (this turns on secure cookies).
 2. Put the app behind a TLS reverse proxy and set `TRUST_PROXY` to the proxy's address(es) (comma separated; `true` only if the app port is not reachable directly). Without it every visitor shares one rate limit.
-   Only set it when the proxy is the sole way in, or clients can fake their address.
+   Only set it when the proxy is the sole way in, or clients can fake their address. The Compose file
+   publishes the port on `127.0.0.1` by default (`BIND_ADDRESS`), which keeps it that way for a proxy on the same host.
 3. Keep `DATA_DIR` on a local disk, not a network share. SQLite locking is unreliable there.
 4. Run exactly one instance. Rate limit counters are in memory and SQLite is a local file.
 5. Copy backups off the server. The scheduled ones sit in `DATA_DIR/backups`: each `<name>.db` has a `<name>.files/`
