@@ -8,7 +8,9 @@ import fastifyStatic from '@fastify/static';
 import { Eta } from 'eta';
 import Fastify from 'fastify';
 import type { Config } from './config.ts';
+import { analyseOldBlueprints } from './functions/blueprints.ts';
 import { sessionUser } from './functions/sessions.ts';
+import { unreadCount } from './functions/social.ts';
 import * as constants from './functions/constants.ts';
 import type { Db } from './libs/db.ts';
 import { hmac, token } from './libs/crypto.ts';
@@ -17,8 +19,11 @@ import { body, checkCsrf, cookieOptions, type Ctx } from './libs/web.ts';
 import adminRoutes from './routes/admin.ts';
 import authRoutes from './routes/auth.ts';
 import blueprintRoutes from './routes/blueprints.ts';
+import collectionRoutes from './routes/collections.ts';
+import extraRoutes from './routes/extras.ts';
 import portalRoutes from './routes/portal.ts';
 import publicRoutes from './routes/public.ts';
+import socialRoutes from './routes/social.ts';
 
 const root = resolve(import.meta.dirname, '..');
 
@@ -38,6 +43,8 @@ export async function buildApp(config: Config, db: Db, options: { logger?: boole
   const ctx: Ctx = { config, db };
   const eta = new Eta({ views: join(root, 'screens'), cache: config.production });
   mkdirSync(config.uploadDir, { recursive: true });
+  mkdirSync(config.mediaDir, { recursive: true });
+  await analyseOldBlueprints(db);
 
   await app.register(cookie);
   await app.register(formbody, { bodyLimit: config.maxPasteBytes * 3 + 200_000 });
@@ -57,6 +64,7 @@ export async function buildApp(config: Config, db: Db, options: { logger?: boole
   app.decorateRequest('user', undefined);
   app.decorateRequest('csrf', '');
   app.decorateRequest('sid', '');
+  app.decorateRequest('unread', 0);
 
   app.decorateReply('page', function (view: string, data: Record<string, unknown> = {}, status = 200) {
     const req = this.request;
@@ -64,6 +72,7 @@ export async function buildApp(config: Config, db: Db, options: { logger?: boole
       ...data,
       user: req.user,
       csrf: req.csrf,
+      unread: req.unread,
       path: req.url.split('?')[0],
       config,
       constants,
@@ -73,7 +82,8 @@ export async function buildApp(config: Config, db: Db, options: { logger?: boole
   });
 
   app.addHook('preHandler', async (req, reply) => {
-    if (req.url.startsWith('/static/') || req.url.startsWith('/uploads/')) return;
+    // Embeds sit in other people's pages: no cookies, and always the signed-out view.
+    if (req.url.startsWith('/static/') || req.url.startsWith('/uploads/') || req.url.startsWith('/embed/')) return;
     req.sid = req.cookies.bh_s ?? '';
     req.user = req.sid ? await sessionUser(db, req.sid) : undefined;
     let visitor = req.cookies.bh_v;
@@ -82,12 +92,16 @@ export async function buildApp(config: Config, db: Db, options: { logger?: boole
       reply.setCookie('bh_v', visitor, cookieOptions(config, 365 * 86_400_000));
     }
     req.csrf = hmac(config.secret, `${visitor}|${req.sid}`);
-    // Multipart bodies are not parsed yet; those handlers check the token themselves.
-    if (req.method === 'POST' && !req.isMultipart()) checkCsrf(req, body(req)._csrf);
+    if (req.user && req.method === 'GET') req.unread = await unreadCount(db, req.user.id);
+    if (req.method !== 'POST') return;
+    if (!req.isMultipart()) checkCsrf(req, body(req)._csrf);
+    // Multipart bodies are not parsed yet, so only routes that declare it (and check the token) accept them.
+    else if (!req.routeOptions.config.multipart) throw new AppError('Unsupported form type.', 415);
   });
 
-  app.addHook('onSend', async (_req, reply) => {
-    reply.header('Content-Security-Policy', CSP);
+  app.addHook('onSend', async (req, reply) => {
+    reply.header('Content-Security-Policy', req.url.startsWith('/embed/')
+      ? CSP.replace("frame-ancestors 'self'", 'frame-ancestors *') : CSP);
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
   });
@@ -105,6 +119,9 @@ export async function buildApp(config: Config, db: Db, options: { logger?: boole
   authRoutes(app, ctx);
   blueprintRoutes(app, ctx);
   portalRoutes(app, ctx);
+  socialRoutes(app, ctx);
+  collectionRoutes(app, ctx);
+  extraRoutes(app, ctx);
   adminRoutes(app, ctx);
   return app;
 }

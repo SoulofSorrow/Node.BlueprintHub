@@ -1,0 +1,43 @@
+<% layout('/partials/layout') %>
+<div class="title-row">
+  <h1>My library</h1>
+  <div class="row"><a class="btn ghost" href="/portal">My blueprints</a><a class="btn ghost" href="/collections">Collections</a></div>
+</div>
+<nav class="tabs" aria-label="Library">
+  <% [['stars', 'Stars'], ['forks', 'Forks'], ['shared', 'Shared with me']].forEach(([key, label]) => { %>
+    <a href="/portal/library?tab=<%= key %>" <%= it.tab === key ? 'aria-current=page' : '' %>><%= label %></a>
+  <% }) %>
+</nav>
+<% if (it.tab !== 'shared' && it.categories.length) { %>
+  <p class="tags"><a class="pill <%= it.category ? '' : 'type' %>" href="/portal/library?tab=<%= it.tab %>">All</a>
+    <% it.categories.forEach((c) => { %><a class="pill <%= it.category === c.id ? 'type' : '' %>" href="/portal/library?tab=<%= it.tab %>&category=<%= c.id %>"><%= c.name %></a> <% }) %></p>
+<% } %>
+<%~ include('/partials/cards', { rows: it.rows, date: it.date, empty: 'Nothing here yet.', noCreate: true }) %>
+<div class="two">
+  <section class="panel">
+    <h2>My categories</h2>
+    <p class="hint">Used to file your stars and forks.</p>
+    <ul class="plain">
+      <% it.categories.forEach((c) => { %>
+        <li class="row"><%= c.name %>
+          <form method="post" action="/portal/categories/<%= c.id %>/delete"><input type="hidden" name="_csrf" value="<%= it.csrf %>"><button class="btn ghost small">Delete</button></form></li>
+      <% }) %>
+    </ul>
+    <form class="row" method="post" action="/portal/categories"><input type="hidden" name="_csrf" value="<%= it.csrf %>">
+      <input name="name" required maxlength="40" placeholder="New category" aria-label="New category">
+      <button class="btn ghost">Add</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Following</h2>
+    <% if (!it.follows.authors.length && !it.follows.tags.length) { %><p class="empty">Follow authors from their profile, and tags from search.</p><% } %>
+    <ul class="plain">
+      <% [...it.follows.authors.map((a) => ['author', a.name]), ...it.follows.tags.map((t) => ['tag', t.name])].forEach(([kind, name]) => { %>
+        <li class="row">
+          <a href="<%= kind === 'author' ? '/u/' + name : '/search?tag=' + encodeURIComponent(name) %>"><%= kind === 'author' ? name : '#' + name %></a>
+          <form method="post" action="/follow"><input type="hidden" name="_csrf" value="<%= it.csrf %>"><input type="hidden" name="kind" value="<%= kind %>"><input type="hidden" name="name" value="<%= name %>"><button class="btn ghost small">Unfollow</button></form>
+        </li>
+      <% }) %>
+    </ul>
+  </section>
+</div>

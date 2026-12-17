@@ -136,3 +136,33 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
   .portal { grid-template-columns: 1fr; }
   header.top { position: static; padding: 10px 16px; }
 }
+
+.badge { background: var(--accent); color: #04121a; border-radius: 99px; padding: 0 7px; font-size: 11px; font-weight: 700; }
+.engine { border-left: 3px solid #f59e0b; padding: 2px 10px; font-size: 13px; }
+.actions-bar { margin-top: 10px; }
+.wide { flex: 1; min-width: 240px; width: 100%; }
+.plain { list-style: none; padding: 0; }
+.plain .row { margin: 4px 0; }
+.embed { margin: 10px 0 16px; }
+.embed summary, details.panel > summary { cursor: pointer; }
+.embed label { display: flex; flex-direction: column; margin-top: 8px; }
+.embed textarea { white-space: pre-wrap; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 10px; }
+.gallery figure { margin: 0; }
+.gallery img { width: 100%; height: 160px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.needs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.needs h3 { font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+.needs ul { list-style: none; padding: 0; margin: 0; overflow-wrap: anywhere; }
+.comment { border-bottom: 1px solid var(--line); padding-bottom: 8px; margin-bottom: 8px; }
+.comment p { margin: 4px 0; }
+.note.unread { border-color: var(--accent); }
+.diff { overflow: auto; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.diff del, .diff ins { display: block; text-decoration: none; }
+.diff del { color: var(--danger); }
+.diff ins { color: #10b981; }
+.pill.added { border-color: #10b981; }
+.pill.removed { border-color: var(--danger); }
+.pill.changed { border-color: #f59e0b; }
+.embed-page { min-height: 0; height: 100vh; overflow: hidden; background: #262626; }
+.embed-bar { display: flex; align-items: center; gap: 10px; padding: 4px 10px; height: 40px; background: var(--bg2); white-space: nowrap; }
+.embed-bar .btn { margin-left: auto; }

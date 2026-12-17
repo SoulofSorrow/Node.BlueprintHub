@@ -27,6 +27,21 @@
   <% } %>
 </section>
 
+<% if (it.starred.rows.length) { %>
+<section>
+  <h2>Most starred</h2>
+  <%~ include('/partials/cards', { rows: it.starred.rows, date: it.date }) %>
+  <p><a class="btn ghost" href="/search?sort=stars&has=stars">See all starred</a></p>
+</section>
+<% } %>
+<% if (it.discussed.rows.length) { %>
+<section>
+  <h2>Most discussed</h2>
+  <%~ include('/partials/cards', { rows: it.discussed.rows, date: it.date }) %>
+  <p><a class="btn ghost" href="/search?sort=discussed&has=comments">See all discussed</a></p>
+</section>
+<% } %>
+
 <% if (it.changelog) { %>
 <section class="panel prose changelog">
   <h2>What's new</h2>

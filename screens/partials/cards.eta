@@ -1,5 +1,5 @@
 <% if (!it.rows.length) { %>
-  <p class="empty"><%= it.empty || 'Nothing here yet.' %> <a href="/create">Create the first one</a>.</p>
+  <p class="empty"><%= it.empty || 'Nothing here yet.' %><% if (!it.noCreate) { %> <a href="/create">Create the first one</a>.<% } %></p>
 <% } %>
 <ul class="cards">
 <% it.rows.forEach((bp) => { %>
@@ -10,7 +10,7 @@
       <% if (bp.class_tag) { %><a class="pill" href="/search?class_tag=<%= bp.class_tag %>"><%= bp.class_tag %></a><% } %>
     </div>
     <h3><a href="/blueprint/<%= bp.slug %>"><%= bp.title %></a></h3>
-    <p class="by">by <a href="/u/<%= bp.author %>"><%= bp.author %></a> · <%= it.date(bp.created_at) %> · <%= bp.views %> views</p>
+    <p class="by">by <a href="/u/<%= bp.author %>"><%= bp.author %></a> · <%= it.date(bp.created_at) %> · <%= bp.views %> views · <%= bp.stars %> stars · <%= bp.comments %> comments</p>
     <% if (bp.tags) { %>
       <p class="tags"><% bp.tags.split(',').forEach((t) => { %><a href="/search?tag=<%= encodeURIComponent(t) %>">#<%= t %></a> <% }) %></p>
     <% } %>

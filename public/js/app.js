@@ -13,6 +13,8 @@
     input.addEventListener('input', () => theme.set({ [key]: input.value }));
   }
 
+  document.querySelectorAll('[data-select]').forEach((field) => field.addEventListener('focus', () => field.select()));
+
   document.querySelectorAll('form[data-confirm]').forEach((form) => {
     form.addEventListener('submit', (event) => {
       if (!confirm(form.dataset.confirm)) event.preventDefault();

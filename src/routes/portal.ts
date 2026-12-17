@@ -8,15 +8,10 @@ import {
 } from '../functions/workspaces.ts';
 import { slug } from '../libs/crypto.ts';
 import { AppError, notFound } from '../libs/errors.ts';
+import { imageType } from '../libs/images.ts';
+import { publicCollections } from '../functions/collections.ts';
+import { isFollowing } from '../functions/social.ts';
 import { body, checkCsrf, param, query, requireUser, tight, type Ctx } from '../libs/web.ts';
-
-/** Decide the type from the bytes, never from the name or header the client sent. */
-function imageType(data: Buffer) {
-  if (data.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'png';
-  if (data.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]))) return 'jpg';
-  if (data.toString('latin1', 0, 4) === 'RIFF' && data.toString('latin1', 8, 12) === 'WEBP') return 'webp';
-  return null;
-}
 
 export default function portalRoutes(app: FastifyInstance, { db, config }: Ctx) {
   app.get('/portal', async (req, reply) => {
@@ -77,7 +72,7 @@ export default function portalRoutes(app: FastifyInstance, { db, config }: Ctx) 
     return reply.code(204).send();
   });
 
-  app.post('/portal/avatar', tight(10, '10 minutes'), async (req, reply) => {
+  app.post('/portal/avatar', { config: { multipart: true, rateLimit: { max: 10, timeWindow: '10 minutes' } } }, async (req, reply) => {
     const user = requireUser(req);
     if (user.is_guest) throw new AppError('Create an account to set an avatar.', 403);
     const file = await req.file();
@@ -100,6 +95,9 @@ export default function portalRoutes(app: FastifyInstance, { db, config }: Ctx) 
       title: profile.username,
       profile: { username: profile.username, bio: profile.bio, avatar: profile.avatar, created_at: profile.created_at },
       results: await search(db, { author: profile.username, page: Number(query(req).page) || 1 }),
+      collections: await publicCollections(db, profile.id),
+      canFollow: !!req.user && !req.user.is_guest && req.user.id !== profile.id && !profile.is_guest,
+      following: req.user ? await isFollowing(db, req.user.id, 'author', profile.username) : false,
     });
   });
 }

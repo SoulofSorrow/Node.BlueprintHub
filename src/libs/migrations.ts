@@ -112,4 +112,93 @@ export const migrations: string[] = [
     created_at INTEGER NOT NULL
   );
   `,
+  // 2: social features. `revision` counts every save; `analysed` marks rows whose asset references are stored.
+  `
+  ALTER TABLE blueprints ADD COLUMN forked_from INTEGER REFERENCES blueprints(id) ON DELETE SET NULL;
+  ALTER TABLE blueprints ADD COLUMN fork_category_id INTEGER;
+  ALTER TABLE blueprints ADD COLUMN video_url TEXT NOT NULL DEFAULT '';
+  ALTER TABLE blueprints ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
+  ALTER TABLE blueprints ADD COLUMN announced INTEGER NOT NULL DEFAULT 0;
+  ALTER TABLE blueprints ADD COLUMN analysed INTEGER NOT NULL DEFAULT 0;
+  UPDATE blueprints SET announced = 1;
+  CREATE INDEX blueprints_fork ON blueprints(forked_from);
+  CREATE TABLE categories (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL COLLATE NOCASE,
+    UNIQUE (user_id, name)
+  );
+  CREATE TABLE stars (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    blueprint_id INTEGER NOT NULL REFERENCES blueprints(id) ON DELETE CASCADE,
+    category_id INTEGER REFERENCES categories(id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (user_id, blueprint_id)
+  );
+  CREATE INDEX stars_blueprint ON stars(blueprint_id);
+  CREATE TABLE comments (
+    id INTEGER PRIMARY KEY,
+    blueprint_id INTEGER NOT NULL REFERENCES blueprints(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    deleted_at INTEGER
+  );
+  CREATE INDEX comments_blueprint ON comments(blueprint_id);
+  CREATE TABLE collaborators (
+    blueprint_id INTEGER NOT NULL REFERENCES blueprints(id) ON DELETE CASCADE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL,
+    PRIMARY KEY (blueprint_id, user_id)
+  );
+  CREATE TABLE links (
+    blueprint_id INTEGER NOT NULL REFERENCES blueprints(id) ON DELETE CASCADE,
+    target_id INTEGER NOT NULL REFERENCES blueprints(id) ON DELETE CASCADE,
+    PRIMARY KEY (blueprint_id, target_id)
+  );
+  CREATE TABLE asset_refs (
+    blueprint_id INTEGER NOT NULL REFERENCES blueprints(id) ON DELETE CASCADE,
+    ref TEXT NOT NULL,
+    PRIMARY KEY (blueprint_id, ref)
+  );
+  CREATE INDEX asset_refs_ref ON asset_refs(ref);
+  CREATE TABLE images (
+    id INTEGER PRIMARY KEY,
+    blueprint_id INTEGER NOT NULL REFERENCES blueprints(id) ON DELETE CASCADE,
+    file TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE collections (
+    id INTEGER PRIMARY KEY,
+    slug TEXT NOT NULL UNIQUE,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    visibility TEXT NOT NULL CHECK (visibility IN ('public','unlisted','private')),
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE collection_items (
+    collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+    blueprint_id INTEGER NOT NULL REFERENCES blueprints(id) ON DELETE CASCADE,
+    added_at INTEGER NOT NULL,
+    PRIMARY KEY (collection_id, blueprint_id)
+  );
+  CREATE TABLE follows (
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL CHECK (kind IN ('author','tag')),
+    target TEXT NOT NULL,
+    PRIMARY KEY (user_id, kind, target)
+  );
+  CREATE INDEX follows_target ON follows(kind, target);
+  CREATE TABLE notifications (
+    id INTEGER PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    blueprint_id INTEGER NOT NULL REFERENCES blueprints(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    read_at INTEGER
+  );
+  CREATE INDEX notifications_user ON notifications(user_id, read_at);
+  `,
 ];

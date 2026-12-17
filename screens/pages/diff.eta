@@ -1,0 +1,17 @@
+<% layout('/partials/layout') %>
+<% const bp = it.bp; %>
+<h1>Changes: <a href="/blueprint/<%= bp.slug %>"><%= bp.title %></a></h1>
+<form class="panel filters" method="get" action="/blueprint/<%= bp.slug %>/diff">
+  <label>From version <input type="number" name="a" min="1" max="<%= bp.current_version %>" value="<%= it.from %>"></label>
+  <label>To version <input type="number" name="b" min="1" max="<%= bp.current_version %>" value="<%= it.to %>"></label>
+  <button class="btn">Compare</button>
+  <a class="btn ghost" href="/blueprint/<%= bp.slug %>?v=<%= it.from %>">View version <%= it.from %></a>
+  <a class="btn ghost" href="/blueprint/<%= bp.slug %>?v=<%= it.to %>">View version <%= it.to %></a>
+</form>
+<% if (!it.changes.length) { %><p class="empty">No node differences between these versions.</p><% } %>
+<% it.changes.forEach((c) => { %>
+  <details class="panel change" <%= c.status === 'changed' ? 'open' : '' %>>
+    <summary><span class="pill <%= c.status %>"><%= c.status %></span> <code><%= c.name %></code></summary>
+    <div class="diff"><% c.removed.forEach((l) => { %><del>- <%= l %></del><% }) %><% c.added.forEach((l) => { %><ins>+ <%= l %></ins><% }) %></div>
+  </details>
+<% }) %>

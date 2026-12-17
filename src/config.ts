@@ -20,6 +20,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     dataDir,
     dbPath: join(dataDir, 'blueprinthub.db'),
     uploadDir: join(dataDir, 'uploads'),
+    // Blueprint images: served through a route that checks visibility, never as static files.
+    mediaDir: join(dataDir, 'media'),
     backupDir: join(dataDir, 'backups'),
     maxPasteBytes: Number(env.MAX_PASTE_BYTES || 1_000_000),
     google: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET

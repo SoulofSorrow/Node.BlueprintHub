@@ -6,6 +6,17 @@
   </div>
 </div>
 <% if (it.profile.bio) { %><p><%= it.profile.bio %></p><% } %>
+<% if (it.canFollow) { %>
+  <form method="post" action="/follow">
+    <input type="hidden" name="_csrf" value="<%= it.csrf %>"><input type="hidden" name="kind" value="author"><input type="hidden" name="name" value="<%= it.profile.username %>">
+    <input type="hidden" name="on" value="<%= it.following ? '0' : '1' %>"><input type="hidden" name="next" value="/u/<%= it.profile.username %>">
+    <button class="btn ghost"><%= it.following ? 'Unfollow' : 'Follow' %></button>
+  </form>
+<% } %>
+<% if (it.collections.length) { %>
+  <h2>Collections</h2>
+  <p class="tags"><% it.collections.forEach((c) => { %><a class="pill" href="/collection/<%= c.slug %>"><%= c.name %></a> <% }) %></p>
+<% } %>
 <%~ include('/partials/cards', { rows: it.results.rows, date: it.date, empty: 'No public blueprints.' }) %>
 <p class="row">
   <% if (it.results.page > 1) { %><a class="btn ghost" href="?page=<%= it.results.page - 1 %>">Previous</a><% } %>

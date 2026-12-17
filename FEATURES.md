@@ -18,9 +18,17 @@
 
 **Safety**: rate limits, login failure cap, CSRF tokens, strict CSP, secret scan on paste, size limit, image type check.
 
-## Planned
+## Done (Milestone 2)
 
-**M2 social**: stars and forks with your own categories, comments, most starred and most discussed, collaborators, collaborative editing with diff, links between related blueprints, image upload and video link, embed code, share as image, dependency summary, engine version warning, collections, Discord preview cards, follows and notifications.
+**Social**: stars and forks with your own categories, comments (Markdown), most starred and most discussed on the home page and in search, follow authors and tags, notifications.
+
+**Together**: collaborators who can edit, stale saves refused, version history with a node-by-node comparison.
+
+**Understanding a graph**: variables, events, function calls, project assets and modules; "needs engine X or newer"; related blueprints (shared assets or linked by hand).
+
+**Sharing**: up to six images and a video link, embed code, save as image, Discord preview cards with a graph thumbnail, shareable collections.
+
+## Planned
 
 **M3 integrations**: API keys, REST CRUD with OpenAPI, MCP server.
 

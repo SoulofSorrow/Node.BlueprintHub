@@ -1,18 +1,18 @@
 <% layout('/partials/layout', { graph: true }) %>
-<% const bp = it.bp; %>
+<% const bp = it.bp; const base = '/blueprint/' + bp.slug; const account = it.user && !it.user.is_guest; %>
+<% const csrf = '<input type="hidden" name="_csrf" value="' + it.csrf + '">'; %>
 <div class="title-row">
   <div>
     <h1><%= bp.title %></h1>
-    <p class="by">by <a href="/u/<%= bp.author %>"><%= bp.author %></a> · <%= it.date(bp.created_at) %> · <%= bp.views %> views · version <%= it.version.version %></p>
+    <p class="by">by <a href="/u/<%= bp.author %>"><%= bp.author %></a> · <%= it.date(bp.created_at) %> · <%= bp.views %> views · <%= bp.stars %> stars · <%= bp.forks %> forks · <%= bp.comments %> comments · version <%= it.version.version %></p>
+    <% if (it.forkedFrom) { %><p class="by">Forked from <a href="/blueprint/<%= it.forkedFrom.slug %>"><%= it.forkedFrom.title %></a> by <%= it.forkedFrom.author %></p><% } %>
   </div>
-  <% if (bp.isOwner) { %>
-    <div class="row">
-      <a class="btn ghost" href="/blueprint/<%= bp.slug %>/edit">Edit</a>
-      <form method="post" action="/blueprint/<%= bp.slug %>/delete" data-confirm="Delete this blueprint?">
-        <input type="hidden" name="_csrf" value="<%= it.csrf %>"><button class="btn danger">Delete</button>
-      </form>
-    </div>
-  <% } %>
+  <div class="row">
+    <% if (bp.canEdit) { %><a class="btn ghost" href="<%= base %>/edit">Edit</a><% } %>
+    <% if (bp.isOwner) { %>
+      <form method="post" action="<%= base %>/delete" data-confirm="Delete this blueprint?"><%~ csrf %><button class="btn danger">Delete</button></form>
+    <% } %>
+  </div>
 </div>
 <% if (bp.hidden_at) { %><p class="alert">A maintainer hid this blueprint. Only you and maintainers can see it.</p><% } %>
 <div class="meta">
@@ -20,6 +20,30 @@
   <% if (bp.class_tag) { %><a class="pill" href="/search?class_tag=<%= bp.class_tag %>"><%= bp.class_tag %></a><% } %>
   <span class="pill"><%= ['public', 'unlisted', 'private'][bp.effective_rank] %></span>
   <% (bp.tags ? bp.tags.split(',') : []).forEach((t) => { %><a class="pill" href="/search?tag=<%= encodeURIComponent(t) %>">#<%= t %></a><% }) %>
+</div>
+<p class="engine">Needs Unreal Engine <b><%= it.engine %></b> or newer. Pasting into an older engine can drop nodes or pins.<% if (it.engine !== bp.ue_version) { %> The author chose <%= bp.ue_version %>, but the text uses something newer.<% } %></p>
+
+<div class="row actions-bar">
+  <% if (account) { %>
+    <form class="row" method="post" action="<%= base %>/star"><%~ csrf %>
+      <% if (it.categories.length) { %><select name="category_id" aria-label="Star category"><option value="">No category</option><% it.categories.forEach((c) => { %><option value="<%= c.id %>" <%= it.starred && it.starred.category_id === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %></select><% } %>
+      <button class="btn <%= it.starred ? '' : 'ghost' %>"><%= it.starred ? (it.categories.length ? 'Starred: move' : 'Starred') : 'Star' %></button>
+      <% if (it.starred) { %><button class="btn ghost" name="action" value="remove">Unstar</button><% } %>
+    </form>
+  <% } %>
+  <% if (it.user) { %><form method="post" action="<%= base %>/fork"><%~ csrf %><button class="btn ghost">Fork</button></form><% } %>
+  <% if (bp.isOwner && bp.forked_from && it.categories.length) { %>
+    <form class="row" method="post" action="<%= base %>/fork-category"><%~ csrf %>
+      <select name="category_id" aria-label="Fork category"><option value="">No category</option><% it.categories.forEach((c) => { %><option value="<%= c.id %>" <%= bp.fork_category_id === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %></select>
+      <button class="btn ghost">File fork</button>
+    </form>
+  <% } %>
+  <% if (it.collections.length) { %>
+    <form class="row" method="post" action="<%= base %>/collect"><%~ csrf %>
+      <select name="collection" aria-label="Collection"><% it.collections.forEach((c) => { %><option value="<%= c.slug %>"><%= c.name %></option><% }) %></select>
+      <button class="btn ghost">Add to collection</button>
+    </form>
+  <% } %>
 </div>
 
 <textarea id="graph-source" hidden readonly><%= it.version.content %></textarea>
@@ -30,17 +54,123 @@
 <div class="row">
   <button type="button" class="btn" id="copy-graph">Copy nodes</button>
   <button type="button" class="btn ghost" id="graph-fullscreen">Fullscreen</button>
-  <span class="hint">Then press Ctrl+V in the Unreal graph editor. To export an image, use the gear menu on the graph.</span>
+  <button type="button" class="btn ghost" id="graph-image">Save as image</button>
+  <span class="hint">Then press Ctrl+V in the Unreal graph editor.</span>
 </div>
+<% if (bp.effective_rank < 2 && !bp.hidden_at) { %>
+  <details class="embed"><summary>Embed or share</summary>
+    <label class="hint">Embed code
+      <textarea rows="2" class="code" readonly data-select><iframe src="<%= it.config.baseUrl %>/embed/<%= bp.slug %>" width="100%" height="480" style="border:0" loading="lazy" title="Unreal graph"></iframe></textarea>
+    </label>
+    <label class="hint">Link (shows a preview card in Discord)
+      <input class="wide" readonly data-select value="<%= it.config.baseUrl %>/blueprint/<%= bp.slug %>">
+    </label>
+  </details>
+<% } %>
 
 <% if (it.description) { %><article class="panel prose"><%~ it.description %></article><% } %>
+
+<% if (it.images.length || bp.video_url || bp.canEdit) { %>
+<section class="panel" id="media">
+  <h2>Images and video</h2>
+  <% if (bp.video_url) { %><p><a href="<%= bp.video_url %>" rel="nofollow ugc noopener" target="_blank">Watch the video</a> <span class="hint"><%= bp.video_url %></span></p><% } %>
+  <div class="gallery">
+    <% it.images.forEach((image) => { %>
+      <figure>
+        <a href="<%= base %>/images/<%= image.id %>" target="_blank" rel="noopener"><img src="<%= base %>/images/<%= image.id %>" alt="Screenshot for <%= bp.title %>" loading="lazy"></a>
+        <% if (bp.canEdit) { %><form method="post" action="<%= base %>/images/<%= image.id %>/delete"><%~ csrf %><button class="btn danger small">Remove</button></form><% } %>
+      </figure>
+    <% }) %>
+  </div>
+  <% if (bp.canEdit && account) { %>
+    <form class="row" method="post" enctype="multipart/form-data" action="<%= base %>/images"><%~ csrf %>
+      <input type="file" name="image" accept="image/png,image/jpeg,image/webp" required aria-label="Image">
+      <button class="btn ghost">Upload image</button><span class="hint">PNG, JPEG or WebP up to 1 MB, six at most.</span>
+    </form>
+  <% } %>
+</section>
+<% } %>
+
+<% const s = it.summary; %>
+<% if (s.variables.length || s.functions.length || s.events.length || s.assets.length || s.modules.length) { %>
+<section class="panel">
+  <h2>What this graph needs</h2>
+  <div class="needs">
+    <% if (s.variables.length) { %><div><h3>Variables</h3><ul><% s.variables.forEach((v) => { %><li><code><%= v.name %></code> <span class="hint"><%= v.type %> · <%= v.get %> get, <%= v.set %> set</span></li><% }) %></ul></div><% } %>
+    <% if (s.events.length) { %><div><h3>Events</h3><ul><% s.events.forEach((e) => { %><li><code><%= e %></code></li><% }) %></ul></div><% } %>
+    <% if (s.functions.length) { %><div><h3>Functions called</h3><ul><% s.functions.forEach((f) => { %><li><code><%= f.name %></code><% if (f.uses > 1) { %> <span class="hint">× <%= f.uses %></span><% } %></li><% }) %></ul></div><% } %>
+    <% if (s.assets.length) { %><div><h3>Project assets</h3><ul><% s.assets.forEach((a) => { %><li><code><%= a %></code></li><% }) %></ul></div><% } %>
+    <% if (s.modules.length) { %><div><h3>Modules and plugins</h3><ul><% s.modules.forEach((m) => { %><li><code><%= m %></code></li><% }) %></ul></div><% } %>
+  </div>
+</section>
+<% } %>
+
+<% if (it.links.manual.length || it.links.detected.length || bp.canEdit) { %>
+<section class="panel" id="related">
+  <h2>Related blueprints</h2>
+  <ul class="plain">
+    <% it.links.manual.forEach((r) => { %>
+      <li class="row"><a href="/blueprint/<%= r.slug %>"><%= r.title %></a> <span class="hint">by <%= r.author %></span>
+        <% if (bp.canEdit) { %><form method="post" action="<%= base %>/links/<%= r.id %>/delete"><%~ csrf %><button class="btn ghost small">Unlink</button></form><% } %></li>
+    <% }) %>
+    <% it.links.detected.forEach((r) => { %>
+      <li class="row"><a href="/blueprint/<%= r.slug %>"><%= r.title %></a> <span class="hint">by <%= r.author %> · uses the same assets</span></li>
+    <% }) %>
+  </ul>
+  <% if (bp.canEdit) { %>
+    <form class="row" method="post" action="<%= base %>/links"><%~ csrf %>
+      <input name="target" required maxlength="300" placeholder="Address of a related blueprint" aria-label="Address of a related blueprint" class="wide">
+      <button class="btn ghost">Link</button>
+    </form>
+  <% } %>
+</section>
+<% } %>
+
+<% if (it.collaborators.length || bp.isOwner && account) { %>
+<section class="panel" id="people">
+  <h2>Collaborators</h2>
+  <ul class="plain">
+    <% it.collaborators.forEach((c) => { %>
+      <li class="row"><a href="/u/<%= c.username %>"><%= c.username %></a>
+        <% if (it.user && (bp.isOwner || it.user.id === c.id)) { %><form method="post" action="<%= base %>/collaborators/<%= c.id %>/delete"><%~ csrf %><button class="btn ghost small"><%= it.user.id === c.id ? 'Leave' : 'Remove' %></button></form><% } %></li>
+    <% }) %>
+  </ul>
+  <% if (bp.isOwner && account) { %>
+    <form class="row" method="post" action="<%= base %>/collaborators"><%~ csrf %>
+      <input name="username" required maxlength="30" placeholder="Username" aria-label="Username">
+      <button class="btn ghost">Add collaborator</button><span class="hint">They can edit, but not delete it or change who sees it.</span>
+    </form>
+  <% } %>
+</section>
+<% } %>
+
+<section class="panel" id="comments">
+  <h2>Comments</h2>
+  <% it.comments.forEach((c) => { %>
+    <article class="comment" id="comment-<%= c.id %>">
+      <p class="by"><a href="/u/<%= c.author %>"><%= c.author %></a> · <%= it.date(c.created_at) %></p>
+      <div class="prose"><%~ c.html %></div>
+      <% if (it.user && (it.user.id === c.user_id || bp.isOwner || it.user.role === 'admin')) { %>
+        <form method="post" action="<%= base %>/comments/<%= c.id %>/delete" data-confirm="Delete this comment?"><%~ csrf %><button class="btn ghost small">Delete</button></form>
+      <% } %>
+    </article>
+  <% }) %>
+  <% if (!it.comments.length) { %><p class="empty">No comments yet.</p><% } %>
+  <% if (account) { %>
+    <form class="form" method="post" action="<%= base %>/comments"><%~ csrf %>
+      <label>Add a comment (Markdown) <textarea name="body" rows="3" required maxlength="5000"></textarea></label>
+      <button class="btn">Post comment</button>
+    </form>
+  <% } else { %><p class="hint"><a href="/register">Create an account</a> to comment and star.</p><% } %>
+</section>
 
 <div class="two">
   <section class="panel">
     <h2>History</h2>
     <ul class="history">
       <% it.versions.forEach((h) => { %>
-        <li><a href="/blueprint/<%= bp.slug %>?v=<%= h.version %>">Version <%= h.version %></a>
+        <li><a href="<%= base %>?v=<%= h.version %>">Version <%= h.version %></a>
+          <% if (h.version > 1) { %> · <a href="<%= base %>/diff?a=<%= h.version - 1 %>&b=<%= h.version %>">changes</a><% } %>
           <span><%= h.reason || 'Updated' %> · <%= h.author || 'deleted user' %> · <%= it.date(h.created_at) %></span></li>
       <% }) %>
     </ul>
@@ -48,8 +178,7 @@
   <section class="panel">
     <h2>Report</h2>
     <% if (it.reported) { %><p class="notice">Thanks. A maintainer will look at it.</p><% } else { %>
-      <form class="form" method="post" action="/blueprint/<%= bp.slug %>/report">
-        <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+      <form class="form" method="post" action="<%= base %>/report"><%~ csrf %>
         <label>What is wrong? <input name="reason" required maxlength="500"></label>
         <button class="btn ghost">Send report</button>
       </form>

@@ -1,9 +1,13 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import {
-  countView, createBlueprint, deleteBlueprint, getBlueprint, getVersion, listVersions, report,
+  countView, createBlueprint, deleteBlueprint, forkSource, getBlueprint, getVersion, listVersions, report,
   updateBlueprint, VersionConflict, type BlueprintInput,
 } from '../functions/blueprints.ts';
 import { listWorkspaces } from '../functions/workspaces.ts';
+import { myCollections } from '../functions/collections.ts';
+import { listCollaborators, listImages, related } from '../functions/extras.ts';
+import { neededEngine, summarize } from '../functions/graph.ts';
+import { listCategories, listComments, starOf } from '../functions/social.ts';
 import { AppError, forbidden, notFound } from '../libs/errors.ts';
 import { renderMarkdown } from '../libs/markdown.ts';
 import { body, param, query, requireUser, tight, type Body, type Ctx } from '../libs/web.ts';
@@ -21,6 +25,8 @@ const toInput = (b: Body): BlueprintInput => ({
   expiration: b.expiration,
   confirm_secrets: b.confirm_secrets === '1',
   reason: b.reason,
+  video_url: (b.video_url ?? '').trim(),
+  base_revision: Number(b.base_revision) || undefined,
 });
 
 export default function blueprintRoutes(app: FastifyInstance, { db, config }: Ctx) {
@@ -55,22 +61,43 @@ export default function blueprintRoutes(app: FastifyInstance, { db, config }: Ct
     const version = await getVersion(db, bp.id, wanted);
     if (!version) throw notFound();
     if (!bp.isOwner) await countView(db, bp.id);
+    const user = req.user;
+    const listed = bp.effective_rank < 2 && !bp.hidden_at && !bp.author_banned;
     return reply.page('pages/blueprint', {
-      title: bp.title, bp, version,
+      title: bp.title, bp, version, forkedFrom: await forkSource(db, bp, user),
       versions: await listVersions(db, bp.id),
       description: renderMarkdown(bp.description),
       reported: query(req).reported === '1',
+      summary: summarize(version.content),
+      engine: neededEngine(version.content, bp.ue_version),
+      collaborators: await listCollaborators(db, bp.id),
+      images: await listImages(db, bp.id),
+      links: await related(db, bp, user),
+      comments: (await listComments(db, bp.id)).map((c) => ({ ...c, html: renderMarkdown(c.body) })),
+      starred: user ? await starOf(db, user.id, bp.id) : undefined,
+      categories: user ? await listCategories(db, user.id) : [],
+      collections: user && !user.is_guest ? await myCollections(db, user.id) : [],
+      // Link preview cards, for blueprints a signed-out visitor can open.
+      og: listed ? {
+        title: bp.title,
+        description: `UE ${bp.ue_version} ${bp.type} by ${bp.author}. ${bp.description}`.replace(/[#*`>\s]+/g, ' ').trim().slice(0, 200),
+        image: `${config.baseUrl}/blueprint/${bp.slug}/thumb.png?v=${bp.current_version}`,
+        url: `${config.baseUrl}/blueprint/${bp.slug}`,
+      } : undefined,
     });
   });
 
   app.get('/blueprint/:slug/edit', async (req, reply) => {
     const user = requireUser(req);
     const bp = await getBlueprint(db, param(req, 'slug'), user);
-    if (!bp.isOwner) throw forbidden();
+    if (!bp.canEdit) throw forbidden();
     const version = await getVersion(db, bp.id, bp.current_version);
     return editor(req, reply, {
-      title: `Edit ${bp.title}`, mode: 'edit', slug: bp.slug,
-      values: { ...bp, content: version!.content, tags: bp.tags ?? '', base_version: bp.current_version },
+      title: `Edit ${bp.title}`, mode: 'edit', slug: bp.slug, shared: !bp.isOwner,
+      values: {
+        ...bp, content: version!.content, tags: bp.tags ?? '',
+        base_version: bp.current_version, base_revision: bp.revision,
+      },
     });
   });
 
@@ -84,10 +111,14 @@ export default function blueprintRoutes(app: FastifyInstance, { db, config }: Ct
     } catch (error) {
       if (!(error instanceof AppError) || error.status === 404 || error.status === 403) throw error;
       // After a conflict the next save is based on what is there now, once the user has seen the notice.
-      const conflict = error instanceof VersionConflict ? error.currentVersion : undefined;
+      const stale = error instanceof VersionConflict ? error : undefined;
       return editor(req, reply, {
         title: 'Edit blueprint', mode: 'edit', slug, error: error.message, askSecrets: error.status === 422,
-        conflict, values: { ...values, base_version: conflict ?? values.base_version },
+        shared: !(await getBlueprint(db, slug, user)).isOwner, conflict: stale?.currentVersion,
+        values: {
+          ...values, base_version: stale?.currentVersion ?? values.base_version,
+          base_revision: stale?.currentRevision ?? values.base_revision,
+        },
       }, error.status);
     }
   });

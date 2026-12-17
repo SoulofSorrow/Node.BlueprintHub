@@ -1,0 +1,29 @@
+<% layout('/partials/layout') %>
+<% const c = it.collection; %>
+<h1><%= c.name %></h1>
+<p class="by">by <a href="/u/<%= c.owner %>"><%= c.owner %></a> · <%= c.visibility %></p>
+<% if (c.description) { %><p class="pre"><%= c.description %></p><% } %>
+<% if (!it.rows.length) { %><p class="empty">Nothing here yet. Use <b>Add to collection</b> on a blueprint page.</p><% } %>
+<ul class="cards">
+  <% it.rows.forEach((bp) => { %>
+    <li class="card">
+      <div class="meta"><span class="pill type"><%= bp.type %></span><span class="pill">UE <%= bp.ue_version %></span></div>
+      <h3><a href="/blueprint/<%= bp.slug %>"><%= bp.title %></a></h3>
+      <p class="by">by <a href="/u/<%= bp.author %>"><%= bp.author %></a> · <%= bp.stars %> stars</p>
+      <% if (c.isOwner) { %>
+        <form method="post" action="/collection/<%= c.slug %>/items/<%= bp.id %>/delete"><input type="hidden" name="_csrf" value="<%= it.csrf %>"><button class="btn ghost small">Remove</button></form>
+      <% } %>
+    </li>
+  <% }) %>
+</ul>
+<% if (c.isOwner) { %>
+  <details class="panel narrow"><summary>Edit collection</summary>
+    <form class="form" method="post" action="/collection/<%= c.slug %>">
+      <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+      <label>Name <input name="name" required maxlength="80" value="<%= c.name %>"></label>
+      <label>Description <textarea name="description" rows="3" maxlength="1000"><%= c.description %></textarea></label>
+      <label>Visibility <%~ include('/partials/visibility', { value: c.visibility, constants: it.constants, user: it.user }) %></label>
+      <div class="row"><button class="btn">Save</button><button class="btn danger" name="action" value="delete">Delete collection</button></div>
+    </form>
+  </details>
+<% } %>

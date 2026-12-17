@@ -7,7 +7,11 @@
   const MIN = 300;
   const MAX = 2000;
   const clamp = (h) => Math.min(MAX, Math.max(MIN, Math.round(h)));
-  let height = clamp(Number(localStorage.getItem('bh-graph-height')) || Number(holder.dataset.height) || 600);
+  // An embed fills its frame, and may not be allowed to use storage inside another site.
+  const embedded = holder.hasAttribute('data-embed');
+  let height = embedded
+    ? Math.max(200, window.innerHeight - 40)
+    : clamp(Number(localStorage.getItem('bh-graph-height')) || Number(holder.dataset.height) || 600);
   const frame = () => holder.querySelector('.frame');
 
   function setHeight(value) {
@@ -24,7 +28,7 @@
   }
 
   const handle = document.getElementById('graph-resize');
-  handle.addEventListener('pointerdown', (event) => {
+  handle?.addEventListener('pointerdown', (event) => {
     const startY = event.clientY;
     const startHeight = height;
     handle.setPointerCapture(event.pointerId);
@@ -32,14 +36,18 @@
     handle.addEventListener('pointermove', move);
     handle.addEventListener('lostpointercapture', () => handle.removeEventListener('pointermove', move), { once: true });
   });
-  handle.addEventListener('keydown', (event) => {
+  handle?.addEventListener('keydown', (event) => {
     const step = { ArrowUp: -40, ArrowDown: 40 }[event.key];
     if (!step) return;
     event.preventDefault();
     setHeight(height + step);
   });
 
-  document.getElementById('graph-fullscreen').addEventListener('click', () => frame()?.requestFullscreen());
+  // The viewer's own export, also reachable from its gear menu.
+  document.getElementById('graph-image')?.addEventListener('click',
+    () => holder.querySelector('[data-feature-panel-name="generate-image"]')?.click());
+
+  document.getElementById('graph-fullscreen')?.addEventListener('click', () => frame()?.requestFullscreen());
   document.addEventListener('fullscreenchange', () => {
     if (!frame()) return;
     frame().style.height = document.fullscreenElement === frame() ? '100%' : `${height}px`;

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0: social (2026-12-16)
+
+- Stars and forks, filed in your own categories; comments; most starred and most discussed lists.
+- Collaborators who can edit a blueprint with you, with a node-by-node comparison between versions.
+- Related blueprints, suggested from shared assets or linked by hand.
+- Images, video links, embed code, save as image and link preview cards with a picture of the graph.
+- A list of the variables, functions and assets a graph needs, and the oldest engine that takes it.
+- Shareable collections; follow authors and tags and get notifications.
+- Fixed: a multipart form could skip the anti-forgery check on forms that take no file.
+
 ## 0.1.0: core site (2026-12-16)
 
 - Paste Unreal graphs and view them in the browser: Blueprint, Material, Animation, Behavior Tree, Niagara, MetaSound, PCG.

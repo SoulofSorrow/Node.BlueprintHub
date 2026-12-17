@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { popularTags, search } from '../functions/blueprints.ts';
 import { saveMessage } from '../functions/messages.ts';
+import { isFollowing } from '../functions/social.ts';
 import { AppError } from '../libs/errors.ts';
 import { renderMarkdown } from '../libs/markdown.ts';
 import { body, query, tight, type Ctx } from '../libs/web.ts';
@@ -20,7 +21,7 @@ export function filtersFrom(req: FastifyRequest) {
   const text = (value: unknown) => (typeof value === 'string' ? value.slice(0, 100) : '');
   return {
     q: text(q.q), type: text(q.type), engine: text(q.engine), class_tag: text(q.class_tag),
-    tag: text(q.tag), author: text(q.author), sort: text(q.sort), page: Number(q.page) || 1,
+    tag: text(q.tag), author: text(q.author), sort: text(q.sort), has: text(q.has), page: Number(q.page) || 1,
   };
 }
 
@@ -28,6 +29,8 @@ export default function publicRoutes(app: FastifyInstance, { db }: Ctx) {
   app.get('/', async (_req, reply) => reply.page('pages/home', {
     title: 'Share Unreal Engine graphs',
     latest: await search(db, {}, 10),
+    starred: await search(db, { has: 'stars', sort: 'stars' }, 4),
+    discussed: await search(db, { has: 'comments', sort: 'discussed' }, 4),
     tags: await popularTags(db),
     changelog: await latestChanges(),
   }));
@@ -37,6 +40,8 @@ export default function publicRoutes(app: FastifyInstance, { db }: Ctx) {
     const params = new URLSearchParams(Object.entries(filters).filter(([k, v]) => v && k !== 'page') as [string, string][]);
     return reply.page('pages/search', {
       title: 'Search', filters, results: await search(db, filters), tags: await popularTags(db), params: params.toString(),
+      canFollow: !!filters.tag && !!req.user && !req.user.is_guest,
+      following: filters.tag && req.user ? await isFollowing(db, req.user.id, 'tag', filters.tag.toLowerCase()) : false,
     });
   });
 

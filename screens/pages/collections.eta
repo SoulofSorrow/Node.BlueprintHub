@@ -1,0 +1,21 @@
+<% layout('/partials/layout') %>
+<h1>My collections</h1>
+<ul class="cards">
+  <% it.collections.forEach((c) => { %>
+    <li class="card">
+      <h3><a href="/collection/<%= c.slug %>"><%= c.name %></a></h3>
+      <p class="by"><%= c.count %> blueprints · <%= c.visibility %></p>
+      <p><%= c.description %></p>
+    </li>
+  <% }) %>
+</ul>
+<% if (it.user.is_guest) { %><p class="alert"><a href="/register">Create an account</a> to make collections.</p><% } else { %>
+<form class="panel form narrow" method="post" action="/collections">
+  <h2>New collection</h2>
+  <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+  <label>Name <input name="name" required maxlength="80"></label>
+  <label>Description <textarea name="description" rows="3" maxlength="1000"></textarea></label>
+  <label>Visibility <%~ include('/partials/visibility', { value: 'public', constants: it.constants, user: it.user }) %></label>
+  <button class="btn">Create collection</button>
+</form>
+<% } %>

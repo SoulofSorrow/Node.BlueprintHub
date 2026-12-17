@@ -1,6 +1,7 @@
 # BlueprintHub
 
 Share Unreal Engine graphs: copy nodes in the editor, paste them on the site, send a link.
+Star, fork, discuss and collect them, edit them together, and embed them in other pages.
 A Node.js rewrite inspired by [blueprintUE](https://blueprintue.com), using its MIT-licensed graph viewer.
 
 See [FEATURES.md](FEATURES.md) and [CHANGELOG.md](CHANGELOG.md).
@@ -30,6 +31,11 @@ npm run admin:promote -- you@example.com
 ```
 
 The **Admin** link then appears in the header.
+
+## Link previews and embeds
+
+Preview cards and embed code use `BASE_URL`, so set it to the public address. Discord cannot fetch a picture
+from `localhost`. Uploaded blueprint images live in `DATA_DIR/media`; copy it together with your backups.
 
 ## Google sign-in
 

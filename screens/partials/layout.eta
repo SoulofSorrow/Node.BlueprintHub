@@ -8,6 +8,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= it.title %> · BlueprintHub</title>
   <meta name="csrf" content="<%= it.csrf %>">
+  <% if (it.og) { %>
+    <meta property="og:site_name" content="BlueprintHub">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="<%= it.og.title %>">
+    <meta property="og:description" content="<%= it.og.description %>">
+    <meta property="og:url" content="<%= it.og.url %>">
+    <meta property="og:image" content="<%= it.og.image %>">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#22d3ee">
+  <% } %>
   <% if (it.user) { %><meta name="signed-in" content="1"><% } %>
   <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
   <script src="/static/js/theme.js"></script>
@@ -21,7 +33,11 @@
       <a href="/create" <% if (it.path === '/create') { %>aria-current="page"<% } %>>Create</a>
       <a href="/search" <% if (it.path === '/search') { %>aria-current="page"<% } %>>Explore</a>
       <a href="/how-to" <% if (it.path === '/how-to') { %>aria-current="page"<% } %>>How to</a>
-      <% if (it.user) { %><a href="/portal">My portal</a><% } %>
+      <% if (it.user) { %>
+        <a href="/portal">My portal</a>
+        <a href="/portal/library">Library</a>
+        <a href="/notifications">Notifications<% if (it.unread) { %> <span class="badge"><%= it.unread %></span><% } %></a>
+      <% } %>
       <% if (it.user && it.user.role === 'admin') { %><a href="/admin">Admin</a><% } %>
     </nav>
     <div class="actions">

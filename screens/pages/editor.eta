@@ -16,7 +16,7 @@
 <% } else { %>
 <form class="panel form" method="post" action="<%= edit ? '/blueprint/' + it.slug + '/edit' : '/create' %>">
   <input type="hidden" name="_csrf" value="<%= it.csrf %>">
-  <% if (edit) { %><input type="hidden" name="base_version" value="<%= v.base_version %>"><% } %>
+  <% if (edit) { %><input type="hidden" name="base_version" value="<%= v.base_version %>"><input type="hidden" name="base_revision" value="<%= v.base_revision || '' %>"><% } %>
   <label>Title <input name="title" required maxlength="120" value="<%= v.title || '' %>"></label>
   <label>Graph text
     <textarea name="content" rows="10" required spellcheck="false" class="code" placeholder="Select nodes in Unreal, press Ctrl+C, then paste here"><%= v.content || '' %></textarea>
@@ -24,12 +24,14 @@
   <div class="grid">
     <label>Engine <select name="ue_version"><% it.constants.ENGINE_VERSIONS.forEach((e) => { %><option <%= sel(v.ue_version, e) %>><%= e %></option><% }) %></select></label>
     <label>Class <select name="class_tag"><option value="">Not set</option><% it.constants.CLASS_TAGS.forEach((c) => { %><option <%= sel(v.class_tag, c) %>><%= c %></option><% }) %></select></label>
+    <% if (!it.shared) { %>
     <label>Visibility <%~ include('/partials/visibility', { value: v.visibility, constants: it.constants, user: it.user }) %></label>
     <label>Project <select name="project_id">
       <% it.workspaces.forEach((w) => { %><optgroup label="<%= w.name %>">
         <% w.projects.forEach((p) => { %><option value="<%= p.id %>" <%= sel(v.project_id, p.id) %>><%= p.name %></option><% }) %>
       </optgroup><% }) %>
     </select></label>
+    <% } %>
     <% if (!edit) { %><label>Expires <select name="expiration">
       <% Object.keys(it.constants.EXPIRATIONS).forEach((x) => { %><option <%= sel(v.expiration, x) %>><%= x %></option><% }) %>
     </select></label><% } %>
@@ -38,6 +40,7 @@
   <label>Description (Markdown)
     <textarea name="description" rows="8" maxlength="20000" placeholder="## What it does&#10;How to set it up..."><%= v.description || '' %></textarea>
   </label>
+  <label>Video link (optional) <input type="url" name="video_url" maxlength="300" value="<%= v.video_url || '' %>" placeholder="https://"></label>
   <% if (edit) { %><label>What changed <input name="reason" maxlength="200" value="<%= v.reason || '' %>"></label><% } %>
   <% if (it.askSecrets) { %><label class="check"><input type="checkbox" name="confirm_secrets" value="1"> I checked: save it anyway</label><% } %>
   <div class="row"><button class="btn"><%= edit ? 'Save changes' : 'Create blueprint' %></button></div>

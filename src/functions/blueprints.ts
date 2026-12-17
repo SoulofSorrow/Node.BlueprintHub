@@ -4,12 +4,14 @@ import { sha256, slug as newSlug } from '../libs/crypto.ts';
 import { AppError, forbidden, notFound } from '../libs/errors.ts';
 import { BLUEPRINT_TYPES, CLASS_TAGS, ENGINE_VERSIONS, EXPIRATIONS, VISIBILITIES } from './constants.ts';
 import { detectType, findSecrets, isGraphText } from './detect.ts';
+import { assetRefs } from './graph.ts';
+import { notify, team } from './notify.ts';
 import type { User } from './users.ts';
 
 export interface BlueprintInput {
   title: string; content: string; ue_version: string; class_tag?: string; description?: string;
   visibility: string; project_id?: number; tags?: string; expiration?: string;
-  confirm_secrets?: boolean; reason?: string;
+  confirm_secrets?: boolean; reason?: string; video_url?: string; base_revision?: number;
 }
 
 export class SecretsFound extends AppError {
@@ -20,10 +22,12 @@ export class SecretsFound extends AppError {
 
 export class VersionConflict extends AppError {
   currentVersion: number;
-  constructor(currentVersion: number) {
-    super(`Someone else saved first: this blueprint is now at version ${currentVersion}. `
+  currentRevision: number;
+  constructor(currentVersion: number, currentRevision: number) {
+    super(`Someone else saved first (the blueprint is at version ${currentVersion}). `
       + 'Your text is kept below. Compare it, then save again to replace theirs.', 409);
     this.currentVersion = currentVersion;
+    this.currentRevision = currentRevision;
   }
 }
 
@@ -32,12 +36,34 @@ const rank = (column: string) => `CASE ${column} WHEN 'private' THEN 2 WHEN 'unl
 const EFFECTIVE = `MAX(${rank('b.visibility')}, ${rank('p.visibility')}, ${rank('w.visibility')})`;
 const SELECT = `SELECT b.*, u.username AS author, u.banned_at AS author_banned, p.name AS project_name,
   w.id AS workspace_id, w.name AS workspace_name, ${EFFECTIVE} AS effective_rank,
-  (SELECT group_concat(t.name, ',') FROM blueprint_tags bt JOIN tags t ON t.id = bt.tag_id WHERE bt.blueprint_id = b.id) AS tags
+  (SELECT group_concat(t.name, ',') FROM blueprint_tags bt JOIN tags t ON t.id = bt.tag_id WHERE bt.blueprint_id = b.id) AS tags,
+  (SELECT COUNT(*) FROM stars s JOIN users su ON su.id = s.user_id WHERE s.blueprint_id = b.id AND su.banned_at IS NULL) AS stars,
+  (SELECT COUNT(*) FROM comments c JOIN users cu ON cu.id = c.user_id
+    WHERE c.blueprint_id = b.id AND c.deleted_at IS NULL AND cu.banned_at IS NULL) AS comments,
+  (SELECT COUNT(*) FROM blueprints f WHERE f.forked_from = b.id AND f.deleted_at IS NULL) AS forks
   FROM blueprints b JOIN users u ON u.id = b.user_id
   JOIN projects p ON p.id = b.project_id JOIN workspaces w ON w.id = p.workspace_id`;
 /** What anyone may see in a list. Takes one parameter: the current time. */
 const LISTABLE = `b.deleted_at IS NULL AND b.hidden_at IS NULL AND u.banned_at IS NULL
   AND (b.expires_at IS NULL OR b.expires_at > ?) AND ${EFFECTIVE} = 0`;
+const COLLABORATES = 'EXISTS (SELECT 1 FROM collaborators k WHERE k.blueprint_id = b.id AND k.user_id = ?)';
+
+/**
+ * What `viewer` may see in a list someone put together (stars, a collection, links, notifications).
+ * Unlisted items of others appear only when the list's owner is also their author, so nobody can
+ * publish another person's link-only blueprint by adding it to a list. Matches `curatedParams`.
+ */
+const CURATED = `b.deleted_at IS NULL AND (b.user_id = ? OR (b.hidden_at IS NULL AND u.banned_at IS NULL
+  AND (b.expires_at IS NULL OR b.expires_at > ?)
+  AND (${EFFECTIVE} = 0 OR ${COLLABORATES} OR (${EFFECTIVE} = 1 AND b.user_id = ?))))`;
+const curatedParams = (viewer: number, curator: number): SQLInputValue[] => [viewer, Date.now(), viewer, curator];
+
+/** A list filtered by `CURATED`. `clause` narrows it; `curator` is who chose the items. */
+export function curatedList(db: Db, viewer: User | undefined, curator: number, clause: string,
+  params: SQLInputValue[], order = 'b.updated_at DESC', limit = 200) {
+  return db.all(`${SELECT} WHERE ${CURATED} AND (${clause}) ORDER BY ${order} LIMIT ?`,
+    ...curatedParams(viewer?.id ?? 0, curator), ...params, limit);
+}
 
 export const parseTags = (raw: string) => [...new Set(raw.split(',')
   .map((t) => t.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9+#._-]/g, '').slice(0, 30))
@@ -54,6 +80,9 @@ function validate(input: BlueprintInput, user: User, maxBytes: number) {
   if (user.is_guest && input.visibility === 'private') {
     throw new AppError('Guests can post public or unlisted. Create an account for private blueprints.');
   }
+  if (input.video_url && !/^https:\/\/[^\s"'<>]{4,300}$/.test(input.video_url)) {
+    throw new AppError('The video link must be an https:// address.');
+  }
   if ((input.description ?? '').length > 20_000) throw new AppError('Description is too long (20,000 characters at most).');
   const secrets = findSecrets(`${input.content}\n${input.description ?? ''}`);
   if (secrets.length && !input.confirm_secrets) throw new SecretsFound(secrets);
@@ -67,6 +96,32 @@ async function ownedProject(q: Query, userId: number, projectId?: number) {
     userId, ...(projectId ? [projectId] : []));
   if (!row) throw new AppError('Unknown project.');
   return row.id;
+}
+
+async function saveRefs(q: Query, id: number, content: string) {
+  await q.run('DELETE FROM asset_refs WHERE blueprint_id=?', id);
+  for (const ref of assetRefs(content)) await q.run('INSERT INTO asset_refs (blueprint_id, ref) VALUES (?,?)', id, ref);
+  await q.run('UPDATE blueprints SET analysed=1 WHERE id=?', id);
+}
+
+/** Rows saved before asset references were stored get them once, at start-up. */
+export async function analyseOldBlueprints(db: Db) {
+  const rows = await db.all<{ id: number; content: string }>(
+    `SELECT b.id, v.content FROM blueprints b JOIN blueprint_versions v
+     ON v.blueprint_id=b.id AND v.version=b.current_version WHERE b.analysed=0`);
+  for (const row of rows) await db.tx((q) => saveRefs(q, row.id, row.content));
+}
+
+/** Tells followers of the author or a tag, once, the first time a blueprint is publicly listed. */
+async function announce(q: Query, id: number) {
+  const bp = await q.get(`${SELECT} WHERE b.id=? AND b.announced=0 AND ${LISTABLE}`, id, Date.now());
+  if (!bp) return;
+  const followers = await q.all<{ user_id: number }>(
+    `SELECT user_id FROM follows WHERE (kind='author' AND target=?) OR (kind='tag' AND target IN
+      (SELECT t.name FROM blueprint_tags bt JOIN tags t ON t.id=bt.tag_id WHERE bt.blueprint_id=?))`,
+    String(bp.user_id), id);
+  await notify(q, followers.map((f) => f.user_id), 'published', bp.user_id, id);
+  await q.run('UPDATE blueprints SET announced=1 WHERE id=?', id);
 }
 
 async function saveIndex(q: Query, id: number, title: string, description: string, tags: string[]) {
@@ -85,7 +140,9 @@ async function anomalyFlags(q: Query, userId: number, id: number, input: Bluepri
   if (Buffer.byteLength(input.content) > maxBytes * 0.8) flags.push('oversized');
   if (!/Node(PosX|Guid)=/.test(input.content)) flags.push('no-nodes');
   if ((input.description?.match(/https?:\/\//g)?.length ?? 0) > 5) flags.push('link-spam');
-  if (await q.get('SELECT 1 FROM blueprints WHERE content_hash=? AND id!=? AND deleted_at IS NULL', hash, id)) flags.push('duplicate');
+  // A fork that still matches its source is expected, not a duplicate paste.
+  if (await q.get(`SELECT 1 FROM blueprints WHERE content_hash=? AND id!=? AND deleted_at IS NULL
+    AND (SELECT forked_from FROM blueprints WHERE id=?) IS NULL AND forked_from IS NOT ?`, hash, id, id, id)) flags.push('duplicate');
   const recent = await q.get<{ n: number }>('SELECT COUNT(*) AS n FROM blueprints WHERE user_id=? AND created_at>?',
     userId, Date.now() - 600_000);
   if ((recent?.n ?? 0) > 10) flags.push('fast-posting');
@@ -103,28 +160,41 @@ export async function createBlueprint(db: Db, user: User, input: BlueprintInput,
     const slug = newSlug();
     const { id } = await q.run(
       `INSERT INTO blueprints (slug, user_id, project_id, title, type, ue_version, class_tag, description,
-        visibility, content_hash, expires_at, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        visibility, content_hash, expires_at, created_at, updated_at, video_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       slug, user.id, projectId, title, detectType(input.content), input.ue_version, input.class_tag ?? '',
-      input.description ?? '', input.visibility, hash, lifetime ? now + lifetime : null, now, now);
+      input.description ?? '', input.visibility, hash, lifetime ? now + lifetime : null, now, now, input.video_url ?? '');
     await q.run('INSERT INTO blueprint_versions (blueprint_id, version, content, user_id, reason, created_at) VALUES (?,1,?,?,?,?)',
       id, input.content, user.id, 'First version', now);
     await saveIndex(q, id, title, input.description ?? '', tags);
+    await saveRefs(q, id, input.content);
     await q.run('UPDATE blueprints SET flags=? WHERE id=?', await anomalyFlags(q, user.id, id, input, hash, maxBytes), id);
+    await announce(q, id);
     return slug;
   });
 }
 
-/** `baseVersion` is the version the editor started from; a stale one is rejected, never overwritten. */
+/**
+ * The owner or a collaborator saves. `baseVersion` (and `base_revision`, which also covers changes to
+ * title, tags and the like) is what the editor started from; a stale save is rejected, never overwritten.
+ */
 export async function updateBlueprint(db: Db, user: User, slug: string, baseVersion: number, input: BlueprintInput, maxBytes: number) {
+  const seen = await getBlueprint(db, slug, user);
+  if (!seen.canEdit) throw forbidden();
+  // Only the owner decides who sees it and where it is filed.
+  if (!seen.isOwner) input = { ...input, visibility: seen.visibility, project_id: undefined };
   const title = validate(input, user, maxBytes);
   const tags = parseTags(input.tags ?? '');
   const hash = sha256(input.content);
   await db.tx(async (q) => {
     const bp = await q.get('SELECT * FROM blueprints WHERE slug=? AND deleted_at IS NULL', slug);
     if (!bp) throw notFound();
-    if (bp.user_id !== user.id) throw forbidden();
-    if (bp.current_version !== baseVersion) throw new VersionConflict(bp.current_version);
-    const projectId = input.project_id ? await ownedProject(q, user.id, input.project_id) : bp.project_id;
+    if (bp.user_id !== user.id && !await q.get('SELECT 1 FROM collaborators WHERE blueprint_id=? AND user_id=?', bp.id, user.id)) {
+      throw forbidden();
+    }
+    if (bp.current_version !== baseVersion || (input.base_revision && bp.revision !== input.base_revision)) {
+      throw new VersionConflict(bp.current_version, bp.revision);
+    }
+    const projectId = input.project_id ? await ownedProject(q, bp.user_id, input.project_id) : bp.project_id;
     const now = Date.now();
     let version = bp.current_version;
     if (bp.content_hash !== hash) {
@@ -134,11 +204,40 @@ export async function updateBlueprint(db: Db, user: User, slug: string, baseVers
     }
     await q.run(
       `UPDATE blueprints SET title=?, type=?, ue_version=?, class_tag=?, description=?, visibility=?, project_id=?,
-       current_version=?, content_hash=?, updated_at=? WHERE id=?`,
+       current_version=?, content_hash=?, updated_at=?, video_url=?, revision=revision+1 WHERE id=?`,
       title, detectType(input.content), input.ue_version, input.class_tag ?? '', input.description ?? '',
-      input.visibility, projectId, version, hash, now, bp.id);
+      input.visibility, projectId, version, hash, now, input.video_url ?? '', bp.id);
     await saveIndex(q, bp.id, title, input.description ?? '', tags);
-    await q.run('UPDATE blueprints SET flags=? WHERE id=?', await anomalyFlags(q, user.id, bp.id, input, hash, maxBytes), bp.id);
+    await saveRefs(q, bp.id, input.content);
+    await q.run('UPDATE blueprints SET flags=? WHERE id=?', await anomalyFlags(q, bp.user_id, bp.id, input, hash, maxBytes), bp.id);
+    await announce(q, bp.id);
+    if (version !== bp.current_version) await notify(q, await team(q, bp.id), 'edited', user.id, bp.id);
+  });
+}
+
+/** A copy under the forker's account. It never becomes more visible than its source. */
+export async function forkBlueprint(db: Db, user: User, slug: string) {
+  const source = await getBlueprint(db, slug, user);
+  const visibility = VISIBILITIES[source.effective_rank];
+  if (user.is_guest && visibility === 'private') throw new AppError('Create an account to fork a private blueprint.', 403);
+  return db.tx(async (q) => {
+    const projectId = await ownedProject(q, user.id);
+    const { content } = (await q.get<{ content: string }>(
+      'SELECT content FROM blueprint_versions WHERE blueprint_id=? AND version=?', source.id, source.current_version))!;
+    const now = Date.now();
+    const copy = newSlug();
+    const { id } = await q.run(
+      `INSERT INTO blueprints (slug, user_id, project_id, title, type, ue_version, class_tag, description,
+        visibility, content_hash, created_at, updated_at, video_url, forked_from) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      copy, user.id, projectId, source.title, source.type, source.ue_version, source.class_tag, source.description,
+      visibility, source.content_hash, now, now, source.video_url, source.id);
+    await q.run('INSERT INTO blueprint_versions (blueprint_id, version, content, user_id, reason, created_at) VALUES (?,1,?,?,?,?)',
+      id, content, user.id, `Forked from version ${source.current_version}`, now);
+    await saveIndex(q, id, source.title, source.description, source.tags ? source.tags.split(',') : []);
+    await saveRefs(q, id, content);
+    await announce(q, id);
+    await notify(q, [source.user_id], 'fork', user.id, id);
+    return copy;
   });
 }
 
@@ -147,10 +246,21 @@ export async function getBlueprint(db: Db, slug: string, viewer?: User): Promise
   const bp = await db.get(`${SELECT} WHERE b.slug=?`, slug);
   if (!bp || bp.deleted_at) throw notFound();
   const isOwner = viewer?.id === bp.user_id;
-  if (viewer?.role === 'admin') return { ...bp, isOwner };
+  const isCollaborator = !!viewer && !isOwner
+    && !!await db.get('SELECT 1 FROM collaborators WHERE blueprint_id=? AND user_id=?', bp.id, viewer.id);
+  const access = { isOwner, isCollaborator, canEdit: isOwner || (isCollaborator && !bp.hidden_at) };
+  if (viewer?.role === 'admin') return { ...bp, ...access };
   if (bp.author_banned) throw notFound();
-  if (!isOwner && (bp.hidden_at || bp.effective_rank === 2 || (bp.expires_at && bp.expires_at <= Date.now()))) throw notFound();
-  return { ...bp, isOwner };
+  const expired = bp.expires_at && bp.expires_at <= Date.now();
+  if (!isOwner && (bp.hidden_at || expired || (bp.effective_rank === 2 && !isCollaborator))) throw notFound();
+  return { ...bp, ...access };
+}
+
+/** The blueprint a fork was made from, only for viewers who may open it. */
+export async function forkSource(db: Db, bp: Row, viewer?: User) {
+  if (!bp.forked_from) return null;
+  const source = await db.get<{ slug: string }>('SELECT slug FROM blueprints WHERE id=?', bp.forked_from);
+  return source ? getBlueprint(db, source.slug, viewer).catch(() => null) : null;
 }
 
 export const getVersion = (db: Db, blueprintId: number, version: number) =>
@@ -171,7 +281,7 @@ export async function deleteBlueprint(db: Db, user: User, slug: string) {
 
 export interface SearchFilters {
   q?: string; type?: string; engine?: string; class_tag?: string; tag?: string; author?: string;
-  sort?: string; page?: number;
+  sort?: string; page?: number; has?: string;
 }
 
 export async function search(db: Db, filters: SearchFilters, perPage = 20) {
@@ -188,7 +298,11 @@ export async function search(db: Db, filters: SearchFilters, perPage = 20) {
   if (filters.tag) add('b.id IN (SELECT bt.blueprint_id FROM blueprint_tags bt JOIN tags t ON t.id=bt.tag_id WHERE t.name=?)', filters.tag.toLowerCase());
   if (filters.author) add('u.username = ?', filters.author);
 
-  const order = filters.sort === 'views' ? 'b.views DESC, b.id DESC' : 'b.id DESC';
+  if (filters.has === 'stars') where.push('EXISTS (SELECT 1 FROM stars s WHERE s.blueprint_id=b.id)');
+  if (filters.has === 'comments') where.push('EXISTS (SELECT 1 FROM comments c WHERE c.blueprint_id=b.id AND c.deleted_at IS NULL)');
+
+  const SORTS: Record<string, string> = { views: 'b.views DESC, b.id DESC', stars: 'stars DESC, b.id DESC', discussed: 'comments DESC, b.id DESC' };
+  const order = SORTS[filters.sort ?? ''] ?? 'b.id DESC';
   const page = Math.min(10_000, Math.max(1, Math.floor(filters.page || 1)));
   const rows = await db.all(`${SELECT} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT ? OFFSET ?`,
     ...params, perPage + 1, (page - 1) * perPage);

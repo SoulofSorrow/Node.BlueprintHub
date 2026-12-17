@@ -1,0 +1,18 @@
+<% layout('/partials/layout') %>
+<% const TEXT = { published: 'published', comment: 'commented on', fork: 'forked', collaborator: 'added you as a collaborator on', edited: 'edited' }; %>
+<div class="title-row">
+  <h1>Notifications</h1>
+  <% if (it.items.some((n) => !n.read_at)) { %>
+    <form method="post" action="/notifications/read"><input type="hidden" name="_csrf" value="<%= it.csrf %>"><button class="btn ghost">Mark all read</button></form>
+  <% } %>
+</div>
+<% if (!it.items.length) { %><p class="empty">Nothing yet. Follow authors and tags to hear about new blueprints.</p><% } %>
+<ul class="plain">
+  <% it.items.forEach((n) => { %>
+    <li class="panel note <%= n.read_at ? '' : 'unread' %>">
+      <b><%= n.actor || 'Someone' %></b> <%= TEXT[n.kind] || n.kind %>
+      <a href="/blueprint/<%= n.blueprint.slug %>"><%= n.blueprint.title %></a>
+      <span class="hint"><%= it.date(n.created_at) %></span>
+    </li>
+  <% }) %>
+</ul>

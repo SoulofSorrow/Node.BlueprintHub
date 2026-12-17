@@ -89,12 +89,17 @@ function targets(now: number): Record<string, { table: string; where: string; pa
   };
 }
 
+/** Full paths of avatar and blueprint image files that no row points to. */
 async function orphanUploads(db: Db, config: Config) {
-  const used = new Set((await db.all<{ avatar: string }>('SELECT avatar FROM users WHERE avatar IS NOT NULL')).map((r) => r.avatar));
+  const used = new Set((await db.all<{ file: string }>(
+    'SELECT avatar AS file FROM users WHERE avatar IS NOT NULL UNION SELECT file FROM images')).map((r) => r.file));
   const orphans: string[] = [];
-  for (const file of await readdir(config.uploadDir).catch(() => [] as string[])) {
-    // Skip very new files: an upload may not be linked to its user yet.
-    if (!used.has(file) && Date.now() - (await stat(join(config.uploadDir, file))).mtimeMs > 3_600_000) orphans.push(file);
+  for (const dir of [config.uploadDir, config.mediaDir]) {
+    for (const file of await readdir(dir).catch(() => [] as string[])) {
+      // Skip very new files: an upload may not be linked to its row yet.
+      const path = join(dir, file);
+      if (!used.has(file) && Date.now() - (await stat(path)).mtimeMs > 3_600_000) orphans.push(path);
+    }
   }
   return orphans;
 }
@@ -128,7 +133,7 @@ export async function cleanup(db: Db, config: Config, admin: User, names: string
   });
   if (names.includes('uploads')) {
     const orphans = await orphanUploads(db, config);
-    for (const file of orphans) await rm(join(config.uploadDir, file), { force: true });
+    for (const path of orphans) await rm(path, { force: true });
     done.push(`uploads:${orphans.length}`);
   }
   await log(db, admin, 'cleanup', done.join(' '));
@@ -155,5 +160,14 @@ export async function exportJson(db: Db) {
     blueprints: await db.all('SELECT * FROM blueprints'),
     versions: await db.all('SELECT * FROM blueprint_versions'),
     tags: await db.all('SELECT bt.blueprint_id, t.name FROM blueprint_tags bt JOIN tags t ON t.id=bt.tag_id'),
+    categories: await db.all('SELECT * FROM categories'),
+    stars: await db.all('SELECT * FROM stars'),
+    comments: await db.all('SELECT * FROM comments'),
+    collaborators: await db.all('SELECT * FROM collaborators'),
+    links: await db.all('SELECT * FROM links'),
+    images: await db.all('SELECT * FROM images'),
+    collections: await db.all('SELECT * FROM collections'),
+    collectionItems: await db.all('SELECT * FROM collection_items'),
+    follows: await db.all('SELECT * FROM follows'),
   };
 }

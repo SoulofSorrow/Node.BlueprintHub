@@ -8,7 +8,7 @@
 | `src/app.ts` | Fastify setup: security hooks, limits, views, route registration |
 | `src/routes/` | HTTP only: read the request, call a function, render |
 | `src/functions/` | All rules and SQL. The API and MCP server (M3) must call these, not repeat them |
-| `src/libs/` | Database, crypto, errors, mail, markdown, request helpers |
+| `src/libs/` | Database, crypto, errors, mail, markdown, image check, request helpers |
 | `screens/` | Eta templates |
 | `public/` | CSS, browser scripts, vendored graph viewer |
 | `test/` | `node:test` suites and the load test |
@@ -31,9 +31,42 @@ means a slow transaction stalls everyone.
 **Stale saves are rejected** (`updateBlueprint`). Editors send `base_version`. The check and the write share one
 transaction, so two saves cannot both pass.
 
-**Visibility is computed in one place** (`EFFECTIVE` and `LISTABLE` in `functions/blueprints.ts`). Every new list
-or read must go through `search`, `myBlueprints` or `getBlueprint`. A hidden item returns 404, not 403, so
-slugs are not confirmed.
+**Visibility is computed in one place** (`EFFECTIVE`, `LISTABLE` and `CURATED` in `functions/blueprints.ts`).
+Every new list or read must go through `search`, `myBlueprints`, `curatedList` or `getBlueprint`. A hidden item
+returns 404, not 403, so slugs are not confirmed.
+
+**Lists people assemble use `curatedList`** (stars, forks, collections, links, notifications). It takes a
+*curator*: another person's unlisted blueprint is left out, so adding it to a list cannot publish its address.
+The filter runs when the list is read, so a blueprint made private later disappears from old lists too.
+
+**Two counters guard saves.** `current_version` counts changes to the graph text (what people browse).
+`revision` counts every save, so two collaborators changing only titles or tags also collide. The editor sends
+both; a client that sends only `base_version` (the M3 API may) still gets the graph-text check.
+
+**Collaborators edit, owners manage.** `getBlueprint` returns `isOwner`, `isCollaborator` and `canEdit`.
+`updateBlueprint` replaces a collaborator's visibility and project with the stored ones.
+
+**Action functions take a blueprint row from `getBlueprint`** (`star`, `addComment`, `addImage`...), so the
+"may they see it" check happens once, in the route's first line. Never pass a row you read some other way.
+
+**Followers are told once.** `blueprints.announced` flips the first time a blueprint is publicly listed by a
+create, save or fork. Making a whole workspace public later sends nothing, which avoids a flood.
+
+**Images are not static files.** They live in `DATA_DIR/media` and are served by a route that runs the
+visibility check; `/uploads/` (avatars) is public. Cleanup removes files no row points to.
+
+**Multipart is opt-in per route** (`config: { multipart: true }`). Its body is not parsed when the CSRF hook runs,
+so such a route must call `checkCsrf` itself and every other route rejects multipart with 415.
+
+**Embeds are anonymous.** `/embed/` sets no cookie, reads no session and is the only page other sites may frame.
+
+**Link preview thumbnails are drawn by us** (`functions/thumbnail.ts`): coloured boxes and wires, no text, no
+native image library. Cached in memory by blueprint and version.
+
+**The graph reader is separate from the viewer** (`functions/graph.ts`). The vendored viewer is minified and
+browser-only, so the summary, diff, thumbnail and asset matching parse the text themselves. Keep its regexes
+linear: the input is whatever someone pasted (there is a timing test). The engine-version table is short on
+purpose; add a line only for a feature you know an older editor cannot read.
 
 **CSRF token = HMAC(secret, visitor cookie | session cookie).** Nothing to store, and it works before sign-in.
 Every POST needs `_csrf`. Multipart handlers must call `checkCsrf` themselves, and the token field must come
@@ -54,7 +87,8 @@ CSS; to change node drawing you need a new renderer behind that file.
   Measured: 180 users saving at the same moment, 1,800 saves, none lost (local machine, 2026-12-16).
 - One instance only (local database file, in-memory limits).
 - Email addresses are not verified.
-- Avatars are not in database backups.
+- Avatars and blueprint images are not in database backups.
+- The related list matches exact asset paths, so two projects with the same folder names will look related.
 
 ## Add a page
 1. Function in `src/functions/` if it needs data.

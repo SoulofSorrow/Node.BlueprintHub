@@ -7,7 +7,8 @@ import { safeEqual } from './crypto.ts';
 import { AppError } from './errors.ts';
 
 declare module 'fastify' {
-  interface FastifyRequest { user?: User; csrf: string; sid: string; }
+  interface FastifyContextConfig { multipart?: boolean; }
+  interface FastifyRequest { user?: User; csrf: string; sid: string; unread: number; }
   interface FastifyReply { page(view: string, data?: Record<string, unknown>, status?: number): FastifyReply; }
 }
 
