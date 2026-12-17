@@ -1,7 +1,7 @@
 services:
   blueprinthub:
     # `docker compose pull` fetches the published image; without it `up` builds one from this checkout.
-    image: ${IMAGE:-ghcr.io/ohmcodes/node.blueprinthub:latest}
+    image: ${IMAGE:-ghcr.io/soulofsorrow/node.blueprinthub:latest}
     build: .
     ports:
       # Only this machine (and so the reverse proxy on it) reaches the app. BIND_ADDRESS=0.0.0.0 opens it to the network.
