@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- A call to your own function or event now says "Target is …", shows `self` on its free Target pin, and a
+  call to an event has the event icon.
 - C++ files can be added to a blueprint: coloured, copyable, compared between versions, and linked from the
   nodes that call their functions or use their variables.
 - Double-click a call to your own custom event to jump to its node, in the same graph or another one.

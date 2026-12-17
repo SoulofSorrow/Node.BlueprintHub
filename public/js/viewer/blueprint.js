@@ -119,7 +119,7 @@ export function mountBlueprint(/** @type {string} */ content, /** @type {HTMLEle
       if (own >= 0) return { label: call.name, go: () => go(own) };
       const holds = call.kind === 'function'
         ? graphs.findIndex((g) => g.kind === 'graph' && eventNode(parseNodes(g.text), call.name)) : -1;
-      if (holds >= 0) return { label: call.name, go: () => reach(holds, call.name) };
+      if (holds >= 0) return { label: call.name, event: true, go: () => reach(holds, call.name) };
     }
     return inCode(node);
   };

@@ -112,7 +112,9 @@ export function look(/** @type {GraphNode} */ node) {
     const compact = /Kismet\w*Library/.test(parent) && COMPACT_TITLES[member(node, 'FunctionReference')];
     if (compact) return { shape: 'compact', title: compact };
     // The editor names the target only when the node shows a Target pin: library calls hide theirs.
-    const target = node.pins.some((p) => p.name === 'self' && !p.hidden) ? words(shortName(parent)) : '';
+    // A call to this Blueprint's own function or event names no parent; the Target pin carries the class.
+    const self = node.pins.find((p) => p.name === 'self' && !p.hidden);
+    const target = self ? words((shortName(parent) || self.subObject).replace(/^SKEL_/, '')) : '';
     const pure = property(node, 'bDefaultsToPureFunc') === 'True' || property(node, 'bIsPureFunc') === 'True';
     return {
       shape: 'node', title: words(member(node, 'FunctionReference')),

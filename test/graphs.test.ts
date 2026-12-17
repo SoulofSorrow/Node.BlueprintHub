@@ -5,7 +5,7 @@ import { diffGraphs } from '../src/functions/graph.ts';
 import { graphProblem, guessGraph, joinGraphs, splitGraphs } from '../public/js/viewer/graphs.js';
 import { colourLines, declarationLine } from '../public/js/viewer/cpp.js';
 import { widgetTree } from '../public/js/viewer/widgets.js';
-import { eventNode, localCall } from '../public/js/viewer/kinds.js';
+import { eventNode, localCall, look } from '../public/js/viewer/kinds.js';
 import { parseNodes } from '../public/js/viewer/parse.js';
 import { created, graph, post, registered, setup } from './helpers.ts';
 
@@ -112,4 +112,12 @@ test('declarations are found, comments and calls are not', () => {
   assert.equal(declarationLine('  Menu->ApplySettings();', 'ApplySettings', 'function'), -1);
   assert.equal(declarationLine('void UMainMenu::ApplySettings()', 'ApplySettings', 'function'), 0);
   assert.deepEqual(colourLines('/* a\nb */ int x;')[1][0], ['b */', 'comment']);
+});
+
+test('a call to your own event names its class from the Target pin', () => {
+  const [node] = parseNodes(`Begin Object Class=/Script/BlueprintGraph.K2Node_CallFunction Name="C"
+   FunctionReference=(MemberName="CountDeath",bSelfContext=True)
+   CustomProperties Pin (PinId=01,PinName="self",PinType.PinCategory="object",PinType.PinSubCategoryObject="/Script/Engine.BlueprintGeneratedClass'/Game/BP_ShooterCharacter.BP_ShooterCharacter_C'")
+End Object`);
+  assert.equal(look(node).subtitle, 'Target is BP Shooter Character');
 });

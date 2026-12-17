@@ -12,7 +12,7 @@ import { eventNode, localCall, look, member, pinColour, pinTip, property, replic
 
 const MAX_NODES = 1000;
 const MAX_PINS = 60;
-function pinRow(/** @type {Pin} */ pin, /** @type {Map<string, HTMLElement>} */ dots, /** @type {string} */ key, bare = false) {
+function pinRow(/** @type {Pin} */ pin, /** @type {Map<string, HTMLElement>} */ dots, /** @type {string} */ key, bare = false, self = false) {
   const row = el(`gv-pin ${pin.output ? 'gv-out' : 'gv-in'}`);
   row.dataset.node = key.slice(0, key.length - pin.id.length - 1);
   row.dataset.pin = pin.id;
@@ -24,7 +24,9 @@ function pinRow(/** @type {Pin} */ pin, /** @type {Map<string, HTMLElement>} */ 
   // The editor leaves the plain execution pins unnamed.
   const label = bare ? '' : pin.label || (['execute', 'then', 'self'].includes(pin.name) ? '' : words(pin.category === 'bool' ? pin.name.replace(/^b(?=[A-Z])/, '') : pin.name));
   row.append(dot, el('gv-label', label, 'span'));
-  if (!pin.output && !pin.links.length && pin.value && pin.category !== 'exec') {
+  // A free Target pin of a call on this Blueprint means itself, and the editor says so.
+  if (self && pin.name === 'self' && !pin.output && !pin.links.length) row.append(el('gv-value', 'self', 'span'));
+  else if (!pin.output && !pin.links.length && pin.value && pin.category !== 'exec') {
     row.append(pin.category === 'bool'
       ? el(`gv-check${pin.value === 'true' ? ' gv-on' : ''}`, '', 'span')
       : el('gv-value', pin.value, 'span'));
@@ -32,8 +34,10 @@ function pinRow(/** @type {Pin} */ pin, /** @type {Map<string, HTMLElement>} */ 
   return row;
 }
 
-function drawNode(/** @type {GraphNode} */ node, /** @type {Map<string, HTMLElement>} */ dots) {
+function drawNode(/** @type {GraphNode} */ node, /** @type {Map<string, HTMLElement>} */ dots, event = false) {
   const kind = look(node);
+  // The editor marks a call to an event with the event's icon, not the function's.
+  if (event) kind.icon = 'Event';
   const box = el(`gv-node gv-${kind.shape}`);
   box.style.left = `${node.x}px`;
   box.style.top = `${node.y}px`;
@@ -86,7 +90,8 @@ function drawNode(/** @type {GraphNode} */ node, /** @type {Map<string, HTMLElem
   const body = el('gv-body');
   const inputs = el('gv-inputs');
   const outputs = el('gv-outputs');
-  for (const pin of pins) (pin.output ? outputs : inputs).append(pinRow(pin, dots, key(pin), kind.shape === 'compact'));
+  const self = localCall(node)?.kind === 'function';
+  for (const pin of pins) (pin.output ? outputs : inputs).append(pinRow(pin, dots, key(pin), kind.shape === 'compact', self));
   body.append(inputs, outputs);
   if (kind.shape === 'compact') inputs.after(el('gv-symbol', kind.title));
   box.append(body);
@@ -99,7 +104,7 @@ function drawNode(/** @type {GraphNode} */ node, /** @type {Map<string, HTMLElem
 }
 
 /** @typedef {{ slug: string, title: string }} NodeLink */
-/** @typedef {{ label: string, go: () => void }} Target somewhere in this blueprint that a node leads to */
+/** @typedef {{ label: string, event?: boolean, go: () => void }} Target somewhere in this blueprint that a node leads to */
 
 const isVariable = (/** @type {GraphNode} */ node) => node.cls === 'K2Node_VariableGet' || node.cls === 'K2Node_VariableSet';
 
@@ -316,9 +321,10 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     /** @type {Map<string, HTMLElement>} */
     const dots = new Map();
     boxes = nodes.map((node) => {
-      const box = drawNode(node, dots);
-      if (usesReplicated(node, options.replicated ?? '')) box.append(el('gv-replicated'));
+      const call = localCall(node);
       const local = target(node);
+      const box = drawNode(node, dots, call?.kind === 'function' && (Boolean(eventNode(nodes, call.name)) || Boolean(local?.event)));
+      if (usesReplicated(node, options.replicated ?? '')) box.append(el('gv-replicated'));
       const link = links[keyOf(node)];
       if (local || link) {
         const badge = el('gv-link', '', 'span');
