@@ -9,6 +9,7 @@ import { Eta } from 'eta';
 import Fastify from 'fastify';
 import type { Config } from './config.ts';
 import { analyseOldBlueprints } from './functions/blueprints.ts';
+import { recordRequest } from './functions/metrics.ts';
 import { sessionUser } from './functions/sessions.ts';
 import { unreadCount } from './functions/social.ts';
 import * as constants from './functions/constants.ts';
@@ -117,6 +118,8 @@ export async function buildApp(config: Config, db: Db, options: { logger?: boole
     if (!req.url.startsWith('/embed/')) reply.header('Cross-Origin-Opener-Policy', 'same-origin');
     if (config.baseUrl.startsWith('https://')) reply.header('Strict-Transport-Security', 'max-age=31536000');
   });
+
+  app.addHook('onResponse', async (_req, reply) => { recordRequest(reply.statusCode, reply.elapsedTime); });
 
   app.setErrorHandler((error: Error & { statusCode?: number }, req, reply) => {
     const status = error instanceof AppError ? error.status : error.statusCode ?? 500;

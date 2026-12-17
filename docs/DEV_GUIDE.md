@@ -184,6 +184,9 @@ Next release:
 - `LOG_LEVEL` (default `warn`; `info` logs every request).
 - Compose: `IMAGE` and `DATA_PATH` (see the comments in `docker-compose.yaml`). The health check now calls
   `/healthz`; it called `/health` before, so the container never turned healthy.
+- `/metrics` serves Prometheus text when `METRICS_TOKEN` is set (send `Authorization: Bearer <token>`):
+  request counts and time by status class, uptime, memory, database size, users and blueprints. Counters
+  reset on restart. Without the token setting the path is a 404.
 - CI in `.github/workflows/ci.yml` (lint, types, tests on Node 22 and 24, image to GHCR), Dependabot, and
   Biome as linter (`npm run lint`). Node 22.18 or newer is enough.
 
