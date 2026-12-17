@@ -20,11 +20,13 @@ describe('failure limiter', () => {
     assert.throws(() => l.check('victim'), /Too many failed attempts/);
   });
 
-  it('frees expired keys when full', async () => {
-    const l = failureLimiter(1, 1, 2);
+  it('frees expired keys when full', (t) => {
+    // A frozen clock: with real time a slow runner can expire 'c' before it is checked.
+    t.mock.timers.enable({ apis: ['Date'] });
+    const l = failureLimiter(1, 1000, 2);
     l.fail('a');
     l.fail('b');
-    await new Promise((ok) => setTimeout(ok, 5));
+    t.mock.timers.tick(1001);
     l.fail('c');
     assert.throws(() => l.check('c'), /Too many failed attempts/);
   });
