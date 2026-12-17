@@ -20,7 +20,7 @@
 
 **Pages**: landing (features, latest blueprints, changelog), portal, how-to, terms, privacy, contact, feedback (GitHub issue form), Discord link.
 
-**Maintainers**: enrolment with a deployment admin key, two-factor sign-in, ban/unban, report and anomaly queue, hide/delete/restore, cleanup with preview, scheduled and manual backups (database plus avatars and images), JSON export, inbox, action log.
+**Maintainers**: enrolment with a deployment admin key, two-factor sign-in, ban/unban, report and anomaly queue, hide/delete/restore, cleanup with preview, scheduled and manual backups (database plus avatars and images), Prometheus metrics, JSON export, inbox, action log.
 
 **Safety**: rate limits, login failure cap, CSRF tokens, strict CSP, secret scan on paste, size limit, image type check.
 
