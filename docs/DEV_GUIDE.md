@@ -135,6 +135,17 @@ form has typed text or a graph has unsaved edits. A tab opened before this featu
 ## Change the database
 Append a new entry to `libs/migrations.ts`. Never edit a shipped one.
 
+## Upgrading a server
+
+To 0.3.0:
+
+- Existing maintainers must enrol at `/admin/setup` with `ADMIN_KEY` before the admin pages open again.
+  `admin:reset-2fa` covers a lost phone.
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` replace `SMTP_URL` and `MAIL_FROM`.
+- The default port is now 3024, and data lives in `blueprinthub` instead of `data` (Docker volume included).
+  Move your old folder before starting.
+- Fixed in 0.2.0: a multipart form could skip the anti-forgery check on forms that take no file.
+
 ## Graph viewer and engine style
 
 - Code: `public/js/viewer/` (`parse.js` is shared with the server), layout in `public/css/viewer.css`.

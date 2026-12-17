@@ -11,15 +11,6 @@
 - Save a graph as a PNG, switch wire styles, go fullscreen, and see what a pin is by hovering it.
 - Download your data or delete your account; cards and sections fold on phones.
 - Feedback opens a GitHub issue form; longer terms of service and privacy policy.
-- Maintainers sign in with a two-factor code.
-
-**Upgrading a server**
-
-- Existing maintainers must enrol at `/admin/setup` with `ADMIN_KEY` before the admin pages open again.
-  `admin:reset-2fa` covers a lost phone.
-- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM` replace `SMTP_URL` and `MAIL_FROM`.
-- The default port is now 3024, and data lives in `blueprinthub` instead of `data` (Docker volume included).
-  Move your old folder before starting.
 
 ## 0.2.0: social (2026-12-16)
 
@@ -29,7 +20,6 @@
 - Images, video links, embed code, save as image and link preview cards with a picture of the graph.
 - A list of the variables, functions and assets a graph needs, and the oldest engine that takes it.
 - Shareable collections; follow authors and tags and get notifications.
-- Fixed: a multipart form could skip the anti-forgery check on forms that take no file.
 
 ## 0.1.0: core site (2026-12-16)
 
