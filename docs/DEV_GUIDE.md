@@ -110,6 +110,12 @@ another site's source.
 - Avatars and blueprint images are not in database backups.
 - The related list matches exact asset paths, so two projects with the same folder names will look related.
 
+## Live reload
+
+`npm run dev` restarts the server when source files change. Outside production every page also asks `/dev/version`
+once a second and reloads when a template or browser file changed or the server restarted. It holds back while a
+form has typed text or a graph has unsaved edits. A tab opened before this feature needs one manual refresh.
+
 ## Add a page
 1. Function in `src/functions/` if it needs data.
 2. Route in `src/routes/`, ending in `reply.page('pages/name', { title })`.

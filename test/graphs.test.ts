@@ -121,3 +121,15 @@ test('a call to your own event names its class from the Target pin', () => {
 End Object`);
   assert.equal(look(node).subtitle, 'Target is BP Shooter Character');
 });
+
+test('parent calls and dispatchers read as in the editor', () => {
+  const [parent, bind] = parseNodes(`Begin Object Class=/Script/BlueprintGraph.K2Node_CallParentFunction Name="P"
+   FunctionReference=(MemberName="ReceiveBeginPlay",bSelfContext=True)
+End Object
+Begin Object Class=/Script/BlueprintGraph.K2Node_AddDelegate Name="B"
+   DelegateReference=(MemberName="OnDeath",bSelfContext=True)
+   CustomProperties Pin (PinId=01,PinName="self",PinType.PinCategory="object",PinType.PinSubCategoryObject="/Script/Engine.BlueprintGeneratedClass'/Game/BP_X.BP_X_C'")
+End Object`);
+  assert.equal(look(parent).title, 'Parent: Receive Begin Play');
+  assert.deepEqual([look(bind).title, look(bind).subtitle], ['Bind Event to On Death', 'Target is BP X']);
+});

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Parent calls, interface messages and event dispatcher nodes are named and laid out as in the editor.
+- Development: open pages reload by themselves when code changes.
 - A call to your own function or event now says "Target is …", shows `self` on its free Target pin, and a
   call to an event has the event icon.
 - C++ files can be added to a blueprint: coloured, copyable, compared between versions, and linked from the

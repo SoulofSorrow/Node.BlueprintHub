@@ -77,6 +77,26 @@ export function usesReplicated(/** @type {GraphNode} */ node, /** @type {string}
   return listed.split(',').some((entry) => plain(entry) === name && name !== '');
 }
 
+/** `Target is X`, from the named parent, else the Target pin; empty when the node hides that pin. */
+function targetLine(/** @type {GraphNode} */ node, /** @type {string} */ reference) {
+  const self = node.pins.find((p) => p.name === 'self' && !p.hidden);
+  if (!self) return '';
+  const parent = /MemberParent=("?)(.*?)\1,MemberName=/.exec(property(node, reference))?.[2] ?? '';
+  // A call on this Blueprint names no parent; the pin carries the class.
+  const target = words((shortName(parent) || self.subObject).replace(/^SKEL_/, ''));
+  return target ? `Target is ${target}` : '';
+}
+
+/** Whether a node calls or binds something of this same Blueprint, so a free Target pin means "self". */
+export const onSelf = (/** @type {GraphNode} */ node) => node.lines.some((l) => (
+  /^(Function|Delegate)Reference=\(/.test(l) && l.includes('bSelfContext=True')));
+
+/** Event dispatcher nodes, worded as the editor words them. */
+const DISPATCHERS = /** @type {Record<string, string>} */ ({
+  K2Node_CallDelegate: 'Call', K2Node_AddDelegate: 'Bind Event to', K2Node_AssignDelegate: 'Assign',
+  K2Node_RemoveDelegate: 'Unbind Event from', K2Node_ClearDelegate: 'Unbind all Events from',
+});
+
 /** @returns {Look} */
 export function look(/** @type {GraphNode} */ node) {
   if (node.cls === 'EdGraphNode_Comment') {
@@ -107,18 +127,21 @@ export function look(/** @type {GraphNode} */ node) {
     const name = property(node, 'OperationName');
     return OPERATORS[name] ? { shape: 'compact', title: OPERATORS[name] } : { shape: 'node', title: words(name), tone: 'pure', icon: 'Function' };
   }
-  if (['K2Node_CallFunction', 'K2Node_CallArrayFunction', 'K2Node_CommutativeAssociativeBinaryOperator'].includes(node.cls)) {
+  if (DISPATCHERS[node.cls]) {
+    return {
+      shape: 'node', title: `${DISPATCHERS[node.cls]} ${words(member(node, 'DelegateReference'))}`,
+      subtitle: targetLine(node, 'DelegateReference'), tone: 'function',
+    };
+  }
+  if (['K2Node_CallFunction', 'K2Node_CallArrayFunction', 'K2Node_CommutativeAssociativeBinaryOperator',
+    'K2Node_CallParentFunction', 'K2Node_Message'].includes(node.cls)) {
     const parent = /MemberParent=("?)(.*?)\1,MemberName=/.exec(property(node, 'FunctionReference'))?.[2] ?? '';
     const compact = /Kismet\w*Library/.test(parent) && COMPACT_TITLES[member(node, 'FunctionReference')];
     if (compact) return { shape: 'compact', title: compact };
-    // The editor names the target only when the node shows a Target pin: library calls hide theirs.
-    // A call to this Blueprint's own function or event names no parent; the Target pin carries the class.
-    const self = node.pins.find((p) => p.name === 'self' && !p.hidden);
-    const target = self ? words((shortName(parent) || self.subObject).replace(/^SKEL_/, '')) : '';
     const pure = property(node, 'bDefaultsToPureFunc') === 'True' || property(node, 'bIsPureFunc') === 'True';
     return {
-      shape: 'node', title: words(member(node, 'FunctionReference')),
-      subtitle: target ? `Target is ${target}` : '', tone: pure ? 'pure' : 'function', icon: 'Function',
+      shape: 'node', title: `${node.cls === 'K2Node_CallParentFunction' ? 'Parent: ' : ''}${words(member(node, 'FunctionReference'))}`,
+      subtitle: targetLine(node, 'FunctionReference'), tone: pure ? 'pure' : 'function', icon: 'Function',
     };
   }
   return {

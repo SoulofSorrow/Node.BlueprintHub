@@ -22,6 +22,7 @@ import blueprintRoutes from './routes/blueprints.ts';
 import collectionRoutes from './routes/collections.ts';
 import extraRoutes from './routes/extras.ts';
 import portalRoutes from './routes/portal.ts';
+import { devReload } from './libs/dev-reload.ts';
 import publicRoutes from './routes/public.ts';
 import socialRoutes from './routes/social.ts';
 
@@ -91,7 +92,7 @@ export async function buildApp(config: Config, db: Db, options: { logger?: boole
 
   app.addHook('preHandler', async (req, reply) => {
     // Embeds sit in other people's pages: no cookies, and always the signed-out view.
-    if (req.url.startsWith('/static/') || req.url.startsWith('/uploads/') || req.url.startsWith('/embed/')) return;
+    if (req.url.startsWith('/static/') || req.url.startsWith('/uploads/') || req.url.startsWith('/embed/') || req.url.startsWith('/dev/')) return;
     req.sid = req.cookies.bh_s ?? '';
     req.user = req.sid ? await sessionUser(db, req.sid) : undefined;
     let visitor = req.cookies.bh_v;
@@ -123,6 +124,7 @@ export async function buildApp(config: Config, db: Db, options: { logger?: boole
   });
   app.setNotFoundHandler((_req, reply) => reply.page('pages/error', { title: 'Not found', message: 'Page not found.', status: 404 }, 404));
 
+  if (!config.production) devReload(app, root);
   publicRoutes(app, ctx);
   authRoutes(app, ctx);
   blueprintRoutes(app, ctx);

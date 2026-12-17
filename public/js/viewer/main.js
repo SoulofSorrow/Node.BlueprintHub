@@ -5,7 +5,7 @@ import { angled, curved, WIRE_STYLES } from './wires.js';
 import { el, helpDialog, setIcon, SVG, tool } from './ui.js';
 import { editor } from './editor.js';
 import { conversions, convertOperator, convertType } from './edit.js';
-import { eventNode, localCall, look, member, pinColour, pinTip, property, replication, unescape, usesReplicated, words } from './kinds.js';
+import { eventNode, localCall, look, member, onSelf, pinColour, pinTip, property, replication, unescape, usesReplicated, words } from './kinds.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
 /** @typedef {import('./parse.js').Pin} Pin */
@@ -90,7 +90,7 @@ function drawNode(/** @type {GraphNode} */ node, /** @type {Map<string, HTMLElem
   const body = el('gv-body');
   const inputs = el('gv-inputs');
   const outputs = el('gv-outputs');
-  const self = localCall(node)?.kind === 'function';
+  const self = onSelf(node);
   for (const pin of pins) (pin.output ? outputs : inputs).append(pinRow(pin, dots, key(pin), kind.shape === 'compact', self));
   body.append(inputs, outputs);
   if (kind.shape === 'compact') inputs.after(el('gv-symbol', kind.title));
