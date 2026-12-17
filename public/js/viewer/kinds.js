@@ -1,14 +1,16 @@
 // How each node class looks: title, subtitle, header colour and shape.
+import { COMPACT_TITLES, MACRO_ICONS, NODE_ICONS, NODE_TINTS, OPERATORS, PIN_COLOURS, STRUCT_COLOURS } from './engine-style.js';
 import { shortName } from './parse.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
 /**
  * @typedef {object} Look
- * @property {'node' | 'comment' | 'knot' | 'variable'} shape
+ * @property {'node' | 'compact' | 'comment' | 'knot' | 'variable'} shape
  * @property {string} title
  * @property {string} [subtitle]
- * @property {'function' | 'pure' | 'event' | 'flow' | 'other'} [tone]
+ * @property {'function' | 'pure' | 'event' | 'cast' | 'variable' | 'other'} [tone]
  * @property {string} [icon]
+ * @property {string} [tint] header colour, for classes without a tone of their own
  */
 
 /** `GetServerWorldTimeSeconds` to `Get Server World Time Seconds`. */
@@ -28,46 +30,100 @@ export const property = (/** @type {GraphNode} */ node, /** @type {string} */ ke
 const member = (/** @type {GraphNode} */ node, /** @type {string} */ key) =>
   /MemberName="([^"]+)"/.exec(property(node, key))?.[1] ?? '';
 
+/** Editor text with its backslash escapes undone. */
+export const unescape = (/** @type {string} */ text) => text.replace(/\\r/g, '').replace(/\\n/g, '\n').replace(/\\(["'])/g, '$1');
+
+const TYPES = /** @type {Record<string, string>} */ ({
+  exec: 'Exec', bool: 'Boolean', int: 'Integer', int64: 'Integer64', byte: 'Byte', float: 'Float (single-precision)',
+  string: 'String', name: 'Name', text: 'Text', delegate: 'Delegate', wildcard: 'Wildcard',
+});
+const REFERENCES = /** @type {Record<string, string>} */ ({
+  object: 'Object Reference', class: 'Class Reference', softobject: 'Soft Object Reference',
+  softclass: 'Soft Class Reference', interface: 'Interface', struct: 'Structure',
+});
+
+const typeName = (/** @type {import('./parse.js').Pin} */ pin) => {
+  if (pin.category === 'real') return `Float (${pin.sub === 'float' ? 'single' : 'double'}-precision)`;
+  const of = words(pin.subObject);
+  if (REFERENCES[pin.category]) return `${of} ${REFERENCES[pin.category]}`.trim();
+  return of || (TYPES[pin.category] ?? words(pin.category));
+};
+
+/** What hovering a pin says: the editor's own tooltip when the paste has it, else name and type. */
+export function pinTip(/** @type {import('./parse.js').Pin} */ pin) {
+  if (pin.tip) return unescape(pin.tip).trim();
+  const name = pin.label || words(pin.name);
+  return `${name}\n${pin.container ? `${pin.container} of ${typeName(pin)}` : typeName(pin)}`;
+}
+
+/**
+ * Where a custom event runs, from its function flags; empty when it is not replicated.
+ * Replicated variables cannot be told from a paste: that setting stays in the Blueprint asset.
+ */
+export function replication(/** @type {GraphNode} */ node) {
+  const flags = Number(property(node, 'FunctionFlags'));
+  if (node.cls !== 'K2Node_CustomEvent' || !(flags & 0x40)) return '';
+  if (flags & 0x4000) return 'Replicated From Server\nExecutes On All';
+  if (flags & 0x200000) return 'Replicated From Client\nExecutes On Server';
+  return flags & 0x1000000 ? 'Replicated From Server\nExecutes On Owning Client' : '';
+}
+
+const plain = (/** @type {string} */ name) => name.replace(/[ _]/g, '').toLowerCase();
+
+/** Whether a Get or Set node uses one of the variables the author listed as replicated. */
+export function usesReplicated(/** @type {GraphNode} */ node, /** @type {string} */ listed) {
+  if (node.cls !== 'K2Node_VariableGet' && node.cls !== 'K2Node_VariableSet') return false;
+  const name = plain(member(node, 'VariableReference'));
+  return listed.split(',').some((entry) => plain(entry) === name && name !== '');
+}
+
 /** @returns {Look} */
 export function look(/** @type {GraphNode} */ node) {
   if (node.cls === 'EdGraphNode_Comment') {
-    return { shape: 'comment', title: property(node, 'NodeComment').replace(/\\r|\\n/g, '\n').replace(/\\(["'])/g, '$1') };
+    return { shape: 'comment', title: unescape(property(node, 'NodeComment')) };
   }
   if (node.cls === 'K2Node_Knot') return { shape: 'knot', title: '' };
   if (node.cls === 'K2Node_VariableGet') return { shape: 'variable', title: '' };
-  if (node.cls === 'K2Node_VariableSet') return { shape: 'node', title: 'SET', tone: 'other' };
-  if (node.cls === 'K2Node_IfThenElse') return { shape: 'node', title: 'Branch', tone: 'flow', icon: '⑂' };
+  if (node.cls === 'K2Node_VariableSet') return { shape: 'node', title: 'SET', tone: 'variable' };
+  if (node.cls === 'K2Node_IfThenElse') return { shape: 'node', title: 'Branch', tone: 'other', icon: 'Branch' };
   if (node.cls === 'K2Node_Event' || node.cls === 'K2Node_CustomEvent') {
     const custom = property(node, 'CustomFunctionName');
     const name = custom || member(node, 'EventReference').replace(/^Receive/, '');
-    return { shape: 'node', title: custom ? words(name) : `Event ${words(name)}`, subtitle: custom ? 'Custom Event' : '', tone: 'event', icon: '◆' };
+    return { shape: 'node', title: custom ? words(name) : `Event ${words(name)}`, subtitle: replication(node) || (custom ? 'Custom Event' : ''), tone: 'event', icon: 'Event' };
+  }
+  if (node.cls === 'K2Node_ExecutionSequence') return { shape: 'node', title: 'Sequence', tone: 'other', icon: 'Sequence' };
+  if (node.cls === 'K2Node_GetArrayItem') return { shape: 'compact', title: 'GET' };
+  if (node.cls === 'K2Node_Select') return { shape: 'node', title: 'Select', tone: 'pure', icon: 'Select' };
+  if (node.cls === 'K2Node_MacroInstance') {
+    const macro = shortName(/MacroGraph="?([^,)]*)/.exec(property(node, 'MacroGraphReference'))?.[1] ?? '').split(':').pop() ?? '';
+    return { shape: 'node', title: words(macro), tone: 'other', icon: MACRO_ICONS[macro] ?? 'Macro' };
   }
   if (node.cls === 'K2Node_DynamicCast') {
-    const type = words(shortName(property(node, 'TargetType')));
-    return { shape: 'node', title: `Cast To ${type}`, tone: 'other', icon: '⇥' };
+    // A Blueprint class keeps its asset name, underscores and all; an engine class is spaced out.
+    const cls = shortName(property(node, 'TargetType'));
+    return { shape: 'node', title: `Cast To ${cls.endsWith('_C') ? cls.slice(0, -2) : words(cls)}`, tone: 'cast', icon: 'Cast' };
   }
   if (node.cls === 'K2Node_PromotableOperator') {
-    return { shape: 'node', title: words(property(node, 'OperationName')), tone: 'pure', icon: 'ƒ' };
+    const name = property(node, 'OperationName');
+    return OPERATORS[name] ? { shape: 'compact', title: OPERATORS[name] } : { shape: 'node', title: words(name), tone: 'pure', icon: 'Function' };
   }
-  if (node.cls === 'K2Node_CallFunction' || node.cls === 'K2Node_CommutativeAssociativeBinaryOperator') {
+  if (['K2Node_CallFunction', 'K2Node_CallArrayFunction', 'K2Node_CommutativeAssociativeBinaryOperator'].includes(node.cls)) {
     const parent = /MemberParent=("?)(.*?)\1,MemberName=/.exec(property(node, 'FunctionReference'))?.[2] ?? '';
+    const compact = /Kismet\w*Library/.test(parent) && COMPACT_TITLES[member(node, 'FunctionReference')];
+    if (compact) return { shape: 'compact', title: compact };
     // The editor names the target only when the node shows a Target pin: library calls hide theirs.
     const target = node.pins.some((p) => p.name === 'self' && !p.hidden) ? words(shortName(parent)) : '';
     const pure = property(node, 'bDefaultsToPureFunc') === 'True' || property(node, 'bIsPureFunc') === 'True';
     return {
       shape: 'node', title: words(member(node, 'FunctionReference')),
-      subtitle: target ? `Target is ${target}` : '', tone: pure ? 'pure' : 'function', icon: 'ƒ',
+      subtitle: target ? `Target is ${target}` : '', tone: pure ? 'pure' : 'function', icon: 'Function',
     };
   }
-  return { shape: 'node', title: words(node.cls.replace(/^(K2Node|MaterialGraphNode|AnimGraphNode)_/, '')), tone: 'other' };
+  return {
+    shape: 'node', title: words(node.cls.replace(/^(K2Node|MaterialGraphNode|AnimGraphNode)_/, '')), tone: 'other',
+    icon: NODE_ICONS[node.cls], tint: NODE_TINTS[node.cls],
+  };
 }
 
-const COLOURS = /** @type {Record<string, string>} */ ({
-  exec: '#ffffff', bool: '#950000', byte: '#00695f', enum: '#00695f', int: '#1fe0ae', int64: '#ace3ac',
-  real: '#36d000', float: '#36d000', double: '#36d000', string: '#f800d2', name: '#c47dff', text: '#e47aa4',
-  object: '#00a6f0', class: '#5a00bc', softobject: '#8cffff', softclass: '#ff8cff', interface: '#f1ffaa',
-  struct: '#005ac8', delegate: '#ff3838', wildcard: '#8a8a8a',
-});
-
 export const pinColour = (/** @type {import('./parse.js').Pin} */ pin) =>
-  ({ Vector: '#ffc800', Rotator: '#9cb0fa', Transform: '#ff7200' })[pin.subObject] ?? COLOURS[pin.category] ?? '#8a8a8a';
+  STRUCT_COLOURS[pin.subObject] ?? PIN_COLOURS[pin.category] ?? '#8a8a8a';

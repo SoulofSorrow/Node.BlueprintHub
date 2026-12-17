@@ -1,8 +1,11 @@
-/* Our graph viewer. Sizes are in graph units: one Unreal unit is one pixel at 1:1 zoom. */
+@import url("engine-style.css");
+
+/* Our graph viewer. Sizes are in graph units: one Unreal unit is one pixel at 1:1 zoom.
+   Font sizes, header tints and grid colours follow the editor's style values; Slate points are 4/3 pixels. */
 .gv { position: relative; overflow: hidden; height: 600px; touch-action: none; cursor: grab; user-select: none;
-  font: 12px/1.3 Roboto, "Segoe UI", system-ui, sans-serif; color: #e6e6e6; background-color: #262626;
-  background-image: linear-gradient(#151515 1px, transparent 1px), linear-gradient(90deg, #151515 1px, transparent 1px),
-    linear-gradient(#333 1px, transparent 1px), linear-gradient(90deg, #333 1px, transparent 1px); }
+  font: var(--gv-pin-size)/1.3 Roboto, "Segoe UI", system-ui, sans-serif; color: #e6e6e6; background-color: #262626;
+  background-image: linear-gradient(var(--gv-grid-rule) 1px, transparent 1px), linear-gradient(90deg, var(--gv-grid-rule) 1px, transparent 1px),
+    linear-gradient(var(--gv-grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--gv-grid-line) 1px, transparent 1px); }
 .gv:active { cursor: grabbing; }
 .gv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .gv-wires { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; fill: none; pointer-events: none; }
@@ -12,20 +15,23 @@
 .gv-node { position: absolute; box-sizing: border-box; white-space: nowrap; }
 .gv-node.gv-node, .gv-variable { background: rgb(14 16 15 / .9); border: 1px solid #0a0a0a; border-radius: 10px;
   box-shadow: 0 3px 8px rgb(0 0 0 / .5); }
-.gv-header { display: flex; gap: 8px; align-items: flex-start; padding: 5px 24px 5px 10px; border-radius: 9px 9px 0 0;
+.gv-header { display: flex; gap: 8px; align-items: flex-start; padding: 4px 24px 3px 10px; border-radius: 9px 9px 0 0;
   border-top: 1px solid rgb(255 255 255 / .18); }
-.gv-function { background: linear-gradient(100deg, #44708f, #27404f 55%, #16222a); }
-.gv-pure { background: linear-gradient(100deg, #6c8a58, #3d5232 55%, #1d281a); }
-.gv-event { background: linear-gradient(100deg, #9a1f1f, #5c1414 55%, #260d0d); }
-.gv-flow, .gv-other { background: linear-gradient(100deg, #7a7f7a, #464a46 55%, #222422); }
-.gv-icon { font: italic 700 17px/17px Georgia, serif; color: #d5e8ff; }
-.gv-pure .gv-icon { color: #cdf0b8; }
-.gv-title { font-size: 13px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000; }
-.gv-subtitle { font-style: italic; font-size: 11.5px; color: #b9bdb4; }
+.gv-header { background: linear-gradient(100deg, color-mix(in srgb, var(--tint) 55%, #000), color-mix(in srgb, var(--tint) 32%, #000) 55%,
+  color-mix(in srgb, var(--tint) 14%, #000)); }
+.gv-function { --tint: var(--gv-tint-function); }
+.gv-pure { --tint: var(--gv-tint-pure); }
+.gv-event { --tint: var(--gv-tint-event); }
+.gv-cast { --tint: var(--gv-tint-cast); }
+.gv-other { --tint: #ffffff; }
+.gv-icon { flex: none; width: 16px; height: 16px; margin-top: 1px; background: #fff;
+  -webkit-mask: var(--icon) center / contain no-repeat; mask: var(--icon) center / contain no-repeat; }
+.gv-title { font-size: var(--gv-title-size); font-weight: 700; color: #fff; }
+.gv-subtitle { font-style: italic; font-size: var(--gv-subtitle-size); color: rgb(218 218 96 / .5); }
 
-.gv-body { display: flex; justify-content: space-between; gap: 28px; padding: 6px 12px 8px; }
+.gv-body { display: flex; justify-content: space-between; gap: 28px; padding: 3px 12px 5px; }
 .gv-outputs { margin-left: auto; }
-.gv-pin { display: flex; align-items: center; gap: 7px; height: 24px; }
+.gv-pin { color: #dadada; display: flex; align-items: center; gap: 7px; height: 24px; }
 .gv-out { flex-direction: row-reverse; }
 .gv-dot { flex: none; position: relative; box-sizing: border-box; width: 11px; height: 11px; border-radius: 50%;
   border: 2px solid var(--pin, #888); }
@@ -42,11 +48,63 @@
 .gv-check { width: 13px; height: 13px; border: 1px solid #666; border-radius: 3px; background: #111; }
 .gv-check.gv-on { background: #111 linear-gradient(#ddd, #ddd) center / 7px 7px no-repeat; }
 
+.gv-compact .gv-body { align-items: center; gap: 14px; padding: 4px 10px; }
+.gv-symbol { min-width: 24px; text-align: center; color: rgb(255 255 255 / .5);
+  font: 700 var(--gv-symbol-size)/1.2 "Roboto Condensed", "Arial Narrow", Roboto, sans-serif; }
+.gv-compact { min-width: 108px; border-radius: 16px; }
+
 .gv-variable { border-radius: 14px; background: linear-gradient(100deg, color-mix(in srgb, var(--pin) 35%, #111), #101010 70%); }
 .gv-variable .gv-body { padding: 3px 12px; }
 
 .gv-comment { display: flex; flex-direction: column; border: 1px solid rgb(var(--comment) / .75);
   background: rgb(var(--comment) / .16); border-radius: 4px; white-space: pre-wrap; overflow: hidden; }
-.gv-comment .gv-title { padding: 6px 10px; font-size: 18px; background: rgb(var(--comment) / .55); }
+.gv-comment .gv-title { padding: 6px 10px; font-size: var(--gv-comment-size); background: rgb(var(--comment) / .55); }
 .gv-knot { width: 42px; height: 24px; display: grid; place-items: center; }
 .gv-knot .gv-dot::after { display: none; }
+
+/* Engine images: Epic's, from public/img/engine/. Deleting this block brings back the plain CSS look above. */
+.gv-node.gv-node, .gv-variable { isolation: isolate; background: none; border: 0; box-shadow: none; }
+.gv-node.gv-node::before, .gv-variable::before { content: ''; position: absolute; inset: 0; z-index: -1;
+  border: solid transparent; border-width: var(--gv-body-width);
+  border-image: url(../img/engine/RegularNode_body.png) var(--gv-body-slice) fill stretch; }
+.gv-node.gv-variable::before { border-width: var(--gv-var-width); border-image: url(../img/engine/VarNode_body.png) var(--gv-var-slice) fill stretch; }
+.gv-comment.gv-comment { border: 1px solid rgb(var(--comment) / .75); background: rgb(var(--comment) / .16); }
+.gv-comment.gv-comment::before { content: none; }
+
+.gv-header { position: relative; z-index: 0; background: none; border: 0; }
+/* The colour spill is a grey image multiplied by the node's tint. */
+.gv-header::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url(../img/engine/RegularNode_color_spill.png) 0 0 / 100% 100%, var(--tint);
+  background-blend-mode: multiply; -webkit-mask: url(../img/engine/RegularNode_color_spill.png) 0 0 / 100% 100%; mask: url(../img/engine/RegularNode_color_spill.png) 0 0 / 100% 100%; }
+.gv-header::after { content: ''; position: absolute; inset: 0; z-index: -1; border: solid transparent; border-width: 12px;
+  border-image: url(../img/engine/RegularNode_title_gloss.png) 12 fill stretch; }
+.gv-variable::after { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--pin);
+  -webkit-mask: url(../img/engine/VarNode_color_spill.png) 0 0 / 100% 100%; mask: url(../img/engine/VarNode_color_spill.png) 0 0 / 100% 100%; }
+
+/* Like the editor, multiply the pin image by the pin colour: the dark middle of a free pin stays dark. */
+.gv-dot.gv-dot, .gv-dot.gv-exec:not(.gv-linked) { width: 15px; height: 11px; border: 0; border-radius: 0; clip-path: none;
+  --img: url(../img/engine/Pin_disconnected_VarA.png); background: var(--img) center / 100% 100% no-repeat, var(--pin, #888);
+  background-blend-mode: multiply; -webkit-mask: var(--img) center / 100% 100% no-repeat; mask: var(--img) center / 100% 100% no-repeat; }
+.gv-dot.gv-dot::after { display: none; }
+.gv-dot.gv-dot.gv-linked { --img: url(../img/engine/Pin_connected_VarA.png); }
+.gv-dot.gv-dot.gv-many { width: 14px; height: 14px; --img: url(../img/engine/ArrayPin_disconnected_VarA.png); }
+.gv-dot.gv-dot.gv-many.gv-linked { --img: url(../img/engine/ArrayPin_connected_VarA.png); }
+.gv-dot.gv-dot.gv-exec { width: 12px; height: 16px; --pin: #fff; --img: url(../img/engine/ExecPin_Disconnected.png); }
+.gv-dot.gv-dot.gv-exec.gv-linked { --img: url(../img/engine/ExecPin_Connected.png); }
+
+/* Variable nodes: body, colour spill at the top, then the gloss, as the editor layers them. */
+.gv-variable { min-height: 34px; display: flex; flex-direction: column; justify-content: center; }
+.gv-variable .gv-body { position: relative; align-items: center; padding: 3px 14px; }
+.gv-variable .gv-body::before { content: ''; position: absolute; inset: 0; z-index: -1; border: solid transparent;
+  border-width: var(--gv-gloss-width); border-image: url(../img/engine/VarNode_gloss.png) var(--gv-gloss-slice) fill stretch; }
+
+.gv-pin { border-radius: 3px; }
+.gv-pin:hover { background: linear-gradient(90deg, color-mix(in srgb, var(--pin) 65%, transparent), transparent); }
+.gv-pin.gv-out:hover { background: linear-gradient(270deg, color-mix(in srgb, var(--pin) 65%, transparent), transparent); }
+.gv-tip { position: absolute; max-width: 360px; padding: 5px 10px; white-space: pre-wrap; pointer-events: none;
+  background: #f2f2f2; color: #111; border: 2px solid #111; font-size: 12px; line-height: 1.45; }
+.gv-tip[hidden] { display: none; }
+
+.gv-bubble { position: absolute; left: 0; bottom: calc(100% + 10px); max-width: 320px; padding: 4px 12px; white-space: pre-wrap;
+  background: #2a2a2a; border: 1px solid #555; border-radius: 4px; color: #ddd; font-size: 13.33px; }
+.gv-bubble::after { content: ''; position: absolute; left: 10px; top: 100%; border: 6px solid transparent; border-top-color: #555; border-bottom: 0; }
+.gv-replicated { position: absolute; right: -14px; top: -14px; width: 32px; height: 32px; background: url(../img/engine/Replicated.png) center / contain no-repeat; }

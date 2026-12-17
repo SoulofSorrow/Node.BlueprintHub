@@ -1,0 +1,11 @@
+Begin Object Class=/Script/BlueprintGraph.K2Node_VariableGet Name="K2Node_VariableGet_66"
+   VariableReference=(MemberParent="/Script/Engine.BlueprintGeneratedClass'/Game/Variant_Shooter/Blueprints/BP_ShooterGameState.BP_ShooterGameState_C'",MemberName="MatchStartTime",MemberGuid=3220836A46B6C4492EC277A65412F828)
+   SelfContextInfo=NotSelfContext
+   NodePosX=530
+   NodePosY=627
+   bCommentBubbleVisible=True
+   NodeComment="test"
+   NodeGuid=F26858284AAA10DDC2521A8AE799DF88
+   CustomProperties Pin (PinId=83EA8BC848CBFEACDC8F7BAF580CE0DA,PinName="MatchStartTime",Direction="EGPD_Output",PinType.PinCategory="real",PinType.PinSubCategory="double",PinType.PinSubCategoryObject=None,LinkedTo=(K2Node_PromotableOperator_19 1CED5337497A728E7BC46BAD9FB9CDB0,),bHidden=False,)
+   CustomProperties Pin (PinId=8C8F5C364B3FBF4970314A9A8B49100B,PinName="self",PinFriendlyName=NSLOCTEXT("K2Node", "Target", "Target"),PinType.PinCategory="object",PinType.PinSubCategory="",PinType.PinSubCategoryObject="/Script/Engine.BlueprintGeneratedClass'/Game/Variant_Shooter/Blueprints/BP_ShooterGameState.BP_ShooterGameState_C'",LinkedTo=(K2Node_DynamicCast_8 036DF51D4CD8F40E0E4FD5AEEF1E728B,),bHidden=False,)
+End Object

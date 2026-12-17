@@ -27,6 +27,7 @@ const toInput = (b: Body): BlueprintInput => ({
   reason: b.reason,
   video_url: (b.video_url ?? '').trim(),
   base_revision: Number(b.base_revision) || undefined,
+  replicated: b.replicated ?? '',
 });
 
 export default function blueprintRoutes(app: FastifyInstance, { db, config }: Ctx) {

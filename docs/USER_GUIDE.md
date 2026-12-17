@@ -40,6 +40,7 @@ shows on your page; it shows on the other page only if you own both.
 
 ## Images, video, embed
 Upload up to six PNG, JPEG or WebP images (1 MB each) on the blueprint page and add a video link in the editor.
+Copied nodes do not say which variables replicate. List them under "Replicated variables" in the editor and their Get and Set nodes show the replication mark.
 **Save as image** downloads the graph as a PNG. **Embed or share** has the code for another website and the link
 that shows a preview card in Discord. Private blueprints have neither.
 

@@ -99,3 +99,10 @@ CSS; to change node drawing you need a new renderer behind that file.
 
 ## Change the database
 Append a new entry to `libs/migrations.ts`. Never edit a shipped one.
+
+## Graph viewer and engine style
+
+- Code: `public/js/viewer/` (`parse.js` is shared with the server), layout in `public/css/viewer.css`.
+- Generated, do not edit: `public/js/viewer/engine-style.js`, `public/css/engine-style.css`, `public/img/engine/`.
+- Refresh after an engine upgrade: `npm run sync:engine-style -- "D:\UE5 Engines\UE_5.9"`. Check the classes it lists as "decided in code" against editor screenshots.
+- Engine images belong to Epic Games and are not covered by this repository's licence.

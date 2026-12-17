@@ -12,6 +12,7 @@ export interface BlueprintInput {
   title: string; content: string; ue_version: string; class_tag?: string; description?: string;
   visibility: string; project_id?: number; tags?: string; expiration?: string;
   confirm_secrets?: boolean; reason?: string; video_url?: string; base_revision?: number;
+  replicated?: string;
 }
 
 export class SecretsFound extends AppError {
@@ -68,6 +69,11 @@ export function curatedList(db: Db, viewer: User | undefined, curator: number, c
 export const parseTags = (raw: string) => [...new Set(raw.split(',')
   .map((t) => t.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9+#._-]/g, '').slice(0, 30))
   .filter(Boolean))].slice(0, 10);
+
+/** Variable names as typed, comma or line separated. */
+const parseNames = (raw: string) => [...new Set(raw.split(/[,\n]/)
+  .map((n) => n.replace(/[^\p{L}\p{N}_ ]/gu, '').trim().slice(0, 64))
+  .filter(Boolean))].slice(0, 50).join(', ');
 
 function validate(input: BlueprintInput, user: User, maxBytes: number) {
   const title = input.title.trim();
@@ -160,9 +166,10 @@ export async function createBlueprint(db: Db, user: User, input: BlueprintInput,
     const slug = newSlug();
     const { id } = await q.run(
       `INSERT INTO blueprints (slug, user_id, project_id, title, type, ue_version, class_tag, description,
-        visibility, content_hash, expires_at, created_at, updated_at, video_url) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        visibility, content_hash, expires_at, created_at, updated_at, video_url, replicated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       slug, user.id, projectId, title, detectType(input.content), input.ue_version, input.class_tag ?? '',
-      input.description ?? '', input.visibility, hash, lifetime ? now + lifetime : null, now, now, input.video_url ?? '');
+      input.description ?? '', input.visibility, hash, lifetime ? now + lifetime : null, now, now, input.video_url ?? '',
+      parseNames(input.replicated ?? ''));
     await q.run('INSERT INTO blueprint_versions (blueprint_id, version, content, user_id, reason, created_at) VALUES (?,1,?,?,?,?)',
       id, input.content, user.id, 'First version', now);
     await saveIndex(q, id, title, input.description ?? '', tags);
@@ -204,9 +211,10 @@ export async function updateBlueprint(db: Db, user: User, slug: string, baseVers
     }
     await q.run(
       `UPDATE blueprints SET title=?, type=?, ue_version=?, class_tag=?, description=?, visibility=?, project_id=?,
-       current_version=?, content_hash=?, updated_at=?, video_url=?, revision=revision+1 WHERE id=?`,
+       current_version=?, content_hash=?, updated_at=?, video_url=?, replicated=?, revision=revision+1 WHERE id=?`,
       title, detectType(input.content), input.ue_version, input.class_tag ?? '', input.description ?? '',
-      input.visibility, projectId, version, hash, now, input.video_url ?? '', bp.id);
+      input.visibility, projectId, version, hash, now, input.video_url ?? '',
+      parseNames(input.replicated ?? ''), bp.id);
     await saveIndex(q, bp.id, title, input.description ?? '', tags);
     await saveRefs(q, bp.id, input.content);
     await q.run('UPDATE blueprints SET flags=? WHERE id=?', await anomalyFlags(q, bp.user_id, bp.id, input, hash, maxBytes), bp.id);
@@ -228,9 +236,9 @@ export async function forkBlueprint(db: Db, user: User, slug: string) {
     const copy = newSlug();
     const { id } = await q.run(
       `INSERT INTO blueprints (slug, user_id, project_id, title, type, ue_version, class_tag, description,
-        visibility, content_hash, created_at, updated_at, video_url, forked_from) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        visibility, content_hash, created_at, updated_at, video_url, forked_from, replicated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       copy, user.id, projectId, source.title, source.type, source.ue_version, source.class_tag, source.description,
-      visibility, source.content_hash, now, now, source.video_url, source.id);
+      visibility, source.content_hash, now, now, source.video_url, source.id, source.replicated);
     await q.run('INSERT INTO blueprint_versions (blueprint_id, version, content, user_id, reason, created_at) VALUES (?,1,?,?,?,?)',
       id, content, user.id, `Forked from version ${source.current_version}`, now);
     await saveIndex(q, id, source.title, source.description, source.tags ? source.tags.split(',') : []);

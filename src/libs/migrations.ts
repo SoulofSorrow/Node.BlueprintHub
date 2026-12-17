@@ -201,4 +201,6 @@ export const migrations: string[] = [
   );
   CREATE INDEX notifications_user ON notifications(user_id, read_at);
   `,
+  // Variables the author says are replicated: a paste does not carry that setting.
+  "ALTER TABLE blueprints ADD COLUMN replicated TEXT NOT NULL DEFAULT ''",
 ];

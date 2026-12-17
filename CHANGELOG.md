@@ -4,7 +4,12 @@
 
 - Removed the third-party footer credit and notice file; the graph viewer now lives in `public/vendor/graph-render/` with its MIT licence.
 - Scrolling over a graph now zooms it, with no Ctrl key needed.
-- First part of our own graph viewer, tried with `?viewer=new`: engine-style nodes with a "Target is …" line.
+- Right-clicking a graph no longer opens the browser menu.
+- Pin tooltips on hover, node comment bubbles, variable nodes drawn like the editor, and a mark on replicated events.
+- `npm run sync:engine-style` pulls the viewer's colours, icons, symbols, sizes and images from an installed engine.
+- A "Replicated variables" field: list them and their Get and Set nodes show the replication mark.
+- Our own graph viewer is now the default (`?viewer=old` shows the previous one): engine-style nodes with a "Target is …" line.
+- The viewer follows the editor's colours, text sizes and node and pin images (`public/img/engine/`, Epic Games); comparisons, math and array functions draw as compact nodes.
 
 ## 0.2.0: social (2026-12-16)
 

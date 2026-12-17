@@ -28,6 +28,8 @@
 
 **Sharing**: up to six images and a video link, embed code, save as image, Discord preview cards with a graph thumbnail, shareable collections.
 
+**Viewer**: engine-style nodes, pin tooltips, comment bubbles, and a replication mark for replicated events and listed variables.
+
 ## Planned
 
 **M3 integrations**: API keys, REST CRUD with OpenAPI, MCP server.

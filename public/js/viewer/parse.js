@@ -14,6 +14,7 @@
  * @property {string} container Array, Set, Map or empty
  * @property {string} value DefaultValue
  * @property {boolean} hidden
+ * @property {string} tip PinToolTip as the editor wrote it, or empty
  */
 
 /**
@@ -57,6 +58,7 @@ function readPin(/** @type {string} */ line) {
     container: container === 'None' ? '' : container,
     value: field(line, 'DefaultValue'),
     hidden: line.includes('bHidden=True'),
+    tip: field(line, 'PinToolTip'),
   };
 }
 

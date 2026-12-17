@@ -10,6 +10,7 @@
     "dev": "node --env-file-if-exists=.env --watch src/server.ts",
     "start": "node --env-file-if-exists=.env src/server.ts",
     "typecheck": "tsc --noEmit",
+    "sync:engine-style": "node scripts/sync-engine-style.ts",
     "test": "node --test \"test/*.test.ts\"",
     "test:load": "node test/load/load.ts",
     "admin:promote": "node --env-file-if-exists=.env scripts/promote.ts"

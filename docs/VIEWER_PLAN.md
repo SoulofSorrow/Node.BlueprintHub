@@ -3,14 +3,18 @@
 Goal: replace `public/vendor/graph-render/` with code and icons that are ours, then delete the folder.
 
 ## Status (2026-12-16)
-First slice is in, behind `?viewer=new`: shared parser, function/pure/event/cast/branch/variable/comment/reroute
-nodes, typed wires, pan, zoom, reset. Not yet: compact operator and cast shapes, selection, subgraphs, save as
+First slice is in and is the default since the owner asked for it (`?viewer=old` for the previous one): shared parser, function/pure/event/cast/branch/variable/comment/reroute
+nodes, typed wires, pan, zoom, reset. Compact math nodes and engine images are in. Not yet: cast shapes, selection, subgraphs, save as
 image, per-graph-type looks, and checks against editor screenshots beyond the first function node.
+
+## Engine values
+`scripts/sync-engine-style.ts` generates `public/js/viewer/engine-style.js`, `public/css/engine-style.css` and
+`public/img/engine/`. Do not edit those by hand. Layout stays hand-written in `viewer.css`.
 
 ## Rules
 - Write from the Unreal clipboard text and from our own screenshots of the editor.
 - Do not open, copy or translate anything in `public/vendor/`. That keeps the new code free of their licence.
-- No engine textures or icons. We draw our own SVG icons.
+- Engine images are allowed (owner's decision, 2026-12-16), only in `public/img/engine/`. Epic owns them.
 - No build step: plain ES modules, served as they are, allowed by the current `script-src 'self'`.
 - Paste text is hostile input: set it with `textContent` only, and cap nodes, pins, links and nesting.
 
@@ -43,8 +47,7 @@ Blueprint samples should cover: events, function calls, pure nodes, variables, b
 make/break struct, array/map pins, reroutes, comments, timelines, a collapsed graph and a macro.
 
 ## Phases
-Each phase ends with tests passing and a browser check. The old viewer stays the default until phase 4;
-`?viewer=new` opens ours.
+Each phase ends with tests passing and a browser check. `?viewer=old` opens the previous viewer until phase 5.
 
 1. **Parser.** `parse.js`, used by the server too. Done when existing tests pass, plus tests for nested graphs and hostile input.
 2. **Blueprint.** Nodes, pins, typed wires, reroutes, comments, default values, pan and zoom.
@@ -52,7 +55,7 @@ Each phase ends with tests passing and a browser check. The old viewer stays the
 3. **Page features.** Selection and copy, Reset, fullscreen, resize, subgraph breadcrumbs, touch, keyboard,
    embed, save as image.
 4. **Switch.** Material, then Animation, Behavior Tree, Niagara, MetaSound and PCG as samples arrive; types without
-   samples use the fallback node. Ours becomes the default.
+   samples use the fallback node.
 5. **Remove the old one.** Delete `public/vendor/graph-render/`, its CSS and script tags, the `bue-render`
    selectors, and the "mirrors the vendored viewer" comment in `detect.ts`. Update README, CHANGELOG, FEATURES and guides.
 

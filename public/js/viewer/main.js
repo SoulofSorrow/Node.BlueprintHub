@@ -1,7 +1,7 @@
 // Draws a graph: nodes as HTML, wires as SVG, on one layer that pans and zooms.
 // Paste text is untrusted: it only ever reaches the page through textContent.
 import { parseNodes } from './parse.js';
-import { look, pinColour, property, words } from './kinds.js';
+import { look, pinColour, pinTip, property, replication, unescape, usesReplicated, words } from './kinds.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
 /** @typedef {import('./parse.js').Pin} Pin */
@@ -17,13 +17,15 @@ function el(/** @type {string} */ cls, /** @type {string} */ text = '', tag = 'd
   return element;
 }
 
-function pinRow(/** @type {Pin} */ pin, /** @type {Map<string, HTMLElement>} */ dots, /** @type {string} */ key) {
+function pinRow(/** @type {Pin} */ pin, /** @type {Map<string, HTMLElement>} */ dots, /** @type {string} */ key, bare = false) {
   const row = el(`gv-pin ${pin.output ? 'gv-out' : 'gv-in'}`);
+  row.style.setProperty('--pin', pinColour(pin));
+  row.dataset.tip = pinTip(pin).slice(0, 500);
   const dot = el(`gv-dot${pin.category === 'exec' ? ' gv-exec' : ''}${pin.links.length ? ' gv-linked' : ''}${pin.container ? ' gv-many' : ''}`);
   dot.style.setProperty('--pin', pinColour(pin));
   dots.set(key, dot);
   // The editor leaves the plain execution pins unnamed.
-  const label = pin.label || (['execute', 'then', 'self'].includes(pin.name) ? '' : words(pin.category === 'bool' ? pin.name.replace(/^b(?=[A-Z])/, '') : pin.name));
+  const label = bare ? '' : pin.label || (['execute', 'then', 'self'].includes(pin.name) ? '' : words(pin.category === 'bool' ? pin.name.replace(/^b(?=[A-Z])/, '') : pin.name));
   row.append(dot, el('gv-label', label, 'span'));
   if (!pin.output && !pin.links.length && pin.value && pin.category !== 'exec') {
     row.append(pin.category === 'bool'
@@ -62,22 +64,39 @@ function drawNode(/** @type {GraphNode} */ node, /** @type {Map<string, HTMLElem
     return box;
   }
 
-  if (kind.shape === 'variable') box.style.setProperty('--pin', pins[0] ? pinColour(pins.at(-1) ?? pins[0]) : '#888');
-  if (kind.title) {
+  if (kind.shape === 'variable') {
+    const value = pins.find((p) => p.output) ?? pins[0];
+    box.style.setProperty('--pin', value ? pinColour(value) : '#888');
+  }
+  if (kind.title && kind.shape === 'node') {
     const header = el(`gv-header gv-${kind.tone}`);
+    if (kind.tint) header.style.setProperty('--tint', kind.tint);
     const text = el('gv-heading');
     text.append(el('gv-title', kind.title));
     if (kind.subtitle) text.append(el('gv-subtitle', kind.subtitle));
-    if (kind.icon) header.append(el('gv-icon', kind.icon, 'span'));
+    if (kind.icon) {
+      // The name comes from our own tables in kinds.js, never from the paste.
+      const icon = el('gv-icon', '', 'span');
+      icon.style.setProperty('--icon', `url(/static/img/engine/${kind.icon}.svg)`);
+      header.append(icon);
+    }
+    const variable = node.pins.find((p) => p.category !== 'exec' && !p.hidden);
+    if (kind.tone === 'variable' && variable) header.style.setProperty('--tint', pinColour(variable));
     header.append(text);
     box.append(header);
   }
   const body = el('gv-body');
   const inputs = el('gv-inputs');
   const outputs = el('gv-outputs');
-  for (const pin of pins) (pin.output ? outputs : inputs).append(pinRow(pin, dots, key(pin)));
+  for (const pin of pins) (pin.output ? outputs : inputs).append(pinRow(pin, dots, key(pin), kind.shape === 'compact'));
   body.append(inputs, outputs);
+  if (kind.shape === 'compact') inputs.after(el('gv-symbol', kind.title));
   box.append(body);
+  if (replication(node)) box.append(el('gv-replicated'));
+  if (property(node, 'bCommentBubbleVisible') === 'True') {
+    const comment = unescape(property(node, 'NodeComment'));
+    if (comment) box.append(el('gv-bubble', comment));
+  }
   return box;
 }
 
@@ -87,7 +106,7 @@ function centre(/** @type {HTMLElement} */ dot, /** @type {DOMRect} */ origin) {
   return { x: r.left + r.width / 2 - origin.left, y: r.top + r.height / 2 - origin.top };
 }
 
-/** @param {{ height?: string }} [options] */
+/** @param {{ height?: string, replicated?: string }} [options] */
 export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ holder, options = {}) {
   const nodes = parseNodes(content).slice(0, MAX_NODES);
   const frame = el('frame gv');
@@ -104,7 +123,11 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
 
   /** @type {Map<string, HTMLElement>} */
   const dots = new Map();
-  const boxes = nodes.map((node) => drawNode(node, dots));
+  const boxes = nodes.map((node) => {
+    const box = drawNode(node, dots);
+    if (usesReplicated(node, options.replicated ?? '')) box.append(el('gv-replicated'));
+    return box;
+  });
   // Comments sit behind wires, wires behind the other nodes.
   world.append(...boxes.filter((b) => b.classList.contains('gv-comment')), wires,
     ...boxes.filter((b) => !b.classList.contains('gv-comment')));
@@ -177,6 +200,23 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     frame.addEventListener('pointermove', move);
     frame.addEventListener('lostpointercapture', () => frame.removeEventListener('pointermove', move), { once: true });
   });
+  // One tooltip for all pins, beside the pointer.
+  const tip = el('gv-tip');
+  tip.hidden = true;
+  frame.append(tip);
+  const hideTip = () => { tip.hidden = true; };
+  frame.addEventListener('pointermove', (event) => {
+    const row = event.buttons ? null : /** @type {HTMLElement} */ (event.target).closest?.('.gv-pin');
+    if (!(row instanceof HTMLElement)) return hideTip();
+    tip.textContent = row.dataset.tip ?? '';
+    tip.hidden = false;
+    const r = frame.getBoundingClientRect();
+    tip.style.left = `${Math.max(0, Math.min(event.clientX - r.left + 14, frame.clientWidth - tip.offsetWidth - 4))}px`;
+    tip.style.top = `${Math.max(0, Math.min(event.clientY - r.top + 18, frame.clientHeight - tip.offsetHeight - 4))}px`;
+  });
+  frame.addEventListener('pointerleave', hideTip);
+  frame.addEventListener('pointerdown', hideTip);
+  frame.addEventListener('wheel', hideTip, { passive: true });
   frame.addEventListener('keydown', (event) => {
     const pan = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] }[event.key];
     const zoom = { '+': 1.2, '=': 1.2, '-': 1 / 1.2 }[event.key];

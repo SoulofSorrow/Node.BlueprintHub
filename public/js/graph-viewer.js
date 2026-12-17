@@ -20,16 +20,16 @@
     localStorage.setItem('bh-graph-height', String(height));
   }
 
-  // Our own viewer is being built (docs/VIEWER_PLAN.md): ?viewer=new tries it.
+  // Our own viewer (docs/VIEWER_PLAN.md) is the default; ?viewer=old shows the one it is replacing.
   const failed = (error) => {
     console.error(error);
     holder.textContent = 'This graph could not be drawn. You can still copy the nodes.';
   };
-  if (new URLSearchParams(window.location.search).get('viewer') === 'new') {
+  if (new URLSearchParams(window.location.search).get('viewer') !== 'old') {
     const image = document.getElementById('graph-image');
     if (image) image.hidden = true; // not built yet
     import('/static/js/viewer/main.js')
-      .then((viewer) => viewer.mount(source.value, holder, { height: `${height}px` }))
+      .then((viewer) => viewer.mount(source.value, holder, { height: `${height}px`, replicated: holder.dataset.replicated }))
       .catch(failed);
   } else {
     try {
@@ -38,6 +38,9 @@
       failed(error);
     }
   }
+
+  // No browser menu over the graph, so a right-drag pans like in the editor.
+  holder.addEventListener('contextmenu', (event) => event.preventDefault());
 
   const handle = document.getElementById('graph-resize');
   handle?.addEventListener('pointerdown', (event) => {

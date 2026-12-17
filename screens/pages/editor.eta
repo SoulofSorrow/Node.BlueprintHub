@@ -40,6 +40,8 @@
   <label>Description (Markdown)
     <textarea name="description" rows="8" maxlength="20000" placeholder="## What it does&#10;How to set it up..."><%= v.description || '' %></textarea>
   </label>
+  <label>Replicated variables (optional) <input name="replicated" maxlength="1000" value="<%= v.replicated || '' %>" placeholder="MatchStartTime, CurrentHP">
+    <small>Copied nodes do not say which variables replicate. List them to show the replication mark.</small></label>
   <label>Video link (optional) <input type="url" name="video_url" maxlength="300" value="<%= v.video_url || '' %>" placeholder="https://"></label>
   <% if (edit) { %><label>What changed <input name="reason" maxlength="200" value="<%= v.reason || '' %>"></label><% } %>
   <% if (it.askSecrets) { %><label class="check"><input type="checkbox" name="confirm_secrets" value="1"> I checked: save it anyway</label><% } %>

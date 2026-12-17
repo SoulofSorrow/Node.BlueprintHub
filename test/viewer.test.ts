@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { look, words } from '../public/js/viewer/kinds.js';
+import { look, pinTip, replication, usesReplicated, words } from '../public/js/viewer/kinds.js';
 import { parseNodes } from '../public/js/viewer/parse.js';
+import { created, post, registered, setup } from './helpers.ts';
 
 const sample = readFileSync(new URL('./fixtures/function-pure.txt', import.meta.url), 'utf8');
 
 test('a pure function names its target like the editor', () => {
   const [node] = parseNodes(sample);
   assert.deepEqual(look(node), {
-    shape: 'node', title: 'Get Server World Time Seconds', subtitle: 'Target is Game State Base', tone: 'pure', icon: 'ƒ',
+    shape: 'node', title: 'Get Server World Time Seconds', subtitle: 'Target is Game State Base', tone: 'pure', icon: 'Function',
   });
   assert.deepEqual(node.pins.map((p) => [p.label || p.name, p.category, p.subObject]),
     [['Target', 'object', 'GameStateBase'], ['ReturnValue', 'real', '']]);
@@ -25,10 +26,54 @@ test('a cast is named after its class', () => {
   const [node] = parseNodes(`Begin Object Class=/Script/BlueprintGraph.K2Node_DynamicCast Name="C"
 TargetType="/Script/Engine.BlueprintGeneratedClass'/Game/BP_Door.BP_Door_C'"
 End Object`);
-  assert.equal(look(node).title, 'Cast To BP Door');
+  assert.equal(look(node).title, 'Cast To BP_Door');
+  assert.equal(look(node).tone, 'cast');
+});
+
+test('math from the engine draws as a symbol, a function of your own does not', () => {
+  const call = (parent: string, name: string) => look(parseNodes(`Begin Object Class=/Script/BlueprintGraph.K2Node_CallFunction Name="M"
+FunctionReference=(MemberParent="/Script/CoreUObject.Class'/Script/Engine.${parent}'",MemberName="${name}")
+End Object`)[0]);
+  assert.deepEqual(call('KismetMathLibrary', 'Greater_DoubleDouble'), { shape: 'compact', title: '>' });
+  assert.equal(call('KismetArrayLibrary', 'Array_Length').title, 'LENGTH');
+  assert.equal(call('MyLibrary', 'Add_Score').shape, 'node');
+});
+
+test('pin tooltips name the type as the editor does', () => {
+  const [node] = parseNodes(readFileSync(new URL('./fixtures/variable-get.txt', import.meta.url), 'utf8'));
+  assert.equal(look(node).shape, 'variable');
+  assert.deepEqual(node.pins.map(pinTip), [
+    'Match Start Time\nFloat (double-precision)', 'Target\nBP Shooter Game State Object Reference',
+  ]);
+});
+
+test('a server event says where it runs, an ordinary one does not', () => {
+  const event = (flags: number) => parseNodes(`Begin Object Class=/Script/BlueprintGraph.K2Node_CustomEvent Name="E"
+CustomFunctionName="Hit"
+FunctionFlags=${flags}
+End Object`)[0];
+  assert.match(replication(event(0x200040)), /Executes On Server/);
+  assert.equal(replication(event(0)), '');
+});
+
+test('variables the author lists are marked replicated', () => {
+  const [node] = parseNodes(readFileSync(new URL('./fixtures/variable-get.txt', import.meta.url), 'utf8'));
+  assert.ok(usesReplicated(node, 'CurrentHP, Match Start Time'));
+  assert.equal(usesReplicated(node, 'CurrentHP'), false);
+  assert.equal(usesReplicated(node, ''), false);
 });
 
 test('names split into words', () => {
   assert.equal(words('K2_GetActorLocation'), 'Get Actor Location');
   assert.equal(words('IsAIControlled'), 'Is AI Controlled');
+});
+
+test('the replicated variables field is saved and reaches the graph', async () => {
+  const { app, close } = await setup();
+  const c = await registered(app, 'repl');
+  const slug = await created(c, { replicated: 'MatchStartTime\nCurrent HP, <b>"x' });
+  assert.match((await c.get(`/blueprint/${slug}`)).body, /data-replicated="MatchStartTime, Current HP, bx"/);
+  await c.post(`/blueprint/${slug}/edit`, post({ base_version: '1', replicated: 'Score' }));
+  assert.match((await c.get(`/embed/${slug}`)).body, /data-replicated="Score"/);
+  await close();
 });

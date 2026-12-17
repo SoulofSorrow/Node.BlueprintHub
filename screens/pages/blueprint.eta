@@ -48,7 +48,7 @@
 
 <textarea id="graph-source" hidden readonly><%= it.version.content %></textarea>
 <div class="graph-box">
-  <div id="graph" data-height="600"></div>
+  <div id="graph" data-height="600" data-replicated="<%= it.bp.replicated %>"></div>
   <div id="graph-resize" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Drag or use arrow keys to change graph height"></div>
 </div>
 <div class="row">
