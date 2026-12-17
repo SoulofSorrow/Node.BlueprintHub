@@ -1,0 +1,8 @@
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+Config/
+*.sln
+*.slnx
+.vs/

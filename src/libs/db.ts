@@ -15,6 +15,8 @@ export interface Db extends Query {
   /** Atomic write. Inside `fn` use only the `q` it receives: calling `db.*` there deadlocks. */
   tx<T>(fn: (q: Query) => Promise<T>): Promise<T>;
   exec(sql: string): Promise<void>;
+  /** Replaces every row with those of another database file, all or nothing, while the site keeps running. */
+  restore(path: string): Promise<void>;
   close(): void;
 }
 
@@ -52,6 +54,7 @@ export function openDb(path: string): Db {
     get: <T>(sql: string, ...p: SQLInputValue[]) => queued(() => direct.get<T>(sql, ...p)),
     run: (sql, ...p) => queued(() => direct.run(sql, ...p)),
     exec: (sql) => queued(async () => { sqlite.exec(sql); }),
+    restore: (path) => queued(async () => { copyFrom(sqlite, path); }),
     tx: (fn) => queued(async () => {
       sqlite.exec('BEGIN IMMEDIATE');
       try {
@@ -65,6 +68,32 @@ export function openDb(path: string): Db {
     }),
     close: () => sqlite.close(),
   };
+}
+
+function copyFrom(sqlite: DatabaseSync, path: string) {
+  const names = (sql: string) => (sqlite.prepare(sql).all() as { name: string }[]).map((r) => r.name);
+  // Neither setting can change inside a transaction.
+  sqlite.prepare('ATTACH DATABASE ? AS saved').run(path);
+  try {
+    sqlite.exec('PRAGMA foreign_keys=OFF');
+    sqlite.exec('BEGIN IMMEDIATE');
+    try {
+      // The search index is a virtual table; its own storage tables follow it and are left alone.
+      for (const table of names(`SELECT name FROM main.sqlite_master WHERE type='table'
+        AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'blueprints_fts_%'`)) {
+        const columns = names(`SELECT name FROM pragma_table_info('${table}')`);
+        if (table === 'blueprints_fts') columns.unshift('rowid');
+        const list = columns.map((c) => `"${c}"`).join(',');
+        sqlite.exec(`DELETE FROM main."${table}"; INSERT INTO main."${table}" (${list}) SELECT ${list} FROM saved."${table}"`);
+      }
+      sqlite.exec('COMMIT');
+    } catch (error) {
+      sqlite.exec('ROLLBACK');
+      throw error;
+    }
+  } finally {
+    sqlite.exec('PRAGMA foreign_keys=ON; DETACH DATABASE saved');
+  }
 }
 
 function migrate(sqlite: DatabaseSync) {

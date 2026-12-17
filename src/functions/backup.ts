@@ -1,7 +1,10 @@
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import type { Config } from '../config.ts';
-import type { Db } from '../libs/db.ts';
+import { openDb, type Db } from '../libs/db.ts';
+import { migrations } from '../libs/migrations.ts';
+import { AppError } from '../libs/errors.ts';
 
 const NAME = /^blueprinthub-[0-9T-]+\.db$/;
 
@@ -26,6 +29,51 @@ export async function createBackup(db: Db, config: Config) {
 }
 
 export const backupPath = (config: Config, name: string) => (NAME.test(name) ? join(config.backupDir, name) : null);
+
+/** Why a file cannot be restored from, or empty. */
+function unusable(path: string) {
+  try {
+    const file = new DatabaseSync(path, { readOnly: true });
+    try {
+      const one = (sql: string) => Object.values(file.prepare(sql).get() as object)[0];
+      if (one('PRAGMA integrity_check') !== 'ok') return 'That backup is damaged.';
+      if (Number(one('PRAGMA user_version')) > migrations.length) return 'That backup is from a newer version of the site.';
+      // Without one, nobody could run the site afterwards.
+      if (!one("SELECT COUNT(*) FROM users WHERE role='admin'")) return 'That backup has no administrator.';
+      return '';
+    } finally {
+      file.close();
+    }
+  } catch {
+    return 'That file is not a BlueprintHub backup.';
+  }
+}
+
+/**
+ * Puts the database back as it was in a backup. The current data is backed up first, and everyone is
+ * signed out. Uploaded images are files, not rows: they are not part of a backup.
+ * @returns the name of the backup made of what was replaced
+ */
+export async function restoreBackup(db: Db, config: Config, name: string) {
+  const source = backupPath(config, name);
+  if (!source) throw new AppError('No such backup.', 404);
+  // A working copy: making the safety backup may prune the chosen one, and migrating changes the file.
+  const copy = join(config.backupDir, 'restoring.tmp');
+  await copyFile(source, copy);
+  try {
+    const problem = unusable(copy);
+    if (problem) throw new AppError(problem);
+    // Brings an older backup up to the current tables.
+    openDb(copy).close();
+    const kept = await createBackup(db, config);
+    await db.restore(copy);
+    // Old sign-ins must not come back to life.
+    await db.run('DELETE FROM sessions');
+    return kept;
+  } finally {
+    for (const end of ['', '-wal', '-shm']) await rm(copy + end, { force: true });
+  }
+}
 
 export function scheduleBackups(db: Db, config: Config) {
   if (!config.backupIntervalHours) return () => {};

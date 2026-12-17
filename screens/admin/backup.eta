@@ -7,6 +7,8 @@
 </div>
 <p class="hint">A backup contains password hashes and email addresses. Store downloads safely.
   <% if (!it.user.password_hash) { %>Downloading needs a password: set one with "Forgot password".<% } %></p>
+<p class="hint">Restore puts accounts, blueprints and comments back as they were in that backup and signs everyone out.
+  What you replace is backed up first. Uploaded images are files and are not part of a backup.</p>
 <% if (!it.backups.length) { %><p class="empty">No backups yet.</p><% } %>
 <% it.backups.forEach((b) => { %>
   <form class="panel row" method="post" action="/admin/backup/download">
@@ -14,5 +16,7 @@
     <span><%= b.name %> · <%= Math.ceil(b.size / 1024) %> KB</span>
     <input type="password" name="password" required placeholder="Your password" aria-label="Your password" autocomplete="current-password">
     <button class="btn small">Download</button>
+    <label class="check"><input type="checkbox" name="confirm" value="1"> Replace all current data</label>
+    <button class="btn danger small" formaction="/admin/backup/restore">Restore</button>
   </form>
 <% }) %>

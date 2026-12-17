@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findNodes, NODES, takesNodes } from '../public/js/viewer/catalog.js';
+import { designerWidgets, findNodes, fromExport, kindsFor, NODES, searchEngine, takesNodes, widgetNodes } from '../public/js/viewer/catalog.js';
 import { connect, conversions, convertType, pasteNodes } from '../public/js/viewer/edit.js';
 import { look } from '../public/js/viewer/kinds.js';
 import { parseNodes } from '../public/js/viewer/parse.js';
@@ -69,4 +69,44 @@ test('material nodes wire together and are kept apart from Blueprint nodes', () 
   assert.ok(findNodes('graph', '').some((n) => n.material) && findNodes('graph', '').some((n) => !n.material));
   assert.ok(findNodes('blueprint', '', graph).every((n) => n.material || n.id === 'comment'));
   assert.ok(!findNodes('blueprint', '', add('', 'branch')).some((n) => n.material));
+});
+
+test('wiring different types puts the conversion between them, as the editor does', () => {
+  const graph = add(add('', 'int-to-bool'), 'print');
+  const [source, print] = parseNodes(graph);
+  const from = { node: source.name, pin: source.pins.find((p) => p.name === 'ReturnValue')!.id };
+  const bool = connect(graph, from, { node: print.name, pin: print.pins.find((p) => p.name === 'InString')!.id });
+  assert.equal(bool.error, '');
+  const [, , converter] = parseNodes(bool.content);
+  assert.match(converter.raw, /MemberName="Conv_BoolToString"/);
+  assert.deepEqual(converter.pins.filter((p) => p.links.length).map((p) => p.links[0]), [source.name, print.name]);
+  assert.match(connect(graph, from, { node: print.name, pin: print.pins.find((p) => p.name === 'execute')!.id }).error, /Execution/);
+});
+
+test('exported engine nodes are searched by name and get their own pin ids', () => {
+  const id = 'A'.repeat(32);
+  const entry = (name: string) => fromExport([name, 'Math|Float', `Begin Object Class=/Script/BlueprintGraph.K2Node_CallFunction Name="N"
+   CustomProperties Pin (PinId=${id},PinName="A",)
+End Object
+`], false);
+  const found = searchEngine([entry('Clamp Angle'), entry('Clamp'), entry('Lerp')], 'clamp');
+  assert.deepEqual(found.map((n) => n.label), ['Clamp', 'Clamp Angle']);
+  assert.equal(found[0].group, 'Math / Float');
+  assert.notEqual(parseNodes(found[0].build('', ''))[0].pins[0].id, id);
+  assert.deepEqual(kindsFor('graph', ''), ['blueprint', 'material']);
+  assert.deepEqual(kindsFor('material', ''), ['material']);
+});
+
+test('designer widgets become variables, and buttons get their events', () => {
+  const widgets = designerWidgets(`Begin Object Class=/Script/UMG.Button Name="Btn_Jump"
+End Object
+Begin Object Class=/Script/UMGEditor.WidgetSlotPair Name="WidgetSlotPair_1"
+End Object
+`);
+  assert.deepEqual(widgets.map((w) => w.name), ['Btn_Jump']);
+  const nodes = widgetNodes(widgets, 'widget-blueprint');
+  assert.deepEqual(nodes.map((n) => n.label), ['Get Btn_Jump', 'On Clicked (Btn_Jump)', 'On Pressed (Btn_Jump)', 'On Released (Btn_Jump)']);
+  const [clicked] = parseNodes(nodes[1].build('', ''));
+  assert.equal(look(clicked).title, 'On Clicked (Btn_Jump)');
+  assert.equal(widgetNodes(widgets, 'function').length, 1);
 });

@@ -316,7 +316,7 @@ const store = (/** @type {string} */ value) => { try { localStorage.setItem('bh-
  *   defaults?: Record<string, string>, edit?: { action: string, csrf: string },
  *   save?: { action: string, csrf: string, base: string }, onChange?: (content: string) => void,
  *   name?: string, title?: string, local?: boolean, screen?: HTMLElement, find?: (node: GraphNode) => Target | undefined,
- *   whole?: (content: string) => string, changed?: () => boolean, session?: { saved: boolean } }} [options]
+ *   whole?: (content: string) => string, changed?: () => boolean, session?: { saved: boolean }, widgets?: () => import('./catalog.js').DesignerWidget[] }} [options]
  */
 export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ holder, options = {}) {
   let nodes = parseNodes(content).slice(0, MAX_NODES);
@@ -513,6 +513,7 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   let current = content;
   const editing = editor({
     frame, holder, wires, content, save: options.save, local: options.local, fit, notice, type: options.type ?? 'blueprint',
+    widgets: options.widgets,
     whole: options.whole ?? ((text) => text),
     changed: options.changed ?? (() => current !== content),
     session: options.session ?? { saved: false },

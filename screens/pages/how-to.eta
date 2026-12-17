@@ -45,7 +45,7 @@
   <div class="table-wrap"><table>
     <tbody><% it.editing.forEach(([keys, does]) => { %><tr><td><%= keys %></td><td><%= does %></td></tr><% }) %></tbody>
   </table></div>
-  <p>Saving makes a new version; older ones stay in History. Right-click empty space or press + to add a common Blueprint or material node; for anything else, copy it in Unreal and paste. Moving a node works without the pencil, for your own view only. To edit someone else's blueprint, fork it first.</p>
+  <p>Saving makes a new version; older ones stay in History. Right-click empty space or press + to add a common Blueprint or material node; type two letters to search all the engine's nodes. In a Widget Blueprint, lay out widgets on the Designer tab. Moving a node works without the pencil, for your own view only. To edit someone else's blueprint, fork it first.</p>
   <h3>Links, replication and operators</h3>
   <ul>
     <li>Double right-click a function call, cast or macro node to link it to another blueprint. Double-click a linked node to open it.</li>

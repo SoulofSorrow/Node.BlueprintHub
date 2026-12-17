@@ -1,6 +1,8 @@
 // The nodes that can be added from the graph itself. Each is written as Unreal clipboard text, so it
 // pastes into the editor, which fills in any pin left out here from the function or class it names.
 
+import { words } from './kinds.js';
+
 /**
  * @typedef {object} NewNode
  * @property {string} id
@@ -140,6 +142,52 @@ const MATERIAL = [
   { id: 'one-minus', label: 'One Minus (1-x)', build: () => expression('OneMinus', [], [input('Input'), output]) },
 ].map((entry) => /** @type {NewNode} */ ({ ...entry, group: 'Material', material: true }));
 
+// The conversions Unreal inserts when a wire joins two types: from, to, library, function, its input pin.
+const SHAPES = /** @type {Record<string, Type & { title: string }>} */ ({ ...VARIABLE_TYPES,
+  int64: { title: 'Integer64', category: 'int64' }, byte: { title: 'Byte', category: 'byte' },
+  object: { title: 'Object', category: 'object', object: library('Object') } });
+const CONVERSIONS = /** @type {const} */ ([
+  ...[['int', 'Int'], ['float', 'Double'], ['bool', 'Bool'], ['name', 'Name'], ['int64', 'Int64'], ['byte', 'Byte'],
+    ['vector', 'Vector'], ['rotator', 'Rotator'], ['object', 'Object'], ['text', 'Text']].map(([from, word]) => (
+    [from, 'string', from === 'text' ? 'KismetTextLibrary' : 'KismetStringLibrary', `Conv_${word}ToString`,
+      { vector: 'InVec', rotator: 'InRot', object: 'InObj' }[from] ?? `In${word}`])),
+  ['string', 'name', 'KismetStringLibrary', 'Conv_StringToName', 'InString'],
+  ['string', 'text', 'KismetTextLibrary', 'Conv_StringToText', 'InString'],
+  ['string', 'int', 'KismetStringLibrary', 'Conv_StringToInt', 'InString'],
+  ['string', 'float', 'KismetStringLibrary', 'Conv_StringToDouble', 'InString'],
+  ['int', 'float', 'KismetMathLibrary', 'Conv_IntToDouble', 'InInt'],
+  ['float', 'int', 'KismetMathLibrary', 'FTrunc', 'A'],
+  ['int', 'bool', 'KismetMathLibrary', 'Conv_IntToBool', 'InInt'],
+  ['bool', 'int', 'KismetMathLibrary', 'Conv_BoolToInt', 'InBool'],
+  ['bool', 'float', 'KismetMathLibrary', 'Conv_BoolToDouble', 'InBool'],
+  ['byte', 'int', 'KismetMathLibrary', 'Conv_ByteToInt', 'InByte'],
+  ['int', 'byte', 'KismetMathLibrary', 'Conv_IntToByte', 'InInt'],
+  ['byte', 'float', 'KismetMathLibrary', 'Conv_ByteToDouble', 'InByte'],
+  ['int', 'int64', 'KismetMathLibrary', 'Conv_IntToInt64', 'InInt'],
+  ['int64', 'int', 'KismetMathLibrary', 'Conv_Int64ToInt', 'InInt'],
+  ['vector', 'rotator', 'KismetMathLibrary', 'Conv_VectorToRotator', 'InVec'],
+]);
+
+const conversionNode = (/** @type {(typeof CONVERSIONS)[number]} */ [from, to, owner, fn, param]) => call(owner, fn,
+  [{ ...SHAPES[from], name: param }, { ...SHAPES[to], name: 'ReturnValue', out: true }], { pure: true });
+
+/** Which of the types above a pin holds. */
+function shapeOf(/** @type {import('./parse.js').Pin} */ pin) {
+  if (pin.container) return '';
+  if (pin.category === 'real' || pin.category === 'float' || pin.category === 'double') return 'float';
+  if (pin.category === 'struct') return ['Vector', 'Rotator'].includes(pin.subObject) ? pin.subObject.toLowerCase() : '';
+  // An enum is a byte too, with its own conversions.
+  if (pin.category === 'byte' && pin.subObject) return '';
+  return pin.category in SHAPES ? pin.category : '';
+}
+
+/** The node that turns what one pin gives into what another takes, as clipboard text, or empty. */
+export function conversionBetween(/** @type {import('./parse.js').Pin} */ from, /** @type {import('./parse.js').Pin} */ to) {
+  const [a, b] = [shapeOf(from), shapeOf(to)];
+  const found = CONVERSIONS.find(([x, y]) => x === a && y === b);
+  return found ? conversionNode(found) : '';
+}
+
 /** @type {NewNode[]} */
 export const NODES = [
   { id: 'begin', group: 'Events', label: 'Event BeginPlay', event: true, build: () => event('ReceiveBeginPlay') },
@@ -183,8 +231,44 @@ export const NODES = [
 
   { id: 'comment', group: 'Other', label: 'Comment', asks: 'text', build: (text) => node('/Script/UnrealEd.EdGraphNode_Comment',
     'EdGraphNode_Comment_0', ['NodeWidth=400', 'NodeHeight=200', `NodeComment="${quoted(text)}"`], []) },
+  ...CONVERSIONS.map((entry) => ({ id: `${entry[0]}-to-${entry[1]}`, group: 'Conversions',
+    label: `${SHAPES[entry[0]].title} to ${SHAPES[entry[1]].title}`, build: () => conversionNode(entry) })),
   ...MATERIAL,
 ];
+
+/** @typedef {{ name: string, path: string }} DesignerWidget a widget of the Designer, with its class path */
+
+/** The widgets a Designer paste holds. In Unreal each can be a variable of the Blueprint. */
+export function designerWidgets(/** @type {string} */ text) {
+  return [...text.matchAll(/^Begin Object Class=(\S+) Name="([^"]+)"/gm)]
+    .filter(([, cls]) => !/WidgetSlotPair|Slot$/.test(cls))
+    .map(([, cls, name]) => /** @type {DesignerWidget} */ ({ name: name.replace(/[\\"(),=]/g, ''), path: cls }));
+}
+
+const BUTTON_EVENTS = [['OnClicked', 'OnButtonClickedEvent'], ['OnPressed', 'OnButtonPressedEvent'], ['OnReleased', 'OnButtonReleasedEvent']];
+
+/** A Get for every Designer widget, and the events of its buttons. */
+export function widgetNodes(/** @type {DesignerWidget[]} */ widgets, /** @type {string} */ type) {
+  const events = !/^(function|macro)/.test(type);
+  return widgets.flatMap(({ name, path }) => {
+    const own = `/Script/CoreUObject.Class'"${path}"'`;
+    /** @type {NewNode[]} */
+    const nodes = [{ id: `widget-${name}`, group: 'Designer widgets', label: `Get ${name}`,
+      build: () => k2('K2Node_VariableGet', [`VariableReference=(MemberName="${name}",bSelfContext=True)`],
+        [{ category: 'object', object: own, name, out: true }]) }];
+    if (events && path === '/Script/UMG.Button') {
+      for (const [event, signature] of BUTTON_EVENTS) {
+        nodes.push({ id: `widget-${name}-${event}`, group: 'Designer widgets', label: `${event.replace('On', 'On ')} (${name})`,
+          build: () => k2('K2Node_ComponentBoundEvent', [
+            `DelegatePropertyName="${event}"`, `DelegateOwnerClass=${own}`, `ComponentPropertyName="${name}"`,
+            `EventReference=(MemberParent=/Script/CoreUObject.Package'"/Script/UMG"',MemberName="${signature}__DelegateSignature")`,
+            'bInternalEvent=True', `CustomFunctionName="BndEvt__${name}_${event}_0_${signature}__DelegateSignature"`,
+          ], [{ ...execOut }]) });
+      }
+    }
+    return nodes;
+  });
+}
 
 /** The nodes a kind of graph can take that match what was typed. What it already holds decides too. */
 export function findNodes(/** @type {string} */ type, /** @type {string} */ query, content = '') {
@@ -195,4 +279,51 @@ export function findNodes(/** @type {string} */ type, /** @type {string} */ quer
   return NODES.filter((n) => (n.id === 'comment' || (n.material ? material || either : !material)) && !(n.event && ['function', 'function-library', 'macro', 'macro-library'].includes(type))
     && !(n.latent && type.startsWith('function'))
     && words.every((w) => `${n.group} ${n.label}`.toLowerCase().includes(w)));
+}
+
+/** @typedef {[name: string, category: string, text: string]} Exported one node of public/nodes/*.json */
+
+/** The editor shows `PrintString` as "Print String"; a headless export gives the bare name. */
+const friendly = (/** @type {string} */ name) => (name.includes(' ') ? name : words(name));
+
+/** The engine's own node text, with fresh ids so two of the same do not share any. */
+export const fromExport = (/** @type {Exported} */ [name, category, text], /** @type {boolean} */ material) => ({
+  id: `engine-${category}-${name}`,
+  group: category.split('|').join(' / ') || 'Engine',
+  label: friendly(name),
+  material,
+  event: text.includes('Class=/Script/BlueprintGraph.K2Node_Event '),
+  build: () => text.replace(/PinId=[0-9A-F]{32}/g, () => `PinId=${guid()}`),
+});
+
+const exported = /** @type {Record<string, Promise<NewNode[]>>} */ ({});
+/** Fetched once, when first searched. A site without an export has only the starter set. */
+export function engineNodes(/** @type {'blueprint' | 'material'} */ kind) {
+  exported[kind] ??= fetch(`/static/nodes/${kind}.json.gz`)
+    .then((r) => (r.ok && r.body ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : { nodes: [] }))
+    .then((data) => data.nodes.map((/** @type {Exported} */ n) => fromExport(n, kind === 'material')))
+    .catch(() => { delete exported[kind]; return []; });
+  return exported[kind];
+}
+
+/** Exported nodes that match every word, closest names first. */
+export function searchEngine(/** @type {NewNode[]} */ nodes, /** @type {string} */ query, limit = 80) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const typed = words.join(' ');
+  const rank = (/** @type {NewNode} */ n) => {
+    const label = n.label.toLowerCase();
+    return (label === typed ? 0 : label.startsWith(typed) ? 1 : words.every((w) => label.includes(w)) ? 2 : 3);
+  };
+  return nodes.filter((n) => words.every((w) => `${n.group} ${n.label}`.toLowerCase().includes(w)))
+    .sort((a, b) => rank(a) - rank(b) || a.label.length - b.label.length || a.label.localeCompare(b.label))
+    .slice(0, limit);
+}
+
+/** Which of the two exports a graph may take from; see `findNodes`. */
+export function kindsFor(/** @type {string} */ type, /** @type {string} */ content) {
+  const found = findNodes(type, '', content);
+  return /** @type {('blueprint' | 'material')[]} */ ([
+    ...(found.some((n) => !n.material && n.id !== 'comment') ? ['blueprint'] : []),
+    ...(found.some((n) => n.material) ? ['material'] : []),
+  ]);
 }

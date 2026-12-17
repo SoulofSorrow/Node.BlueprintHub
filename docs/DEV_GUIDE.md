@@ -87,6 +87,22 @@ fills in pins from the function or class a node names, so only the pins worth wi
 (For Loop and friends) are left out: their reference holds engine asset ids we have not checked. Material pins
 have their own categories, and `whyNot` accepts any output to any input between them.
 
+**The engine's whole node list** comes from Unreal, not from us: `npm run export:nodes -- "<engine folder>"`
+compiles `tools/ue-export` (a commandlet), which spawns every core node on a scratch graph and saves what
+Ctrl+C would, to `public/nodes/*.json.gz` (about 2 MB, unpacked in the browser). Needs Visual Studio; a few
+minutes. Casts and animation nodes are skipped (they crash a headless editor), as are property nodes. The
+editor's exit code is 1 over engine warnings, so the script checks for the output file. Like
+`public/img/engine/`, this is Epic's material: the owner asked for it.
+
+**Designer preview** (`layout.js` computes boxes, `designer.js` draws). A simplified Slate layout: canvas,
+overlay, boxes, alignment, padding. Fonts and textures are not measured. Moving rewrites only the slot's
+`Padding` or canvas `Offsets`.
+
+**Restoring a backup** (Admin, Backup). `restoreBackup` copies the chosen file, migrates the copy, backs up the
+current data, then replaces every table in one transaction while the site runs, and signs everyone out.
+Refused if the file is damaged, from a newer schema or has no admin. Images in `DATA_DIR/media` are not in
+backups.
+
 **One parser for page and server** (`public/js/viewer/parse.js`, re-exported by `functions/graph.ts`). The
 summary, diff, thumbnail and asset matching read the same nodes as the viewer. Keep its regexes
 linear: the input is whatever someone pasted (there is a timing test). The engine-version table is short on

@@ -14,6 +14,7 @@ const GRID = 16;
  *   save?: { action: string, csrf: string, base: string },
  *   whole: (content: string) => string, changed: () => boolean, session: { saved: boolean },
  *   local?: boolean, fit: () => void, type: string,
+ *   widgets?: () => import('./catalog.js').DesignerWidget[],
  *   view: () => { scale: number, x: number, y: number },
  *   nodes: () => GraphNode[], boxes: () => HTMLElement[],
  *   show: (content: string) => void, notice: (text: string) => void,
@@ -151,7 +152,7 @@ export function editor(graph) {
     commit(result.content);
     frame.focus();
   };
-  const nodes = palette(graph.type, insert, () => content);
+  const nodes = palette(graph.type, insert, () => content, graph.widgets ?? (() => []));
   holder.append(nodes.dialog);
   const choose = (/** @type {{ x: number, y: number } | null} */ at) => {
     spot = at;

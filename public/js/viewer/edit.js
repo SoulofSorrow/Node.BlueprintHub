@@ -1,5 +1,6 @@
 // Changes to graph text. Every function takes clipboard text and returns new clipboard text,
 // touching only the lines it has to, so the result still pastes into Unreal.
+import { conversionBetween } from './catalog.js';
 import { parseNodes, TEXT_VALUE } from './parse.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
@@ -125,12 +126,35 @@ export function connect(/** @type {string} */ content, /** @type {End} */ a, /**
   if (!first || !second) return { content, error: 'That pin is not there.' };
   if (a.node === b.node) return { content, error: 'A node cannot be wired to itself.' };
   const error = whyNot(first, second);
-  if (error) return { content, error };
+  if (error) return convert(content, { end: a, pin: first }, { end: b, pin: second }) ?? { content, error };
   for (const [end, pin] of /** @type {[End, Pin][]} */ ([[a, first], [b, second]])) {
     if (pin.output === (pin.category === 'exec')) for (const other of graph.links(end)) graph.cut(end, other);
   }
   if (!graph.links(a).some((l) => l.node === b.node && l.pin === b.pin)) graph.add(a, b);
   return { content: graph.text(), error: '' };
+}
+
+/**
+ * As the editor does, puts a conversion node between two pins of different types, if there is one.
+ * @returns {{ content: string, error: string } | null}
+ */
+function convert(/** @type {string} */ content, /** @type {{ end: End, pin: Pin }} */ a, /** @type {{ end: End, pin: Pin }} */ b) {
+  if (a.pin.output === b.pin.output) return null;
+  const [from, to] = a.pin.output ? [a, b] : [b, a];
+  const node = conversionBetween(from.pin, to.pin);
+  if (!node) return null;
+  const nodes = parseNodes(content);
+  const at = [from, to].map(({ end }) => /** @type {GraphNode} */ (nodes.find((n) => n.name === end.node)));
+  // Halfway along the wire.
+  const half = (/** @type {number} */ p, /** @type {number} */ q) => Math.round((p + q) / 32) * 16;
+  const added = pasteNodes(content, node, half(at[0].x, at[1].x), half(at[0].y, at[1].y));
+  if (added.error) return { content, error: added.error };
+  const made = /** @type {GraphNode} */ (parseNodes(added.content).find((n) => n.name === added.names[0]));
+  const pin = (/** @type {boolean} */ output) => ({ node: made.name,
+    id: /** @type {Pin} */ (made.pins.find((p) => p.output === output && !p.hidden)).id });
+  const [into, out] = [pin(false), pin(true)];
+  const half1 = connect(added.content, from.end, { node: into.node, pin: into.id });
+  return connect(half1.content, { node: out.node, pin: out.id }, to.end);
 }
 
 /** Breaks every wire on one pin. */

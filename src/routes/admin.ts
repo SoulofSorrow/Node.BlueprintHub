@@ -2,7 +2,7 @@ import { createReadStream } from 'node:fs';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import QRCode from 'qrcode';
 import * as admin from '../functions/admin.ts';
-import { backupPath, createBackup, listBackups } from '../functions/backup.ts';
+import { backupPath, createBackup, listBackups, restoreBackup } from '../functions/backup.ts';
 import { confirmEnrolment, pendingSecret, startEnrolment } from '../functions/two-factor.ts';
 import type { User } from '../functions/users.ts';
 import { safeEqual, verifyPassword } from '../libs/crypto.ts';
@@ -127,6 +127,26 @@ export default function adminRoutes(app: FastifyInstance, ctx: Ctx) {
       await admin.log(db, req.user!, 'backup:download', b.name);
       reply.header('Content-Disposition', `attachment; filename="${b.name}"`);
       return reply.type('application/octet-stream').send(createReadStream(path));
+    });
+    scope.post('/admin/backup/restore', tight(3, '1 minute'), async (req, reply) => {
+      const b = body(req);
+      const failed = async (error: string, status: number) =>
+        show(reply, 'backup', { backups: await listBackups(config), error }, status);
+      if (!(await listBackups(config)).some((x) => x.name === b.name)) throw notFound();
+      if (!await verifyPassword(b.password ?? '', req.user!.password_hash)) return failed('Wrong password.', 403);
+      if (b.confirm !== '1') return failed('Tick the box to confirm the restore.', 400);
+      let kept;
+      try {
+        kept = await restoreBackup(db, config, b.name!);
+      } catch (error) {
+        if (!(error instanceof AppError)) throw error;
+        return failed(error.message, error.status);
+      }
+      // The administrator may have another id, or none, in the restored data.
+      const actor = await db.get<User>("SELECT * FROM users WHERE username=? AND role='admin'", req.user!.username);
+      if (actor) await admin.log(db, actor, 'backup:restore', `${b.name}, replaced data kept as ${kept}`);
+      console.log(`Database restored from ${b.name} by ${req.user!.username}; previous data kept as ${kept}`);
+      return reply.redirect('/login', 303);
     });
     scope.post('/admin/export', tight(5, '1 minute'), async (req, reply) => {
       await admin.log(db, req.user!, 'export:json');

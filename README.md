@@ -19,7 +19,11 @@ See [FEATURES.md](FEATURES.md) and [CHANGELOG.md](CHANGELOG.md).
 ![A blueprint page showing the graph](docs/screenshots/3-view.png)
 
 **3. Edit in the browser.** The pencil adds paste, undo, redo and save.
-No Unreal at hand? Right-click the graph or press **+** to build a Blueprint or material graph node by node.
+No Unreal at hand? Right-click the graph or press **+** to build a Blueprint or material graph node by node,
+or start a Widget Blueprint and lay it out in the Designer.
+
+The full node list is exported from the engine; refresh it after an upgrade with
+`npm run export:nodes -- "D:\UE5 Engines\UE_5.9"`.
 
 ![The graph in edit mode](docs/screenshots/5-edit.png)
 

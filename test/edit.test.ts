@@ -21,7 +21,7 @@ test('connecting writes both pins, replaces a single wire and checks types', () 
   assert.deepEqual(links(one), ['A>B', 'B>A']);
   assert.match(one, /LinkedTo=\(B B1,\),PersistentGuid=0/);
   assert.deepEqual(links(connect(one, end('A', 'A1'), end('C', 'C1')).content), ['A>C', 'C>A']);
-  assert.match(connect(graph, end('A', 'A2'), end('B', 'B3')).error, /int pin does not fit a bool/);
+  assert.match(connect(graph, end('A', 'A2'), end('B', 'B3')).content, /Conv_IntToBool/);
   assert.match(connect(graph, end('B', 'B1'), end('C', 'C1')).error, /output to an input/);
   assert.equal(disconnect(one, end('B', 'B1')), graph);
 });

@@ -5,6 +5,8 @@ import { mount } from './main.js';
 import { eventNode, localCall, member } from './kinds.js';
 import { linkKey, parseNodes } from './parse.js';
 import { colourLines, declarationLine } from './cpp.js';
+import { designerWidgets } from './catalog.js';
+import { designer } from './designer.js';
 import { widgetTree } from './widgets.js';
 import { button, el } from './ui.js';
 
@@ -135,7 +137,33 @@ export function mountBlueprint(/** @type {string} */ content, /** @type {HTMLEle
       const tree = el('gv-widgets');
       tree.style.height = options.height ?? '';
       const roots = widgetTree(graph.text);
-      tree.append(el('gv-widgets-title', 'Hierarchy'), roots.length ? treeList(roots) : el('', 'No widgets found in this text.'));
+      const hierarchy = el('');
+      const list = () => {
+        const now = widgetTree(graph.text);
+        hierarchy.replaceChildren(el('gv-widgets-title', 'Hierarchy'), now.length ? treeList(now) : el('', 'No widgets found in this text.'));
+      };
+      if (roots.length) {
+        const target = options.save;
+        tree.append(el('gv-widgets-title', 'Designer'), designer(graph.text, {
+          onChange: (text) => {
+            graph.text = text;
+            options.onChange?.(whole());
+            options.onGraph?.(graph);
+          },
+          save: target ? async () => {
+            const response = await fetch(target.action, {
+              method: 'POST',
+              body: new URLSearchParams({ _csrf: target.csrf, content: whole(), base_version: target.base }),
+            });
+            if (!response.ok) return (await response.json().catch(() => ({}))).error || 'The server did not accept it.';
+            session.saved = true;
+            location.reload();
+            return '';
+          } : undefined,
+        }));
+      }
+      list();
+      tree.append(hierarchy);
       pane.append(tree);
       return undefined;
     }
@@ -143,6 +171,7 @@ export function mountBlueprint(/** @type {string} */ content, /** @type {HTMLEle
       ...options, name: graph.name, session, whole,
       changed: () => whole() !== original,
       type: graph.kind === 'graph' ? options.type : graph.kind,
+      widgets: () => graphs.filter((g) => g.kind === 'widget').flatMap((g) => designerWidgets(g.text)),
       screen: single ? undefined : root,
       find: single ? undefined : find,
       onChange: (text) => {

@@ -1,5 +1,5 @@
 // The "Add node" window: a search box over the catalog, and a few questions for nodes that need a name.
-import { findNodes, VARIABLE_TYPES } from './catalog.js';
+import { engineNodes, findNodes, kindsFor, searchEngine, VARIABLE_TYPES, widgetNodes } from './catalog.js';
 import { button, el } from './ui.js';
 
 const ASKS = { name: ['Event name', 'NewEvent'], variable: ['Variable name', 'NewVar'], text: ['Comment text', 'Comment'], parameter: ['Parameter name', 'Param'],
@@ -9,12 +9,13 @@ const ASKS = { name: ['Event name', 'NewEvent'], variable: ['Variable name', 'Ne
  * @param {string} type the kind of graph
  * @param {(text: string) => void} add takes the new node as clipboard text
  * @param {() => string} content the graph as it stands
+ * @param {() => import('./catalog.js').DesignerWidget[]} widgets those of the same blueprint's Designer
  */
-export function palette(type, add, content) {
+export function palette(type, add, content, widgets) {
   const dialog = /** @type {HTMLDialogElement} */ (el('gv-raw gv-palette', '', 'dialog'));
   const search = /** @type {HTMLInputElement} */ (el('', '', 'input'));
   search.type = 'search';
-  search.placeholder = 'Search nodes';
+  search.placeholder = 'Search all nodes';
   search.setAttribute('aria-label', 'Search nodes');
   const list = el('gv-palette-list');
 
@@ -60,16 +61,36 @@ export function palette(type, add, content) {
     const text = value.value.trim();
     if (asked && text) finish(asked, text);
   };
-  const fill = () => {
-    list.replaceChildren();
+  let asking = 0;
+  const show = (/** @type {import('./catalog.js').NewNode[]} */ entries) => {
     let group = '';
-    for (const entry of findNodes(type, search.value, content())) {
+    for (const entry of entries) {
       if (entry.group !== group) list.append(el('gv-menu-title', (group = entry.group)));
       const item = button('gv-menu-item', entry.label);
       item.addEventListener('click', () => pick(entry));
       list.append(item);
     }
-    if (!group) list.append(el('gv-palette-none', 'No node by that name. Copy it in Unreal and paste it instead.'));
+  };
+  // The common nodes at once; from two letters on, the engine's whole list under them.
+  const fill = async () => {
+    const turn = ++asking;
+    const query = search.value.trim();
+    list.replaceChildren();
+    // This blueprint's own widgets come first.
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const own = kindsFor(type, content()).includes('blueprint')
+      ? widgetNodes(widgets(), type).filter((n) => words.every((w) => n.label.toLowerCase().includes(w))) : [];
+    const common = [...own, ...findNodes(type, query, content())];
+    show(common);
+    if (query.length >= 2) {
+      const all = (await Promise.all(kindsFor(type, content()).map(engineNodes))).flat();
+      // Typed on since: the newer search draws the list.
+      if (turn !== asking) return;
+      const found = searchEngine(all.filter((n) => !(n.event && /^(function|macro)/.test(type))), query);
+      if (found.length) list.append(el('gv-palette-none', 'From the engine'));
+      show(found);
+    }
+    if (!list.childElementCount) list.append(el('gv-palette-none', 'No node by that name. Copy it in Unreal and paste it instead.'));
   };
 
   ok.addEventListener('click', submit);

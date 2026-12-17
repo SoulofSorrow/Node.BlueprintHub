@@ -63,6 +63,15 @@ The original already has: paste/view for 7 graph types, versions and diff, publi
 - **M3 API and MCP:** API keys, REST CRUD with OpenAPI docs, MCP server (search, read, create, update, delete, fork, star) over the same functions.
 - **M4 UE plugin:** separate local repo, C++ editor plugin, UE 5.6-5.9. A toolbar/context-menu action exports the selected nodes to clipboard text and posts it with your API key. Later versions added afterwards.
 
+## Later: other graph types in the node export (not scheduled)
+The Add node menu has Blueprint and material nodes only. For each type below: export its nodes
+(`tools/ue-export`), check the viewer draws them against real copy-paste samples, then add wiring rules and menu entries.
+Suggested order: Animation (pins closest to Blueprint's), PCG, then the rest.
+- **Animation:** nodes crash the export on an event graph; create them on a real Anim Blueprint's anim graph.
+- **PCG:** enable the plugin in the export project and walk its node classes.
+- **Behavior Tree:** task, decorator and service classes; drawn and connected as a tree, not by pins.
+- **Niagara** and **MetaSound:** enable the plugins; MetaSound nodes come from its own registry.
+
 ## Verification (M1)
 - `npm test` (`node:test` + `fastify.inject`): auth, guest upgrade, visibility rules for owner/other/anonymous, CRUD, versions, search filters, CSRF, admin access denied to non-maintainers, ban, cleanup, and a backup that opens and restores.
 - Load test (`test/load`): many simultaneous saves against a running server; all succeed, none lost, report the timings. Two saves from the same base version: one succeeds, one gets a conflict.

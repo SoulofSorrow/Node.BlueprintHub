@@ -1,0 +1,6 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.9",
+	"DisableEnginePluginsByDefault": true,
+	"Modules": [ { "Name": "NodeExport", "Type": "Editor", "LoadingPhase": "Default" } ]
+}

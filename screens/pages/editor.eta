@@ -1,6 +1,7 @@
 <% layout('/partials/layout', { graph: true }) %>
 <% const v = it.values; const sel = (a, b) => String(a) === String(b) ? 'selected' : ''; const edit = it.mode === 'edit'; %>
 <h1><%= edit ? 'Edit blueprint' : 'New blueprint' %></h1>
+<% if (!edit) { %><p>Start a <a href="/create">Blueprint graph</a>, a <a href="/create?kind=material">material graph</a> or a <a href="/create?kind=widget">Widget Blueprint</a>.</p><% } %>
 <% if (it.error) { %><p class="alert" role="alert"><%= it.error %></p><% } %>
 <% if (it.conflict) { %><p><a href="/blueprint/<%= it.slug %>" target="_blank" rel="noopener">Open version <%= it.conflict %> in a new tab</a></p><% } %>
 

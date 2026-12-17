@@ -118,6 +118,9 @@ export function look(/** @type {GraphNode} */ node) {
   if (node.cls === 'K2Node_VariableSet') return { shape: 'node', title: 'SET', tone: 'variable' };
   // Self and object references are drawn like a Get: a pill, tinted with the class's colour or else the pin's.
   if (VARIABLE_CLASSES.includes(node.cls)) return { shape: 'variable', title: '', tint: NODE_TINTS[node.cls] };
+  if (node.cls === 'K2Node_ComponentBoundEvent') {
+    return { shape: 'node', title: `${words(property(node, 'DelegatePropertyName'))} (${property(node, 'ComponentPropertyName')})`, tone: 'event', icon: 'Event' };
+  }
   if (node.cls === 'K2Node_IfThenElse') return { shape: 'node', title: 'Branch', tone: 'other', icon: 'Branch' };
   if (node.cls === 'K2Node_Event' || node.cls === 'K2Node_CustomEvent') {
     const custom = property(node, 'CustomFunctionName');

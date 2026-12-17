@@ -1,5 +1,7 @@
 // The paste form, as one box per graph. They are joined back into the one "content" field the form sends,
 // so without JavaScript the single box still works.
+import { designerWidgets } from './viewer/catalog.js';
+import { designer } from './viewer/designer.js';
 import { guessGraph, joinGraphs, KINDS, MAX_GRAPHS, splitGraphs } from './viewer/graphs.js';
 import { mount } from './viewer/main.js';
 import { parseNodes } from './viewer/parse.js';
@@ -9,12 +11,15 @@ const field = holder?.querySelector('textarea[name="content"]');
 const form = field?.closest('form');
 
 if (holder && field && form) {
-  const LABELS = { graph: 'Event graph', function: 'Function', macro: 'Macro', widget: 'Widget designer', cpp: 'C++ file' };
-  const DEFAULTS = { graph: 'EventGraph', function: 'NewFunction', macro: 'NewMacro', widget: 'Designer', cpp: 'MyClass.h' };
+  const LABELS = { graph: 'Event graph', material: 'Material graph', function: 'Function', macro: 'Macro', widget: 'Widget designer', cpp: 'C++ file' };
+  const DEFAULTS = { graph: 'EventGraph', material: 'Material', function: 'NewFunction', macro: 'NewMacro', widget: 'Designer', cpp: 'MyClass.h' };
   const make = (tag, props = {}) => Object.assign(document.createElement(tag), props);
   const list = make('div', { className: 'graph-list' });
   const add = make('button', { type: 'button', className: 'btn ghost', textContent: 'Add function, macro, designer or C++' });
   const readers = new Map();
+  // "Material" is a choice on this form only: it is saved as a graph, and its nodes say what it is.
+  const choices = ['graph', 'material', ...KINDS.filter((kind) => kind !== 'graph')];
+  const isMaterial = (text) => text.includes('MaterialGraphNode');
 
   // The hidden field carries the result, so it must not be "required" itself.
   field.required = false;
@@ -39,8 +44,8 @@ if (holder && field && form) {
   function part(graph) {
     const box = make('fieldset', { className: 'graph-part' });
     const kind = make('select', { ariaLabel: 'Kind of graph' });
-    for (const value of KINDS) kind.append(make('option', { value, textContent: LABELS[value] }));
-    kind.value = graph.kind;
+    for (const value of choices) kind.append(make('option', { value, textContent: LABELS[value] }));
+    kind.value = graph.kind === 'graph' && isMaterial(graph.text) ? 'material' : graph.kind;
     const name = make('input', { value: graph.name, maxLength: 80, ariaLabel: 'Graph name', placeholder: 'Name, as in Unreal' });
     const remove = make('button', { type: 'button', className: 'btn ghost small part-remove', textContent: 'Remove' });
     const text = make('textarea', { rows: 8, spellcheck: false, className: 'code', value: graph.text,
@@ -56,15 +61,32 @@ if (holder && field && form) {
     let drawn;
     const drawable = () => kind.value !== 'widget' && kind.value !== 'cpp';
     const view = () => {
+      if (kind.value === 'widget') {
+        summary.hidden = false;
+        canvas.hidden = false;
+        canvas.classList.remove('is-empty');
+        if (drawn !== `widget\n${text.value}`) {
+          drawn = `widget\n${text.value}`;
+          canvas.replaceChildren(designer(text.value, { onChange: (next) => {
+            text.value = next;
+            drawn = `widget\n${next}`;
+            text.dispatchEvent(new Event('input', { bubbles: true }));
+          } }));
+        }
+        return;
+      }
       canvas.hidden = !drawable();
       summary.hidden = !drawable();
       if (!drawable()) raw.open = true;
       canvas.classList.toggle('is-empty', !parseNodes(text.value).length);
-      if (!drawable() || drawn === text.value) return;
-      drawn = text.value;
-      mount(drawn, canvas, { local: true, height: '360px', type: kind.value === 'graph' ? 'blueprint' : kind.value,
+      // The graph is drawn again when its kind changes, even with the same text.
+      if (!drawable() || drawn === `${kind.value}\n${text.value}`) return;
+      drawn = `${kind.value}\n${text.value}`;
+      mount(text.value, canvas, { local: true,
+        widgets: () => parts().filter((g) => g.kind === 'widget').flatMap((g) => designerWidgets(g.text)), height: '360px', type: kind.value === 'graph' ? 'blueprint' : kind.value,
         onChange: (next) => {
-          drawn = text.value = next;
+          text.value = next;
+          drawn = `${kind.value}\n${next}`;
           // Bubbles, so the page knows the form holds work.
           text.dispatchEvent(new Event('input', { bubbles: true }));
         } });
@@ -72,6 +94,7 @@ if (holder && field && form) {
     // Typed into the raw box: draw it once the author leaves the box.
     text.addEventListener('change', view);
     box.draw = view;
+    box.redraw = () => { drawn = undefined; view(); };
     // A name and kind the author has not chosen follow what is pasted.
     let chosen = graph.chosen;
     kind.addEventListener('change', () => { chosen = true; drawn = undefined; view(); sync(); });
@@ -79,27 +102,56 @@ if (holder && field && form) {
     text.addEventListener('input', () => {
       if (!chosen && text.value.trim()) {
         const guess = guessGraph(text.value);
-        kind.value = guess.kind;
-        name.value = free(guess.name || DEFAULTS[guess.kind], box);
+        kind.value = guess.kind === 'graph' && isMaterial(text.value) ? 'material' : guess.kind;
+        name.value = free(guess.name || DEFAULTS[kind.value], box);
       }
       canvas.classList.toggle('is-empty', !parseNodes(text.value).length);
-      // Designer text pasted onto a graph turns the box into a text one.
+      // Designer text pasted onto a graph turns the box into a designer.
       if (!drawable()) view();
       sync();
     });
     remove.addEventListener('click', () => { box.remove(); readers.delete(box); sync(); });
-    readers.set(box, () => ({ kind: kind.value, name: name.value.trim() || DEFAULTS[kind.value], text: text.value }));
+    readers.set(box, () => ({ kind: kind.value === 'material' ? 'graph' : kind.value,
+      name: name.value.trim() || DEFAULTS[kind.value], text: text.value }));
     return box;
   }
 
   const saved = field.value.trim() ? splitGraphs(field.value) : [];
   for (const graph of saved) list.append(part({ ...graph, chosen: true }));
-  if (!saved.length) list.append(part({ kind: 'graph', name: 'EventGraph', text: '', chosen: false }));
+  // A Widget Blueprint has two panels, as in Unreal: the Designer, and the graph with everything else.
+  const tabs = make('div', { className: 'part-tabs', hidden: true });
+  let panel = 'widget';
+  const buttons = [['widget', 'Designer'], ['graph', 'Graph']].map(([id, label]) => {
+    const tab = make('button', { type: 'button', className: 'btn ghost small', textContent: label });
+    tab.addEventListener('click', () => { panel = id; arrange(true); });
+    tabs.append(tab);
+    return [id, tab];
+  });
+  function arrange(redraw) {
+    const boxes = [...list.children];
+    const designs = boxes.some((box) => readers.get(box)().kind === 'widget');
+    tabs.hidden = !designs;
+    for (const [id, tab] of buttons) tab.classList.toggle('on', id === panel);
+    for (const box of boxes) {
+      box.hidden = designs && (readers.get(box)().kind === 'widget') !== (panel === 'widget');
+      // A graph drawn while hidden had no size to fit itself to.
+      if (redraw && !box.hidden) box.redraw();
+    }
+    add.hidden = designs && panel === 'widget';
+  }
+  list.addEventListener('change', () => arrange(false));
+
+  // /create?kind=material starts on a material graph.
+  const start = new URLSearchParams(location.search).get('kind') === 'material' ? 'material' : 'graph';
+  const widget = new URLSearchParams(location.search).get('kind') === 'widget';
+  if (!saved.length && widget) list.append(part({ kind: 'widget', name: DEFAULTS.widget, text: '', chosen: true }));
+  if (!saved.length) list.append(part({ kind: start, name: DEFAULTS[start], text: '', chosen: start === 'material' || widget }));
   add.addEventListener('click', () => {
     const box = part({ kind: 'function', name: free('NewFunction'), text: '', chosen: false });
     list.append(box);
     sync();
     box.draw();
+    arrange(false);
     box.querySelector('.gv')?.focus();
   });
   form.addEventListener('submit', (event) => {
@@ -109,9 +161,10 @@ if (holder && field && form) {
     list.querySelector('.gv, textarea').focus();
   });
   const hint = make('p', { className: 'hint', textContent: 'Build a graph here with the + button, or bring your own. One blueprint holds all its graphs. In Unreal open each graph, select all, copy, click its box here and press Ctrl+V. C++ files go in their own boxes too.' });
-  holder.append(list, add, hint);
+  holder.append(tabs, list, add, hint);
   // Measured when drawn, so only once it is on the page.
   for (const box of list.children) box.draw();
+  arrange(false);
   // A right-drag pans, so no browser menu over a graph.
   list.addEventListener('contextmenu', (event) => { if (event.target.closest('.gv')) event.preventDefault(); });
   sync();

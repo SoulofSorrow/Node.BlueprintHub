@@ -1,4 +1,4 @@
-# Handoff (2026-12-16)
+# Handoff (2026-12-17)
 
 ## Done
 Core site (M1), social (M2), and our own graph viewer and editor in `public/js/viewer/`:
@@ -7,10 +7,16 @@ right-click operator conversion, node links, Replicated/RepNotify, function and 
 five images per blueprint. Settings has data download and account deletion (`functions/account.ts`),
 blueprint cards and page sections fold on phones, and How to lists the graph controls.
 One blueprint nests its event graphs, functions, macros and widget Designer (`graphs.js`, `blueprint.js`,
-`widgets.js`); the vendored blueprintUE viewer is deleted. 87 tests and the type check pass. The Feedback link opens `.github/ISSUE_TEMPLATE/feedback.yml` (needs a push, and a public repo). Every page has link preview tags (`public/img/og.png`), and
+`widgets.js`); the vendored blueprintUE viewer is deleted. 108 tests and the type check pass. The Feedback link opens `.github/ISSUE_TEMPLATE/feedback.yml` (needs a push, and a public repo). Every page has link preview tags (`public/img/og.png`), and
 the README has screenshots in `docs/screenshots/` (retake them when those pages change).
 
+Since then: Add node menu with every core Blueprint and material node (`npm run export:nodes`, `tools/ue-export`,
+`public/nodes/`), automatic conversion nodes, material graphs, Widget Designer preview with a Graph tab
+(`layout.js`, `designer.js`) and admin database restore.
+
 ## Not verified
+- Restore is tested by `test/admin.test.ts`, not clicked in a browser; neither is Save on a blueprint page's Designer.
+- Exported engine nodes, Designer-made widgets (add, move) and button click events have not been pasted into Unreal.
 - Nodes from the Add node menu (Blueprint and material, `catalog.js`) have not been pasted into Unreal. The material result node in particular may be skipped by Unreal.
 - Widget Designer text was only tested with a hand-written sample. Paste a real Hierarchy copy from UE 5.9,
   and a real function graph with its entry node.
@@ -23,6 +29,8 @@ the README has screenshots in `docs/screenshots/` (retake them when those pages 
 - Animation, Behavior Tree, Niagara, MetaSound and PCG rendering (no real samples).
 
 ## Next
+- Later, owner said not now: export Animation, PCG, Behavior Tree, Niagara and MetaSound nodes (see `docs/PLAN.md`).
+- Live server needs `BASE_URL=https://bphub.ohmcodes.com` (fixes blank Discord previews).
 - M3 API + MCP, then M4 UE plugin (separate local repo). See `FEATURES.md` and `docs/PLAN.md`.
 - M3: call the functions in `src/functions/`; reads go through `getBlueprint`, `search` or `curatedList`.
   New writes need rate limits per API key.

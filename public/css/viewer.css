@@ -176,6 +176,26 @@
 .gv-palette-list[hidden], .gv-palette-form[hidden] { display: none; }
 .gv-palette-none { padding: 12px; color: #aaa; font-size: 12px; }
 
+/* The Designer preview: a 16 by 9 screen with each widget's outline, as the editor dashes them. */
+.gv-designer { margin-bottom: 14px; }
+.gv-designer-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.gv-designer-note { flex: 1; font-size: 12px; opacity: .8; }
+.gv-designer-bar button[hidden] { display: none; }
+.gv-screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #262626; border: 1px dashed #888;
+  container-type: inline-size; touch-action: none; user-select: none; }
+.gv-widget { position: absolute; box-sizing: border-box; border: 1px dashed rgb(255 255 255 / .35); overflow: hidden; }
+.gv-widget.gv-movable { cursor: move; }
+.gv-widget.gv-selected { border: 1px solid #f5a623; }
+.gv-widget-name { display: block; padding: 2px 4px; font-size: max(9px, 1.1cqw); color: #ccc; white-space: nowrap; }
+.gv-ring::before, .gv-stick::before, .gv-stick::after { content: ''; position: absolute; inset: 1%; border-radius: 50%;
+  border: max(1px, .3cqw) solid rgb(255 255 255 / .55); }
+.gv-stick::after { inset: 31%; border-color: #eee; }
+
+.gv-designer-add { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.part-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+.part-tabs[hidden], .graph-part[hidden] { display: none; }
+.part-tabs .on { border-color: #22d3ee; color: #22d3ee; }
+
 /* A blueprint with several graphs: list on the left, tabs and breadcrumb above, as the editor lays them out. */
 .gv-bp { display: grid; grid-template-columns: 200px minmax(0, 1fr); background: #1a1a1a; color: #d8d8d8;
   font: 13px/1.4 Roboto, "Segoe UI", system-ui, sans-serif; text-align: left; }

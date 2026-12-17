@@ -90,4 +90,27 @@ describe('admin', () => {
     const exported = (await boss.post('/admin/export')).body;
     assert.doesNotMatch(exported, /password_hash/);
   });
+  it('restores a backup, keeping what it replaced and signing everyone out', async () => {
+    const slug = await created(boss, { title: 'Before the backup' });
+    const name = await createBackup(t.db, t.config);
+    const later = await created(boss, { title: 'After the backup' });
+    const restore = (over: Record<string, string>) => boss.post('/admin/backup/restore',
+      { name, password: 'test-password-123', confirm: '1', ...over });
+    assert.equal((await restore({ password: 'nope' })).statusCode, 403);
+    assert.equal((await restore({ confirm: '' })).statusCode, 400);
+    assert.equal((await restore({ name: '../blueprinthub.db' })).statusCode, 404);
+    assert.equal((await restore({})).statusCode, 303);
+
+    assert.ok(await t.db.get('SELECT 1 FROM blueprints WHERE slug=?', slug));
+    assert.equal(await t.db.get('SELECT 1 FROM blueprints WHERE slug=?', later), undefined);
+    assert.ok(await t.db.get("SELECT 1 FROM blueprints_fts WHERE blueprints_fts MATCH 'before'"));
+    assert.equal(await t.db.get("SELECT 1 FROM blueprints_fts WHERE blueprints_fts MATCH 'after'"), undefined);
+    assert.equal(await t.db.get('SELECT 1 FROM sessions'), undefined);
+    assert.deepEqual(await t.db.all('PRAGMA foreign_key_check'), []);
+    // The newest backup holds what was replaced.
+    const [kept] = await listBackups(t.config);
+    const copy = openDb(join(t.config.backupDir, kept.name));
+    assert.ok(await copy.get('SELECT 1 FROM blueprints WHERE slug=?', later));
+    copy.close();
+  });
 });

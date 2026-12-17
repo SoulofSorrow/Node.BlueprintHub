@@ -37,7 +37,7 @@ export default function extraRoutes(app: FastifyInstance, { db, config }: Ctx) {
   // Link previews are fetched signed out, so private blueprints have none.
   app.get('/blueprint/:slug/thumb.png', tight(60, '1 minute'), async (req, reply) => {
     const bp = await getBlueprint(db, param(req, 'slug'));
-    const key = `${bp.id}:${bp.current_version}`;
+    const key = `${bp.slug}:${bp.current_version}`;
     let image = thumbnails.get(key);
     if (!image) {
       image = thumbnail((await getVersion(db, bp.id, bp.current_version))!.content);
