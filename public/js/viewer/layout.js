@@ -372,3 +372,53 @@ export function removeWidget(/** @type {string} */ text, /** @type {string} */ n
   }
   return out.join('\n');
 }
+
+/** Whether clipboard text is widgets from the Designer, not graph nodes. */
+export const isWidgetText = (/** @type {string} */ text) => /^Begin Object Class=\/Script\/UMG(Editor)?\./m.test(text);
+
+/**
+ * Widgets copied in Unreal, added to the Designer. An empty one takes the text as copied; otherwise what is
+ * at the top of the paste goes on the root canvas or overlay, with new names where they are taken.
+ * @returns {{ content: string, name: string, error: string }}
+ */
+export function pasteWidgets(/** @type {string} */ text, /** @type {string} */ pasted) {
+  let incoming = pasted.replace(/\r\n/g, '\n').replace(/\n*$/, '\n');
+  if (!readWidgets(incoming).length) return { content: text, name: '', error: 'That is not copied Designer widgets.' };
+  if (!readWidgets(text).length) return { content: incoming, name: readWidgets(incoming)[0].name, error: '' };
+  const root = readWidgets(text).find((w) => w.cls === 'CanvasPanel' || w.cls === 'Overlay');
+  if (!root) return { content: text, name: '', error: 'Widgets can be added to a canvas or overlay at the top.' };
+
+  for (const [, name] of [...incoming.matchAll(/^Begin Object Class=\S+ Name="([^"]+)"/gm)]) {
+    if (!text.includes(`Name="${name}"`)) continue;
+    const base = name.replace(/_\d+$/, '');
+    let i = 0;
+    while (text.includes(`Name="${base}_${i}"`) || incoming.includes(`Name="${base}_${i}"`)) i++;
+    const next = `${base}_${i}`;
+    const exact = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // The block's own name, and every place that points at it.
+    incoming = incoming.replace(new RegExp(`(Name="|WidgetName="|')${exact}(?=["'])`, 'g'), (_, before) => `${before}${next}`);
+  }
+
+  const lines = text.replace(/\n*$/, '').split('\n');
+  const from = lines.findIndex((l) => l.startsWith('Begin Object') && l.includes(`Name="${root.name}"`));
+  const end = lines.findIndex((l, i) => i > from && l.trimEnd() === 'End Object');
+  let count = lines.slice(from, end).filter((l) => /^\s+Slots\(\d+\)=/.test(l)).length;
+  const slots = [];
+  const added = readWidgets(incoming);
+  let held = text;
+  for (const [i, widget] of added.entries()) {
+    const slot = free(held, `${root.cls}Slot`);
+    held += `Name="${slot}"`;
+    const path = new RegExp(`^Begin Object Class=(\\S+) Name="${widget.name}"`, 'm').exec(incoming)?.[1] ?? '';
+    const at = 80 + ((root.children.length + i) % 8) * 90;
+    const place = root.cls === 'CanvasPanel'
+      ? `LayoutData=(Offsets=(Left=${number(at)},Top=${number(at)},Right=${number(desired(widget).width)},Bottom=${number(desired(widget).height)}))`
+      : `Padding=(Left=${number(at)},Top=${number(at)})`;
+    slots.push(...slotBlock(root.cls, slot, '', '', place).map((l) => l
+      .replace('__N__', String(count))
+      .replace(/Content=.*$/, `Content="${path}'${widget.name}'"`)));
+    count++;
+  }
+  lines.splice(end, 0, ...slots);
+  return { content: `${lines.join('\n')}\n${incoming}`, name: added[0].name, error: '' };
+}

@@ -6,7 +6,7 @@
 - Search thousands of Blueprint and material nodes from Unreal 5.9 in the Add node menu.
 - Wiring two different types, such as an integer to a string, adds the conversion node for you.
 - Start a material graph or a Widget Blueprint from the Create page.
-- Widget Blueprints have a Designer: add widgets, drag them into place, and use them as variables in the graph.
+- Widget Blueprints have a Designer: add or paste widgets, drag them into place, and use them as variables in the graph.
 
 ## 0.3.0: graph viewer and editor (2026-12-17)
 

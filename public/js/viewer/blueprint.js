@@ -171,6 +171,7 @@ export function mountBlueprint(/** @type {string} */ content, /** @type {HTMLEle
       ...options, name: graph.name, session, whole,
       changed: () => whole() !== original,
       type: graph.kind === 'graph' ? options.type : graph.kind,
+      designed: () => graphs.some((g) => g.kind === 'widget'),
       widgets: () => graphs.filter((g) => g.kind === 'widget').flatMap((g) => designerWidgets(g.text)),
       screen: single ? undefined : root,
       find: single ? undefined : find,

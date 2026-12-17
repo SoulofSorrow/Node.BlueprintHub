@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addWidget, layout, movable, moveWidget, readWidgets, removeWidget } from '../public/js/viewer/layout.js';
+import { addWidget, layout, movable, moveWidget, pasteWidgets, readWidgets, removeWidget } from '../public/js/viewer/layout.js';
 
 const slot = (name: string, content: string, ...props: string[]) => [`   Begin Object Name="${name}"`, ...props.map((p) => `      ${p}`),
   `      Content="/Script/UMG.SizeBox'${content}'"`, '   End Object'].join('\n');
@@ -71,4 +71,20 @@ test('widgets are added to a new canvas and taken out again', () => {
   assert.deepEqual(readWidgets(left)[0].children.map((c) => c.name), ['TextBlock_0']);
   assert.match(left, /Slots\(0\)="\/Script\/UMG\.CanvasPanelSlot'CanvasPanelSlot_1'"/);
   assert.doesNotMatch(left, /Button_0|Slots\(1\)/);
+});
+
+test('pasted widgets join the canvas under free names', () => {
+  const first = addWidget('', 'Button').content;
+  assert.equal(pasteWidgets('', first).content, first);
+  const copied = `Begin Object Class=/Script/UMG.Button Name="Button_0"
+End Object
+Begin Object Class=/Script/UMGEditor.WidgetSlotPair Name="WidgetSlotPair_0"
+   WidgetName="Button_0"
+End Object
+`;
+  const both = pasteWidgets(first, copied);
+  assert.equal(both.error, '');
+  assert.deepEqual(readWidgets(both.content)[0].children.map((c) => c.name), ['Button_0', 'Button_1']);
+  assert.match(both.content, /WidgetName="Button_1"/);
+  assert.match(pasteWidgets(first, 'hello').error, /not copied/);
 });

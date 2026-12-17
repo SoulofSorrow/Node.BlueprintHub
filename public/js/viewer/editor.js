@@ -1,6 +1,7 @@
 // The mouse and keyboard side of editing. The changes themselves are in edit.js.
 import { takesNodes } from './catalog.js';
 import { connect, disconnect, moveNodes, pasteNodes, removeNodes, setValue } from './edit.js';
+import { isWidgetText } from './layout.js';
 import { palette } from './palette.js';
 import { button, el, SVG, tool } from './ui.js';
 
@@ -14,7 +15,7 @@ const GRID = 16;
  *   save?: { action: string, csrf: string, base: string },
  *   whole: (content: string) => string, changed: () => boolean, session: { saved: boolean },
  *   local?: boolean, fit: () => void, type: string,
- *   widgets?: () => import('./catalog.js').DesignerWidget[],
+ *   widgets?: () => import('./catalog.js').DesignerWidget[], designed?: () => boolean,
  *   view: () => { scale: number, x: number, y: number },
  *   nodes: () => GraphNode[], boxes: () => HTMLElement[],
  *   show: (content: string) => void, notice: (text: string) => void,
@@ -113,6 +114,10 @@ export function editor(graph) {
     return { x: (clientX - r.left - view.x) / view.scale, y: (clientY - r.top - view.y) / view.scale };
   };
   const add = (/** @type {string} */ text) => {
+    // A graph with nothing else around it may still turn into the Designer; otherwise widgets do not go here.
+    if (isWidgetText(text) && (graph.nodes().length || graph.designed?.() || !local)) {
+      return notice('Those are widgets. Paste them on the Designer.');
+    }
     const r = frame.getBoundingClientRect();
     const at = point(r.left + frame.clientWidth / 4, r.top + frame.clientHeight / 3);
     const result = pasteNodes(content, text, Math.round(at.x / GRID) * GRID, Math.round(at.y / GRID) * GRID);

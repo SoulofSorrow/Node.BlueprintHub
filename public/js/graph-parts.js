@@ -83,6 +83,7 @@ if (holder && field && form) {
       if (!drawable() || drawn === `${kind.value}\n${text.value}`) return;
       drawn = `${kind.value}\n${text.value}`;
       mount(text.value, canvas, { local: true,
+        designed: () => parts().some((g) => g.kind === 'widget'),
         widgets: () => parts().filter((g) => g.kind === 'widget').flatMap((g) => designerWidgets(g.text)), height: '360px', type: kind.value === 'graph' ? 'blueprint' : kind.value,
         onChange: (next) => {
           text.value = next;

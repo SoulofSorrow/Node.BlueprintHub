@@ -1,5 +1,5 @@
 // The Designer preview: the widgets drawn on a 1920 by 1080 screen, dragged or nudged into place.
-import { addWidget, layout, movable, moveWidget, NEW_WIDGETS, readWidgets, removeWidget, SCREEN } from './layout.js';
+import { addWidget, layout, movable, moveWidget, NEW_WIDGETS, pasteWidgets, readWidgets, removeWidget, SCREEN } from './layout.js';
 import { button, el } from './ui.js';
 
 const SNAP = 5;
@@ -12,12 +12,15 @@ const SNAP = 5;
 export function designer(content, options = {}) {
   const view = el('gv-designer');
   const bar = el('gv-designer-bar');
-  const note = el('gv-designer-note', 'Drag a widget to move it, or select one and use the arrow keys. 1920 × 1080.', 'span');
+  const note = el('gv-designer-note', 'Drag a widget to move it, or select one and use the arrow keys. Ctrl+V pastes widgets. 1920 × 1080.', 'span');
   note.setAttribute('role', 'status');
   const undo = button('btn ghost small', 'Undo');
   const save = button('btn small', 'Save');
   bar.append(note, undo, save);
   const screen = el('gv-screen');
+  // Focusable, so Ctrl+V lands here.
+  screen.tabIndex = 0;
+  screen.setAttribute('aria-label', 'Designer screen. Ctrl+V adds widgets copied in Unreal.');
   // Adding and removing only where the result is kept.
   const tools = el('gv-designer-add');
   const remove = button('btn ghost small', 'Delete');
@@ -120,6 +123,18 @@ export function designer(content, options = {}) {
     commit(next, text);
   };
   remove.addEventListener('click', discard);
+  screen.addEventListener('paste', (event) => {
+    if (!options.onChange) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const result = pasteWidgets(text, event.clipboardData?.getData('text/plain') ?? '');
+    if (result.error) note.textContent = result.error;
+    else {
+      selected = result.name;
+      commit(result.content, text);
+      screen.focus();
+    }
+  });
   screen.addEventListener('keydown', (event) => {
     if (event.key === 'Delete' || event.key === 'Backspace') return discard();
     const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
