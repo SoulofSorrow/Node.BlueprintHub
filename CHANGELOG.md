@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Drag over empty space to select nodes (right-drag now pans), Ctrl+A to select all, Delete to remove.
+- Create and Edit: paste nodes straight onto a graph; the raw text is folded away below it.
+- Ctrl+V over your own graph works without pressing the pencil.
+- "Target is …" now shows for real copies of calls to your own events.
 - Parent calls, interface messages and event dispatcher nodes are named and laid out as in the editor.
 - Development: open pages reload by themselves when code changes.
 - A call to your own function or event now says "Target is …", shows `self` on its free Target pin, and a

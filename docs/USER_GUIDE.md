@@ -3,7 +3,7 @@
 ## Share a graph
 1. In Unreal, select nodes and press Ctrl+C.
 2. On the site choose **Create**. Sign in, or **Continue as guest**.
-3. Paste into *Graph text*. Add a title, engine version, class, tags and a description (Markdown).
+3. Click the empty graph and press Ctrl+V (the text is also under *Raw text*). Add a title, engine version, class, tags and a description (Markdown).
 4. Choose visibility and project, then **Create blueprint** and share the address.
 
 ## Functions, macros and widgets
@@ -26,7 +26,7 @@ Hierarchy, copy, and paste them in their own box. The page shows the widget tree
 Press **Copy nodes**, then Ctrl+V in an Unreal graph editor. Referenced variables and assets must exist in your project.
 
 ## Viewer
-Drag to pan, scroll to zoom. The icons at the top right switch between curved and angled wires, reset the view and go fullscreen. Double right-click a node to read and copy its raw text. If you can edit the blueprint, the same popup links a function call, cast or library macro to another blueprint (double-click that node to open it), or sets a variable to Replicated or RepNotify (RepNotify can link the blueprint with its OnRep function). Right-click an operator node to convert the comparison or the pin type; converting the type breaks the wires that no longer fit, as in Unreal. Choose the graph type "function", "function-library" or "macro-library" when the paste comes from one; only function graphs with an entry node are detected. the "Raw text" card under the graph shows the whole paste. Drag the bar below the graph (or focus it and use the arrow keys) to change the height.
+Right-drag to pan (a finger on phones), scroll to zoom, drag over empty space to select nodes, Ctrl+A for all. The icons at the top right switch between curved and angled wires, reset the view and go fullscreen. Double right-click a node to read and copy its raw text. If you can edit the blueprint, the same popup links a function call, cast or library macro to another blueprint (double-click that node to open it), or sets a variable to Replicated or RepNotify (RepNotify can link the blueprint with its OnRep function). Right-click an operator node to convert the comparison or the pin type; converting the type breaks the wires that no longer fit, as in Unreal. Choose the graph type "function", "function-library" or "macro-library" when the paste comes from one; only function graphs with an entry node are detected. the "Raw text" card under the graph shows the whole paste. Drag the bar below the graph (or focus it and use the arrow keys) to change the height.
 The fullscreen icon fills the screen; Esc leaves it.
 
 ## Images

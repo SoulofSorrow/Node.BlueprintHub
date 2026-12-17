@@ -122,6 +122,14 @@ End Object`);
   assert.equal(look(node).subtitle, 'Target is BP Shooter Character');
 });
 
+test('a real copy names the Blueprint only in its export path', () => {
+  const [node] = parseNodes(`Begin Object Class=/Script/BlueprintGraph.K2Node_CallFunction Name="C" ExportPath="/Script/BlueprintGraph.K2Node_CallFunction'/Game/BP/BP_ShooterCharacter.BP_ShooterCharacter:EventGraph.C'"
+   FunctionReference=(MemberName="CountDeath",bSelfContext=True)
+   CustomProperties Pin (PinId=01,PinName="self",PinType.PinCategory="object",PinType.PinSubCategory="self",PinType.PinSubCategoryObject=None)
+End Object`);
+  assert.equal(look(node).subtitle, 'Target is BP Shooter Character');
+});
+
 test('parent calls and dispatchers read as in the editor', () => {
   const [parent, bind] = parseNodes(`Begin Object Class=/Script/BlueprintGraph.K2Node_CallParentFunction Name="P"
    FunctionReference=(MemberName="ReceiveBeginPlay",bSelfContext=True)

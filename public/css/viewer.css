@@ -217,3 +217,13 @@
 .gv-code .gv-code-type { color: #4ec9b0; }
 .gv-code .gv-code-number { color: #b5cea8; }
 .gv-bp:fullscreen .gv-code { flex: 1; min-height: 0; }
+
+.gv-marquee { position: absolute; border: 1px dashed #ddd; background: rgb(255 255 255 / .08); pointer-events: none; }
+.part-graph { margin-top: 8px; border-radius: 8px; overflow: hidden; }
+.part-graph[hidden] { display: none; }
+.part-graph.is-empty .gv::after { content: 'Click here, then press Ctrl+V to paste nodes from Unreal'; position: absolute; inset: 0;
+  display: grid; place-items: center; padding: 20px; text-align: center; color: #aaa; font-size: 15px; pointer-events: none; }
+.part-graph .gv:focus { outline: 2px solid #22d3ee; outline-offset: -2px; }
+.part-raw { margin-top: 6px; }
+.part-raw summary { cursor: pointer; font-size: 13px; }
+.part-raw summary[hidden] { display: none; }

@@ -50,7 +50,9 @@ export function tool(/** @type {string} */ cls, /** @type {keyof typeof ICONS} *
 }
 
 export const CONTROLS = [
-  ['Drag empty space, or arrow keys', 'Pan'],
+  ['Right-drag empty space (or a finger), or arrow keys', 'Pan'],
+  ['Drag empty space', 'Select the nodes in the box; Shift adds'],
+  ['Ctrl+A', 'Select all'],
   ['Scroll, or + and -', 'Zoom'],
   ['Drag a node, or a comment by its title', 'Move it; a comment takes the nodes inside along'],
   ['Click, Shift+click', 'Select'],
@@ -66,7 +68,7 @@ export const EDITING = [
   ['Shift+click a pin, then another', 'Connect nodes far apart; Esc cancels'],
   ['Alt+click a pin', 'Break its wires'],
   ['Ctrl+V, or the paste button', 'Add nodes copied in Unreal'],
-  ['Delete', 'Remove the selected nodes'],
+  ['Delete', 'Remove the selected nodes (Ctrl+A first for all)'],
   ['Ctrl+Z, Ctrl+Y', 'Undo, redo'],
   ['Ctrl+S', 'Save as a new version'],
 ];
@@ -80,7 +82,7 @@ export function helpDialog(/** @type {boolean} */ canEdit) {
     dialog.append(el('', title, 'strong'), list);
   };
   section('Graph controls', CONTROLS);
-  if (canEdit) section('While editing (pencil icon)', EDITING);
+  if (canEdit) section('Editing', EDITING);
   const close = button('btn ghost', 'Close');
   close.addEventListener('click', () => dialog.close());
   dialog.append(close);

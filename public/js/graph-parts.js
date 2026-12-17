@@ -1,6 +1,8 @@
 // The paste form, as one box per graph. They are joined back into the one "content" field the form sends,
 // so without JavaScript the single box still works.
 import { guessGraph, joinGraphs, KINDS, MAX_GRAPHS, splitGraphs } from './viewer/graphs.js';
+import { mount } from './viewer/main.js';
+import { parseNodes } from './viewer/parse.js';
 
 const holder = document.getElementById('graph-parts');
 const field = holder?.querySelector('textarea[name="content"]');
@@ -45,10 +47,34 @@ if (holder && field && form) {
       ariaLabel: 'Graph text or code', placeholder: 'Paste nodes copied in Unreal, or a .h or .cpp file' });
     const row = make('div', { className: 'row' });
     row.append(kind, name, remove);
-    box.append(row, text);
+    // Graphs are pasted onto a graph; the text is there for those who want it, and for designer and C++.
+    const canvas = make('div', { className: 'part-graph' });
+    const raw = make('details', { className: 'part-raw' });
+    const summary = make('summary', { textContent: 'Raw text' });
+    raw.append(summary, text);
+    box.append(row, canvas, raw);
+    let drawn;
+    const drawable = () => kind.value !== 'widget' && kind.value !== 'cpp';
+    const view = () => {
+      canvas.hidden = !drawable();
+      summary.hidden = !drawable();
+      if (!drawable()) raw.open = true;
+      canvas.classList.toggle('is-empty', !parseNodes(text.value).length);
+      if (!drawable() || drawn === text.value) return;
+      drawn = text.value;
+      mount(drawn, canvas, { local: true, height: '360px', type: kind.value === 'graph' ? 'blueprint' : kind.value,
+        onChange: (next) => {
+          drawn = text.value = next;
+          // Bubbles, so the page knows the form holds work.
+          text.dispatchEvent(new Event('input', { bubbles: true }));
+        } });
+    };
+    // Typed into the raw box: draw it once the author leaves the box.
+    text.addEventListener('change', view);
+    box.draw = view;
     // A name and kind the author has not chosen follow what is pasted.
     let chosen = graph.chosen;
-    kind.addEventListener('change', () => { chosen = true; sync(); });
+    kind.addEventListener('change', () => { chosen = true; drawn = undefined; view(); sync(); });
     name.addEventListener('input', () => { chosen = true; sync(); });
     text.addEventListener('input', () => {
       if (!chosen && text.value.trim()) {
@@ -56,6 +82,9 @@ if (holder && field && form) {
         kind.value = guess.kind;
         name.value = free(guess.name || DEFAULTS[guess.kind], box);
       }
+      canvas.classList.toggle('is-empty', !parseNodes(text.value).length);
+      // Designer text pasted onto a graph turns the box into a text one.
+      if (!drawable()) view();
       sync();
     });
     remove.addEventListener('click', () => { box.remove(); readers.delete(box); sync(); });
@@ -70,15 +99,20 @@ if (holder && field && form) {
     const box = part({ kind: 'function', name: free('NewFunction'), text: '', chosen: false });
     list.append(box);
     sync();
-    box.querySelector('textarea').focus();
+    box.draw();
+    box.querySelector('.gv')?.focus();
   });
   form.addEventListener('submit', (event) => {
     sync();
     if (field.value) return;
     event.preventDefault();
-    list.querySelector('textarea').focus();
+    list.querySelector('.gv, textarea').focus();
   });
-  const hint = make('p', { className: 'hint', textContent: 'One blueprint holds all its graphs. In Unreal open each graph, select all, copy, and paste it in its own box. C++ files go in their own boxes too.' });
+  const hint = make('p', { className: 'hint', textContent: 'One blueprint holds all its graphs. In Unreal open each graph, select all, copy, click its box here and press Ctrl+V. C++ files go in their own boxes too.' });
   holder.append(list, add, hint);
+  // Measured when drawn, so only once it is on the page.
+  for (const box of list.children) box.draw();
+  // A right-drag pans, so no browser menu over a graph.
+  list.addEventListener('contextmenu', (event) => { if (event.target.closest('.gv')) event.preventDefault(); });
   sync();
 }

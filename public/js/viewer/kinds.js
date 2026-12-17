@@ -83,7 +83,9 @@ function targetLine(/** @type {GraphNode} */ node, /** @type {string} */ referen
   if (!self) return '';
   const parent = /MemberParent=("?)(.*?)\1,MemberName=/.exec(property(node, reference))?.[2] ?? '';
   // A call on this Blueprint names no parent; the pin carries the class.
-  const target = words((shortName(parent) || self.subObject).replace(/^SKEL_/, ''));
+  // Real copies of such a call often give the pin no class either, only the path of the Blueprint they came from.
+  const own = onSelf(node) ? /ExportPath="[^"\n]{0,600}?\.([A-Za-z0-9_]+):/.exec(node.raw.slice(0, 1000))?.[1] ?? '' : '';
+  const target = words((shortName(parent) || self.subObject || own).replace(/^SKEL_/, ''));
   return target ? `Target is ${target}` : '';
 }
 

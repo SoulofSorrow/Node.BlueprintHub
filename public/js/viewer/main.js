@@ -231,7 +231,7 @@ const store = (/** @type {string} */ value) => { try { localStorage.setItem('bh-
  * @param {{ height?: string, replicated?: string, repnotify?: string, type?: string, links?: Record<string, NodeLink>,
  *   edit?: { action: string, csrf: string },
  *   save?: { action: string, csrf: string, base: string }, onChange?: (content: string) => void,
- *   name?: string, screen?: HTMLElement, find?: (node: GraphNode) => Target | undefined,
+ *   name?: string, local?: boolean, screen?: HTMLElement, find?: (node: GraphNode) => Target | undefined,
  *   whole?: (content: string) => string, changed?: () => boolean, session?: { saved: boolean } }} [options]
  */
 export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ holder, options = {}) {
@@ -276,7 +276,7 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     || (mode(node) === 'repnotify' ? `notify:${member(node, 'VariableReference')}` : '');
   const raw = rawDialog({ links, keyOf, mode, edit: options.edit,
     leaving: () => { try { sessionStorage.setItem(viewKey, JSON.stringify([scale, x, y])); } catch { /* not kept */ } } });
-  const controls = helpDialog(Boolean(options.save));
+  const controls = helpDialog(Boolean(options.save || options.local));
   help.addEventListener('click', () => controls.showModal());
   holder.replaceChildren(frame, raw.dialog, controls);
 
@@ -409,7 +409,7 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
 
   let current = content;
   const editing = editor({
-    frame, holder, wires, content, save: options.save, notice,
+    frame, holder, wires, content, save: options.save, local: options.local, fit, notice,
     whole: options.whole ?? ((text) => text),
     changed: options.changed ?? (() => current !== content),
     session: options.session ?? { saved: false },

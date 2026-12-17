@@ -11,6 +11,7 @@ const GRID = 16;
  *   frame: HTMLElement, holder: HTMLElement, wires: SVGElement, content: string,
  *   save?: { action: string, csrf: string, base: string },
  *   whole: (content: string) => string, changed: () => boolean, session: { saved: boolean },
+ *   local?: boolean, fit: () => void,
  *   view: () => { scale: number, x: number, y: number },
  *   nodes: () => GraphNode[], boxes: () => HTMLElement[],
  *   show: (content: string) => void, notice: (text: string) => void,
@@ -20,9 +21,11 @@ export function editor(graph) {
   const { frame, holder, wires, notice } = graph;
   const saved = graph.content;
   // Anyone may move nodes about; only someone who may edit gets the other tools and can keep the result.
-  const canEdit = Boolean(graph.save);
+  // `local` is the paste form: every tool works, and the page keeps the text instead of saving it.
+  const local = Boolean(graph.local);
+  const canEdit = Boolean(graph.save) || local;
   let content = saved;
-  let on = false;
+  let on = local;
   /** @type {string[]} */
   const undone = [];
   /** @type {string[]} */
@@ -62,7 +65,8 @@ export function editor(graph) {
     const nodes = graph.nodes();
     for (const [i, box] of graph.boxes().entries()) box.classList.toggle('gv-selected', selected.has(nodes[i].name));
     for (const item of [paste, undo, redo, save]) item.hidden = !on;
-    toggle.hidden = !canEdit;
+    toggle.hidden = !canEdit || local;
+    if (local) save.hidden = true;
     undo.disabled = !undone.length;
     redo.disabled = !redone.length;
     save.disabled = !dirty();
@@ -108,6 +112,11 @@ export function editor(graph) {
     const result = pasteNodes(content, text, Math.round(at.x / GRID) * GRID, Math.round(at.y / GRID) * GRID);
     if (result.error) return notice(result.error);
     selected.clear();
+    // An empty graph takes the text as copied, with its positions, ids and everything else.
+    if (!graph.nodes().length) {
+      commit(text.replace(/\r\n/g, '\n'));
+      return graph.fit();
+    }
     for (const name of result.names) selected.add(name);
     commit(result.content);
   };
@@ -127,7 +136,7 @@ export function editor(graph) {
   holder.append(dialog);
 
   const warn = (/** @type {BeforeUnloadEvent} */ event) => { if (dirty() && !graph.session.saved) event.preventDefault(); };
-  if (canEdit) addEventListener('beforeunload', warn);
+  if (graph.save) addEventListener('beforeunload', warn);
 
   const store = async () => {
     const target = graph.save;
@@ -161,17 +170,30 @@ export function editor(graph) {
   undo.addEventListener('click', () => step(undone, redone));
   redo.addEventListener('click', () => step(redone, undone));
   save.addEventListener('click', store);
+  // Ctrl+V over the graph just works; no need to press the pencil first.
   frame.addEventListener('paste', (event) => {
-    if (!on) return;
+    if (!canEdit) return;
     event.preventDefault();
+    on = true;
     add(event.clipboardData?.getData('text/plain') ?? '');
   });
   frame.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && pending) return drop();
-    if (!on && canEdit) return;
     const key = event.key.toLowerCase();
     const command = event.ctrlKey || event.metaKey;
-    if (on && (key === 'delete' || key === 'backspace') && selected.size) commit(removeNodes(content, selected));
+    const deleting = (key === 'delete' || key === 'backspace') && canEdit && selected.size > 0;
+    if (command && key === 'a') {
+      for (const node of graph.nodes()) selected.add(node.name);
+      mark();
+      event.preventDefault();
+      return;
+    }
+    if (!on && canEdit && !deleting) return;
+    if (deleting) {
+      on = true;
+      commit(removeNodes(content, selected));
+      selected.clear();
+    }
     else if (command && key === 'z' && !event.shiftKey) step(undone, redone);
     else if (command && (key === 'y' || key === 'z')) step(redone, undone);
     else if (command && key === 's') store();
@@ -242,6 +264,38 @@ export function editor(graph) {
       const to = pinsAt(e.clientX, e.clientY);
       if (to && to.element !== from.element) link(from.ends, to.ends);
     });
+  }
+
+  /** A box dragged over empty space selects what it touches, as in the editor. Shift adds to the selection. */
+  function marquee(/** @type {PointerEvent} */ event) {
+    const before = new Set(event.shiftKey ? selected : []);
+    const area = el('gv-marquee');
+    const start = point(event.clientX, event.clientY);
+    const r = frame.getBoundingClientRect();
+    const stretched = (/** @type {PointerEvent} */ e) => {
+      const now = point(e.clientX, e.clientY);
+      const [left, right] = [Math.min(start.x, now.x), Math.max(start.x, now.x)];
+      const [top, bottom] = [Math.min(start.y, now.y), Math.max(start.y, now.y)];
+      area.style.left = `${Math.min(event.clientX, e.clientX) - r.left}px`;
+      area.style.top = `${Math.min(event.clientY, e.clientY) - r.top}px`;
+      area.style.width = `${Math.abs(e.clientX - event.clientX)}px`;
+      area.style.height = `${Math.abs(e.clientY - event.clientY)}px`;
+      selected.clear();
+      for (const name of before) selected.add(name);
+      for (const [i, node] of graph.nodes().entries()) {
+        const box = graph.boxes()[i];
+        const [x2, y2] = [node.x + box.offsetWidth, node.y + box.offsetHeight];
+        // A comment only when the whole of it is inside, so selecting the nodes on it leaves it alone.
+        const hit = box.classList.contains('gv-comment')
+          ? node.x >= left && x2 <= right && node.y >= top && y2 <= bottom
+          : node.x < right && x2 > left && node.y < bottom && y2 > top;
+        if (hit) selected.add(node.name);
+      }
+      mark();
+    };
+    frame.append(area);
+    stretched(event);
+    drag(event, stretched, () => area.remove());
   }
 
   function move(/** @type {PointerEvent} */ event, /** @type {number} */ index) {
@@ -322,6 +376,11 @@ export function editor(graph) {
       if (box?.classList.contains('gv-comment') && !hit?.closest('.gv-title')) box = null;
       const index = graph.boxes().indexOf(/** @type {HTMLElement} */ (box));
       if (index < 0) {
+        // A finger on empty space still pans.
+        if (event.pointerType !== 'touch') {
+          marquee(event);
+          return true;
+        }
         selected.clear();
         mark();
         return false;
