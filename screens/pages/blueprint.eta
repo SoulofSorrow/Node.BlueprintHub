@@ -1,0 +1,58 @@
+<% layout('/partials/layout', { graph: true }) %>
+<% const bp = it.bp; %>
+<div class="title-row">
+  <div>
+    <h1><%= bp.title %></h1>
+    <p class="by">by <a href="/u/<%= bp.author %>"><%= bp.author %></a> · <%= it.date(bp.created_at) %> · <%= bp.views %> views · version <%= it.version.version %></p>
+  </div>
+  <% if (bp.isOwner) { %>
+    <div class="row">
+      <a class="btn ghost" href="/blueprint/<%= bp.slug %>/edit">Edit</a>
+      <form method="post" action="/blueprint/<%= bp.slug %>/delete" data-confirm="Delete this blueprint?">
+        <input type="hidden" name="_csrf" value="<%= it.csrf %>"><button class="btn danger">Delete</button>
+      </form>
+    </div>
+  <% } %>
+</div>
+<% if (bp.hidden_at) { %><p class="alert">A maintainer hid this blueprint. Only you and maintainers can see it.</p><% } %>
+<div class="meta">
+  <span class="pill type"><%= bp.type %></span><span class="pill">UE <%= bp.ue_version %></span>
+  <% if (bp.class_tag) { %><a class="pill" href="/search?class_tag=<%= bp.class_tag %>"><%= bp.class_tag %></a><% } %>
+  <span class="pill"><%= ['public', 'unlisted', 'private'][bp.effective_rank] %></span>
+  <% (bp.tags ? bp.tags.split(',') : []).forEach((t) => { %><a class="pill" href="/search?tag=<%= encodeURIComponent(t) %>">#<%= t %></a><% }) %>
+</div>
+
+<textarea id="graph-source" hidden readonly><%= it.version.content %></textarea>
+<div class="graph-box">
+  <div id="graph" data-height="600"></div>
+  <div id="graph-resize" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Drag or use arrow keys to change graph height"></div>
+</div>
+<div class="row">
+  <button type="button" class="btn" id="copy-graph">Copy nodes</button>
+  <button type="button" class="btn ghost" id="graph-fullscreen">Fullscreen</button>
+  <span class="hint">Then press Ctrl+V in the Unreal graph editor. To export an image, use the gear menu on the graph.</span>
+</div>
+
+<% if (it.description) { %><article class="panel prose"><%~ it.description %></article><% } %>
+
+<div class="two">
+  <section class="panel">
+    <h2>History</h2>
+    <ul class="history">
+      <% it.versions.forEach((h) => { %>
+        <li><a href="/blueprint/<%= bp.slug %>?v=<%= h.version %>">Version <%= h.version %></a>
+          <span><%= h.reason || 'Updated' %> · <%= h.author || 'deleted user' %> · <%= it.date(h.created_at) %></span></li>
+      <% }) %>
+    </ul>
+  </section>
+  <section class="panel">
+    <h2>Report</h2>
+    <% if (it.reported) { %><p class="notice">Thanks. A maintainer will look at it.</p><% } else { %>
+      <form class="form" method="post" action="/blueprint/<%= bp.slug %>/report">
+        <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+        <label>What is wrong? <input name="reason" required maxlength="500"></label>
+        <button class="btn ghost">Send report</button>
+      </form>
+    <% } %>
+  </section>
+</div>

@@ -1,0 +1,14 @@
+<% layout('/partials/layout') %>
+<article class="panel prose">
+  <h1>Terms of service</h1>
+  <p class="alert">Draft. The site owner must review this before going public.</p>
+  <h2>Your content</h2>
+  <p>You keep your rights to what you post. You give this site permission to store and display it according to the visibility you choose. Public and unlisted graphs may be copied by readers.</p>
+  <h2>What you must not post</h2>
+  <ul><li>Code or assets you have no right to share, including content the Unreal Engine EULA forbids redistributing.</li>
+    <li>Passwords, keys, personal data of others, malware, spam or illegal material.</li></ul>
+  <h2>Moderation</h2>
+  <p>Maintainers may hide or delete content and ban accounts that break these terms.</p>
+  <h2>No warranty</h2>
+  <p>The service is provided as is. Check every graph before using it in your project.</p>
+</article>

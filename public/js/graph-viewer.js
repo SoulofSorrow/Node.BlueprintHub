@@ -1,0 +1,62 @@
+// The only file that talks to the vendored viewer, so it can be replaced without touching pages.
+(() => {
+  const source = document.getElementById('graph-source');
+  const holder = document.getElementById('graph');
+  if (!source || !holder) return;
+
+  const MIN = 300;
+  const MAX = 2000;
+  const clamp = (h) => Math.min(MAX, Math.max(MIN, Math.round(h)));
+  let height = clamp(Number(localStorage.getItem('bh-graph-height')) || Number(holder.dataset.height) || 600);
+  const frame = () => holder.querySelector('.frame');
+
+  function setHeight(value) {
+    height = clamp(value);
+    if (frame()) frame().style.height = `${height}px`;
+    localStorage.setItem('bh-graph-height', String(height));
+  }
+
+  try {
+    new window.blueprintUE.render.Main(source.value, holder, { height: `${height}px` }).start();
+  } catch (error) {
+    console.error(error);
+    holder.textContent = 'This graph could not be drawn. You can still copy the nodes.';
+  }
+
+  const handle = document.getElementById('graph-resize');
+  handle.addEventListener('pointerdown', (event) => {
+    const startY = event.clientY;
+    const startHeight = height;
+    handle.setPointerCapture(event.pointerId);
+    const move = (e) => setHeight(startHeight + e.clientY - startY);
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('lostpointercapture', () => handle.removeEventListener('pointermove', move), { once: true });
+  });
+  handle.addEventListener('keydown', (event) => {
+    const step = { ArrowUp: -40, ArrowDown: 40 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    setHeight(height + step);
+  });
+
+  document.getElementById('graph-fullscreen').addEventListener('click', () => frame()?.requestFullscreen());
+  document.addEventListener('fullscreenchange', () => {
+    if (!frame()) return;
+    frame().style.height = document.fullscreenElement === frame() ? '100%' : `${height}px`;
+  });
+
+  const copy = document.getElementById('copy-graph');
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(source.value);
+    } catch {
+      // Clipboard API needs HTTPS or localhost.
+      source.hidden = false;
+      source.select();
+      document.execCommand('copy');
+      source.hidden = true;
+    }
+    copy.textContent = 'Copied';
+    setTimeout(() => { copy.textContent = 'Copy nodes'; }, 1500);
+  });
+})();

@@ -1,0 +1,24 @@
+<% layout('/partials/layout') %>
+<% const f = it.filters; const sel = (a, b) => a === b ? 'selected' : ''; %>
+<h1>Explore</h1>
+<form class="panel filters" method="get" action="/search">
+  <input type="search" name="q" value="<%= f.q %>" placeholder="Title, description or tag" aria-label="Search text">
+  <select name="type" aria-label="Graph type"><option value="">Any type</option>
+    <% it.constants.BLUEPRINT_TYPES.forEach((v) => { %><option <%= sel(f.type, v) %>><%= v %></option><% }) %></select>
+  <select name="engine" aria-label="Engine version"><option value="">Any engine</option>
+    <% it.constants.ENGINE_VERSIONS.forEach((v) => { %><option <%= sel(f.engine, v) %>><%= v %></option><% }) %></select>
+  <select name="class_tag" aria-label="Class"><option value="">Any class</option>
+    <% it.constants.CLASS_TAGS.forEach((v) => { %><option <%= sel(f.class_tag, v) %>><%= v %></option><% }) %></select>
+  <input name="tag" value="<%= f.tag %>" placeholder="Tag" aria-label="Tag">
+  <input name="author" value="<%= f.author %>" placeholder="Author" aria-label="Author">
+  <select name="sort" aria-label="Sort"><option value="">Newest</option><option value="views" <%= sel(f.sort, 'views') %>>Most viewed</option></select>
+  <button class="btn">Search</button>
+</form>
+<% if (it.tags.length) { %>
+  <p class="tags"><% it.tags.forEach((t) => { %><a class="pill" href="/search?tag=<%= encodeURIComponent(t.name) %>">#<%= t.name %></a> <% }) %></p>
+<% } %>
+<%~ include('/partials/cards', { rows: it.results.rows, date: it.date, empty: 'No matches.' }) %>
+<p class="row pager">
+  <% if (it.results.page > 1) { %><a class="btn ghost" href="/search?<%= it.params %>&page=<%= it.results.page - 1 %>">Previous</a><% } %>
+  <% if (it.results.hasNext) { %><a class="btn ghost" href="/search?<%= it.params %>&page=<%= it.results.page + 1 %>">Next</a><% } %>
+</p>

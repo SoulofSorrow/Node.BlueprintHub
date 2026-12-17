@@ -1,0 +1,25 @@
+services:
+  blueprinthub:
+    build: .
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      BASE_URL: ${BASE_URL:-http://localhost:3000}
+      SECRET: ${SECRET:?set SECRET in .env (32 characters or more)}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      RATE_LIMIT: ${RATE_LIMIT:-on}
+      MAX_PASTE_BYTES: ${MAX_PASTE_BYTES:-1000000}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-BlueprintHub <no-reply@localhost>}
+      DISCORD_URL: ${DISCORD_URL:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    volumes:
+      - data:/data
+    restart: unless-stopped
+
+volumes:
+  data:

@@ -1,0 +1,7 @@
+<select name="visibility" aria-label="Visibility">
+<% it.constants.VISIBILITIES.forEach((v) => { %>
+  <% if (v !== 'private' || !it.user || !it.user.is_guest) { %>
+    <option value="<%= v %>" <%= it.value === v ? 'selected' : '' %>><%= v %></option>
+  <% } %>
+<% }) %>
+</select>

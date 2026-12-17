@@ -1,0 +1,5 @@
+<% layout('/partials/layout') %>
+<%~ include('/admin/nav', { tab: it.tab }) %>
+<ul class="cards stats">
+  <% Object.entries(it.stats).forEach(([name, value]) => { %><li class="card"><h3><%= value %></h3><p><%= name %></p></li><% }) %>
+</ul>

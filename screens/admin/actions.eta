@@ -1,0 +1,4 @@
+<form class="row" method="post" action="/admin/blueprints/<%= it.slug %>">
+  <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+  <% it.actions.forEach((a) => { %><button class="btn small <%= a === 'delete' ? 'danger' : 'ghost' %>" name="action" value="<%= a %>"><%= a %></button><% }) %>
+</form>

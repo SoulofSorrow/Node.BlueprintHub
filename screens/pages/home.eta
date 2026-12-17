@@ -1,0 +1,35 @@
+<% layout('/partials/layout') %>
+<section class="hero">
+  <p class="eyebrow">Paste. Preview. Share.</p>
+  <h1>Your Unreal Engine graphs, <span>readable in the browser</span></h1>
+  <p>Copy nodes in the editor, paste them here, and send one link. Readers see the graph, copy it back into their project and read your notes.</p>
+  <div class="row">
+    <a class="btn" href="/create">Create a blueprint</a>
+    <a class="btn ghost" href="/how-to">How it works</a>
+  </div>
+</section>
+
+<section class="features">
+  <article><%~ include('/partials/icon', { name: 'graph' }) %><h3>Seven graph types</h3><p>Blueprint, Material, Animation, Behavior Tree, Niagara, MetaSound and PCG.</p></article>
+  <article><%~ include('/partials/icon', { name: 'folder' }) %><h3>Workspaces and projects</h3><p>Keep every system sorted so you can find it again.</p></article>
+  <article><%~ include('/partials/icon', { name: 'lock' }) %><h3>Public, unlisted, private</h3><p>Choose who sees each blueprint, project or workspace.</p></article>
+  <article><%~ include('/partials/icon', { name: 'history' }) %><h3>Version history</h3><p>Every change is kept. Nobody overwrites your work silently.</p></article>
+  <article><%~ include('/partials/icon', { name: 'tag' }) %><h3>Search that narrows down</h3><p>Filter by type, engine version, class and tags.</p></article>
+</section>
+
+<section>
+  <h2>Latest blueprints</h2>
+  <%~ include('/partials/cards', { rows: it.latest.rows, date: it.date }) %>
+  <% if (it.latest.hasNext) { %><p><a class="btn ghost" href="/search">See all</a></p><% } %>
+  <% if (it.tags.length) { %>
+    <h3>Popular tags</h3>
+    <p class="tags"><% it.tags.forEach((t) => { %><a class="pill" href="/search?tag=<%= encodeURIComponent(t.name) %>">#<%= t.name %> · <%= t.n %></a> <% }) %></p>
+  <% } %>
+</section>
+
+<% if (it.changelog) { %>
+<section class="panel prose changelog">
+  <h2>What's new</h2>
+  <%~ it.changelog %>
+</section>
+<% } %>

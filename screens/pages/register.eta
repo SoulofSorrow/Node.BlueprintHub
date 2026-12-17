@@ -1,0 +1,14 @@
+<% layout('/partials/layout') %>
+<div class="narrow panel">
+  <h1><%= it.user && it.user.is_guest ? 'Save your guest account' : 'Create account' %></h1>
+  <% if (it.error) { %><p class="alert" role="alert"><%= it.error %></p><% } %>
+  <form class="form" method="post" action="/register">
+    <input type="hidden" name="_csrf" value="<%= it.csrf %>"><input type="hidden" name="next" value="<%= it.next || '' %>">
+    <label>Username <input name="username" required minlength="3" maxlength="30" autocomplete="username" value="<%= it.values.username || '' %>"></label>
+    <label>Email <input type="email" name="email" required autocomplete="email" value="<%= it.values.email || '' %>"></label>
+    <label>Password (10 characters or more) <input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+    <button class="btn">Create account</button>
+  </form>
+  <% if (it.config.google) { %><p><a class="btn ghost" href="/auth/google">Sign up with Google</a></p><% } %>
+  <p>By registering you accept the <a href="/terms">terms</a> and <a href="/privacy">privacy policy</a>.</p>
+</div>

@@ -1,0 +1,6 @@
+<% layout('/partials/layout') %>
+<div class="narrow panel">
+  <h1><%= it.status %></h1>
+  <p role="alert"><%= it.message %></p>
+  <p><a class="btn" href="/">Home</a></p>
+</div>

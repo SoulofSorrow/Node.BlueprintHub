@@ -1,0 +1,13 @@
+<% layout('/partials/layout') %>
+<%~ include('/admin/nav', { tab: it.tab }) %>
+<% if (it.done) { %><p class="notice">Done: <%= it.done %></p><% } %>
+<% const labels = { expired: 'Expired blueprints (moved to trash)', purge: 'Blueprints deleted more than 30 days ago (removed for good)',
+  sessions: 'Expired sessions', resets: 'Expired password reset links', guests: 'Empty guest accounts', uploads: 'Unused uploaded files' }; %>
+<form class="panel form" method="post" action="/admin/cleanup">
+  <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+  <% Object.entries(it.counts).forEach(([name, n]) => { %>
+    <label class="check"><input type="checkbox" name="do_<%= name %>" value="1" <%= n ? 'checked' : 'disabled' %>> <%= labels[name] %>: <strong><%= n %></strong></label>
+  <% }) %>
+  <label class="check"><input type="checkbox" name="confirm" value="1" required> I understand removed data cannot be recovered except from a backup</label>
+  <button class="btn danger">Run cleanup</button>
+</form>

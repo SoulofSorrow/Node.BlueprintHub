@@ -1,0 +1,63 @@
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { popularTags, search } from '../functions/blueprints.ts';
+import { saveMessage } from '../functions/messages.ts';
+import { AppError } from '../libs/errors.ts';
+import { renderMarkdown } from '../libs/markdown.ts';
+import { body, query, tight, type Ctx } from '../libs/web.ts';
+
+const changelogPath = resolve(import.meta.dirname, '../../CHANGELOG.md');
+
+/** The two newest "## " sections of CHANGELOG.md, so the landing page never needs editing. */
+async function latestChanges() {
+  const text = await readFile(changelogPath, 'utf8').catch(() => '');
+  return renderMarkdown(text.split(/^(?=## )/m).filter((s) => s.startsWith('## ')).slice(0, 2).join(''));
+}
+
+export function filtersFrom(req: FastifyRequest) {
+  const q = query(req);
+  const text = (value: unknown) => (typeof value === 'string' ? value.slice(0, 100) : '');
+  return {
+    q: text(q.q), type: text(q.type), engine: text(q.engine), class_tag: text(q.class_tag),
+    tag: text(q.tag), author: text(q.author), sort: text(q.sort), page: Number(q.page) || 1,
+  };
+}
+
+export default function publicRoutes(app: FastifyInstance, { db }: Ctx) {
+  app.get('/', async (_req, reply) => reply.page('pages/home', {
+    title: 'Share Unreal Engine graphs',
+    latest: await search(db, {}, 10),
+    tags: await popularTags(db),
+    changelog: await latestChanges(),
+  }));
+
+  app.get('/search', async (req, reply) => {
+    const filters = filtersFrom(req);
+    const params = new URLSearchParams(Object.entries(filters).filter(([k, v]) => v && k !== 'page') as [string, string][]);
+    return reply.page('pages/search', {
+      title: 'Search', filters, results: await search(db, filters), tags: await popularTags(db), params: params.toString(),
+    });
+  });
+
+  app.get('/how-to', (_req, reply) => reply.page('pages/how-to', { title: 'How to' }));
+  app.get('/terms', (_req, reply) => reply.page('pages/terms', { title: 'Terms of service' }));
+  app.get('/privacy', (_req, reply) => reply.page('pages/privacy', { title: 'Privacy policy' }));
+  app.get('/healthz', async () => ({ ok: true }));
+
+  for (const kind of ['contact', 'feedback'] as const) {
+    const title = kind === 'contact' ? 'Contact us' : 'Feedback';
+    app.get(`/${kind}`, (_req, reply) => reply.page('pages/message', { title, kind, values: {} }));
+    app.post(`/${kind}`, tight(5, '10 minutes'), async (req, reply) => {
+      const b = body(req);
+      try {
+        // Hidden "website" field: people leave it empty, form bots fill it in.
+        if (!b.website) await saveMessage(db, kind, b.name ?? '', b.email ?? '', b.message ?? '');
+      } catch (error) {
+        if (!(error instanceof AppError)) throw error;
+        return reply.page('pages/message', { title, kind, values: b, error: error.message }, error.status);
+      }
+      return reply.page('pages/message', { title, kind, values: {}, sent: true });
+    });
+  }
+}

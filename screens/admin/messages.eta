@@ -1,0 +1,10 @@
+<% layout('/partials/layout') %>
+<%~ include('/admin/nav', { tab: it.tab }) %>
+<% if (!it.messages.length) { %><p class="empty">Inbox is empty.</p><% } %>
+<% it.messages.forEach((m) => { %>
+  <div class="panel">
+    <p><span class="pill"><%= m.kind %></span> <%= m.name || 'No name' %> <%= m.email %> · <%= it.date(m.created_at) %></p>
+    <p class="pre"><%= m.body %></p>
+    <form method="post" action="/admin/messages/<%= m.id %>"><input type="hidden" name="_csrf" value="<%= it.csrf %>"><button class="btn small ghost">Mark done</button></form>
+  </div>
+<% }) %>

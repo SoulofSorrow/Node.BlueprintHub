@@ -1,0 +1,18 @@
+<% layout('/partials/layout') %>
+<%~ include('/admin/nav', { tab: it.tab }) %>
+<% if (it.error) { %><p class="alert" role="alert"><%= it.error %></p><% } %>
+<div class="row">
+  <form method="post" action="/admin/backup"><input type="hidden" name="_csrf" value="<%= it.csrf %>"><button class="btn">Back up now</button></form>
+  <form method="post" action="/admin/export"><input type="hidden" name="_csrf" value="<%= it.csrf %>"><button class="btn ghost">Export JSON (no password hashes)</button></form>
+</div>
+<p class="hint">A backup contains password hashes and email addresses. Store downloads safely.
+  <% if (!it.user.password_hash) { %>Downloading needs a password: set one with "Forgot password".<% } %></p>
+<% if (!it.backups.length) { %><p class="empty">No backups yet.</p><% } %>
+<% it.backups.forEach((b) => { %>
+  <form class="panel row" method="post" action="/admin/backup/download">
+    <input type="hidden" name="_csrf" value="<%= it.csrf %>"><input type="hidden" name="name" value="<%= b.name %>">
+    <span><%= b.name %> · <%= Math.ceil(b.size / 1024) %> KB</span>
+    <input type="password" name="password" required placeholder="Your password" aria-label="Your password" autocomplete="current-password">
+    <button class="btn small">Download</button>
+  </form>
+<% }) %>

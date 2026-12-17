@@ -1,0 +1,33 @@
+<% layout('/partials/layout') %>
+<h1>Settings</h1>
+<% if (it.saved) { %><p class="notice">Saved.</p><% } %>
+<div class="two">
+  <section class="panel">
+    <h2>Appearance</h2>
+    <div class="form">
+      <label>Mode <select id="theme-mode"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+      <label>Accent color <input type="color" id="theme-accent" value="<%= it.user.theme_accent %>"></label>
+      <label>Icon color <select id="theme-icon">
+        <% it.iconColors.forEach((c) => { %><option value="<%= c %>"><%= c === 'accent' ? 'follow accent' : c %></option><% }) %>
+      </select></label>
+    </div>
+    <p class="hint">Applied and saved as you change it.</p>
+  </section>
+  <section class="panel">
+    <h2>Profile</h2>
+    <% if (it.user.is_guest) { %><p><a href="/register">Create an account</a> to add a profile.</p><% } else { %>
+      <form class="form" method="post" action="/portal/profile">
+        <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+        <label>Bio <textarea name="bio" rows="4" maxlength="1000"><%= it.user.bio %></textarea></label>
+        <button class="btn">Save bio</button>
+      </form>
+      <form class="form" method="post" action="/portal/avatar" enctype="multipart/form-data">
+        <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+        <label>Avatar (PNG, JPEG or WebP, up to 1 MB) <input type="file" name="avatar" accept="image/png,image/jpeg,image/webp" required></label>
+        <button class="btn ghost">Upload</button>
+      </form>
+      <p><a href="/u/<%= it.user.username %>">View public profile</a></p>
+      <% if (it.config.google) { %><p><a class="btn ghost" href="/auth/google">Connect Google</a></p><% } %>
+    <% } %>
+  </section>
+</div>

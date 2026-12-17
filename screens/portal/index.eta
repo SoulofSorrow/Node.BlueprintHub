@@ -1,0 +1,82 @@
+<% layout('/partials/layout') %>
+<% const f = it.filters; const sel = (a, b) => String(a) === String(b) ? 'selected' : ''; %>
+<div class="title-row">
+  <h1>My portal</h1>
+  <div class="row"><a class="btn ghost" href="/portal/settings">Settings</a><a class="btn" href="/create">New blueprint</a></div>
+</div>
+<% if (it.user.is_guest) { %><p class="alert">You are a guest. <a href="/register">Create an account</a> to keep access to these blueprints and use private visibility.</p><% } %>
+<div class="portal">
+  <aside class="panel">
+    <h2>Workspaces</h2>
+    <p><a href="/portal">All blueprints</a></p>
+    <% it.workspaces.forEach((w) => { %>
+      <details open>
+        <summary><a href="/portal?workspace=<%= w.id %>"><%= w.name %></a> <span class="pill"><%= w.visibility %></span></summary>
+        <ul>
+          <% w.projects.forEach((p) => { %>
+            <li>
+              <a href="/portal?project=<%= p.id %>"><%= p.name %></a> <span class="hint"><%= p.count %> · <%= p.visibility %></span>
+              <details><summary class="hint">edit project</summary>
+                <form class="form" method="post" action="/portal/projects/<%= p.id %>">
+                  <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+                  <input name="name" value="<%= p.name %>" required maxlength="60" aria-label="Project name">
+                  <%~ include('/partials/visibility', { value: p.visibility, constants: it.constants, user: it.user }) %>
+                  <div class="row"><button class="btn small">Save</button><button class="btn danger small" name="action" value="delete">Delete</button></div>
+                </form>
+              </details>
+            </li>
+          <% }) %>
+        </ul>
+        <details><summary class="hint">new project</summary>
+          <form class="form" method="post" action="/portal/projects">
+            <input type="hidden" name="_csrf" value="<%= it.csrf %>"><input type="hidden" name="workspace_id" value="<%= w.id %>">
+            <input name="name" required maxlength="60" placeholder="Project name" aria-label="Project name">
+            <%~ include('/partials/visibility', { value: 'public', constants: it.constants, user: it.user }) %>
+            <button class="btn small">Add project</button>
+          </form>
+        </details>
+        <details><summary class="hint">edit workspace</summary>
+          <form class="form" method="post" action="/portal/workspaces/<%= w.id %>">
+            <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+            <input name="name" value="<%= w.name %>" required maxlength="60" aria-label="Workspace name">
+            <%~ include('/partials/visibility', { value: w.visibility, constants: it.constants, user: it.user }) %>
+            <div class="row"><button class="btn small">Save</button><button class="btn danger small" name="action" value="delete">Delete</button></div>
+          </form>
+        </details>
+      </details>
+    <% }) %>
+    <h3>New workspace</h3>
+    <form class="form" method="post" action="/portal/workspaces">
+      <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+      <input name="name" required maxlength="60" placeholder="Workspace name" aria-label="Workspace name">
+      <%~ include('/partials/visibility', { value: 'public', constants: it.constants, user: it.user }) %>
+      <button class="btn small">Add workspace</button>
+    </form>
+  </aside>
+  <section>
+    <form class="panel filters" method="get" action="/portal">
+      <% if (f.project) { %><input type="hidden" name="project" value="<%= f.project %>"><% } %>
+      <% if (f.workspace) { %><input type="hidden" name="workspace" value="<%= f.workspace %>"><% } %>
+      <input type="search" name="q" value="<%= f.q || '' %>" placeholder="Title" aria-label="Title">
+      <select name="type" aria-label="Type"><option value="">Any type</option><% it.constants.BLUEPRINT_TYPES.forEach((t) => { %><option <%= sel(f.type, t) %>><%= t %></option><% }) %></select>
+      <select name="visibility" aria-label="Visibility"><option value="">Any visibility</option><% it.constants.VISIBILITIES.forEach((v) => { %><option <%= sel(f.visibility, v) %>><%= v %></option><% }) %></select>
+      <button class="btn">Filter</button>
+    </form>
+    <% if (!it.blueprints.length) { %><p class="empty">No blueprints here. <a href="/create">Create one</a>.</p><% } else { %>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Title</th><th>Project</th><th>Type</th><th>UE</th><th>Visibility</th><th>Views</th><th></th></tr></thead>
+      <tbody>
+        <% it.blueprints.forEach((bp) => { %>
+          <tr>
+            <td><a href="/blueprint/<%= bp.slug %>"><%= bp.title %></a><% if (bp.hidden_at) { %> <span class="pill">hidden</span><% } %></td>
+            <td><%= bp.workspace_name %> / <%= bp.project_name %></td>
+            <td><%= bp.type %></td><td><%= bp.ue_version %></td>
+            <td><%= ['public', 'unlisted', 'private'][bp.effective_rank] %></td><td><%= bp.views %></td>
+            <td><a href="/blueprint/<%= bp.slug %>/edit">Edit</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </section>
+</div>

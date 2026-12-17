@@ -1,0 +1,110 @@
+import { mkdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import cookie from '@fastify/cookie';
+import formbody from '@fastify/formbody';
+import multipart from '@fastify/multipart';
+import rateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
+import { Eta } from 'eta';
+import Fastify from 'fastify';
+import type { Config } from './config.ts';
+import { sessionUser } from './functions/sessions.ts';
+import * as constants from './functions/constants.ts';
+import type { Db } from './libs/db.ts';
+import { hmac, token } from './libs/crypto.ts';
+import { AppError } from './libs/errors.ts';
+import { body, checkCsrf, cookieOptions, type Ctx } from './libs/web.ts';
+import adminRoutes from './routes/admin.ts';
+import authRoutes from './routes/auth.ts';
+import blueprintRoutes from './routes/blueprints.ts';
+import portalRoutes from './routes/portal.ts';
+import publicRoutes from './routes/public.ts';
+
+const root = resolve(import.meta.dirname, '..');
+
+const CSP = [
+  "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", // the graph viewer styles inline
+  "img-src 'self' data: blob: https:", "font-src 'self' data:", "object-src 'none'", "base-uri 'none'",
+  "form-action 'self' https://accounts.google.com", "frame-ancestors 'self'",
+].join('; ');
+
+export async function buildApp(config: Config, db: Db, options: { logger?: boolean } = {}) {
+  const app = Fastify({
+    logger: options.logger ? { level: 'warn' } : false,
+    trustProxy: config.trustProxy,
+    // URL encoding can triple the size of a paste.
+    bodyLimit: config.maxPasteBytes * 3 + 200_000,
+  });
+  const ctx: Ctx = { config, db };
+  const eta = new Eta({ views: join(root, 'screens'), cache: config.production });
+  mkdirSync(config.uploadDir, { recursive: true });
+
+  await app.register(cookie);
+  await app.register(formbody, { bodyLimit: config.maxPasteBytes * 3 + 200_000 });
+  await app.register(multipart, { limits: { fileSize: 1_000_000, files: 1, fields: 5 } });
+  if (config.rateLimit) {
+    await app.register(rateLimit, {
+      max: 300,
+      timeWindow: '1 minute',
+      // One page loads many static files, so they do not count.
+      allowList: (req) => req.url.startsWith('/static/') || req.url.startsWith('/uploads/'),
+      errorResponseBuilder: (_req, limit) => new AppError(`Too many requests. Try again in ${limit.after}.`, 429),
+    });
+  }
+  await app.register(fastifyStatic, { root: join(root, 'public'), prefix: '/static/' });
+  await app.register(fastifyStatic, { root: config.uploadDir, prefix: '/uploads/', decorateReply: false });
+
+  app.decorateRequest('user', undefined);
+  app.decorateRequest('csrf', '');
+  app.decorateRequest('sid', '');
+
+  app.decorateReply('page', function (view: string, data: Record<string, unknown> = {}, status = 200) {
+    const req = this.request;
+    const html = eta.render(view, {
+      ...data,
+      user: req.user,
+      csrf: req.csrf,
+      path: req.url.split('?')[0],
+      config,
+      constants,
+      date: (ms: number) => new Date(ms).toISOString().slice(0, 10),
+    });
+    return this.code(status).type('text/html; charset=utf-8').send(html);
+  });
+
+  app.addHook('preHandler', async (req, reply) => {
+    if (req.url.startsWith('/static/') || req.url.startsWith('/uploads/')) return;
+    req.sid = req.cookies.bh_s ?? '';
+    req.user = req.sid ? await sessionUser(db, req.sid) : undefined;
+    let visitor = req.cookies.bh_v;
+    if (!visitor) {
+      visitor = token();
+      reply.setCookie('bh_v', visitor, cookieOptions(config, 365 * 86_400_000));
+    }
+    req.csrf = hmac(config.secret, `${visitor}|${req.sid}`);
+    // Multipart bodies are not parsed yet; those handlers check the token themselves.
+    if (req.method === 'POST' && !req.isMultipart()) checkCsrf(req, body(req)._csrf);
+  });
+
+  app.addHook('onSend', async (_req, reply) => {
+    reply.header('Content-Security-Policy', CSP);
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+  });
+
+  app.setErrorHandler((error: Error & { statusCode?: number }, req, reply) => {
+    const status = error instanceof AppError ? error.status : error.statusCode ?? 500;
+    if (status >= 500) console.error(error);
+    const message = status >= 500 ? 'Something went wrong.' : error.message;
+    req.csrf ??= '';
+    return reply.page('pages/error', { title: 'Error', message, status }, status);
+  });
+  app.setNotFoundHandler((_req, reply) => reply.page('pages/error', { title: 'Not found', message: 'Page not found.', status: 404 }, 404));
+
+  publicRoutes(app, ctx);
+  authRoutes(app, ctx);
+  blueprintRoutes(app, ctx);
+  portalRoutes(app, ctx);
+  adminRoutes(app, ctx);
+  return app;
+}

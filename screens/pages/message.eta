@@ -1,0 +1,15 @@
+<% layout('/partials/layout') %>
+<div class="narrow panel">
+  <h1><%= it.title %></h1>
+  <% if (it.kind === 'contact' && it.config.contactEmail) { %><p>You can also email <a href="mailto:<%= it.config.contactEmail %>"><%= it.config.contactEmail %></a>.</p><% } %>
+  <% if (it.sent) { %><p class="notice">Thank you, your message was sent.</p><% } %>
+  <% if (it.error) { %><p class="alert" role="alert"><%= it.error %></p><% } %>
+  <form class="form" method="post" action="/<%= it.kind %>">
+    <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+    <input name="website" class="trap" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label>Name <input name="name" maxlength="80" value="<%= it.values.name || '' %>"></label>
+    <label>Email <%= it.kind === 'feedback' ? '(optional)' : '' %> <input type="email" name="email" <%= it.kind === 'contact' ? 'required' : '' %> value="<%= it.values.email || '' %>"></label>
+    <label>Message <textarea name="message" rows="6" required maxlength="5000"><%= it.values.message || '' %></textarea></label>
+    <button class="btn">Send</button>
+  </form>
+</div>

@@ -1,0 +1,27 @@
+<% layout('/partials/layout') %>
+<%~ include('/admin/nav', { tab: it.tab }) %>
+<h2>Reports</h2>
+<% if (!it.reports.length) { %><p class="empty">No open reports.</p><% } %>
+<% it.reports.forEach((r) => { %>
+  <div class="panel">
+    <p><a href="/blueprint/<%= r.slug %>"><%= r.title %></a> by <%= r.author %></p>
+    <p>"<%= r.reason %>" <span class="hint">from <%= r.reporter || 'a visitor' %>, <%= it.date(r.created_at) %></span></p>
+    <%~ include('/admin/actions', { slug: r.slug, csrf: it.csrf, actions: ['hide', 'delete', 'restore'] }) %>
+  </div>
+<% }) %>
+<h2>Flagged automatically</h2>
+<% if (!it.flagged.length) { %><p class="empty">Nothing flagged.</p><% } %>
+<% it.flagged.forEach((b) => { %>
+  <div class="panel">
+    <p><a href="/blueprint/<%= b.slug %>"><%= b.title %></a> by <%= b.author %> <% b.flags.split(',').forEach((f) => { %><span class="pill"><%= f %></span><% }) %></p>
+    <%~ include('/admin/actions', { slug: b.slug, csrf: it.csrf, actions: ['dismiss', 'hide', 'delete'] }) %>
+  </div>
+<% }) %>
+<h2>Hidden and deleted</h2>
+<% if (!it.removed.length) { %><p class="empty">Nothing here.</p><% } %>
+<% it.removed.forEach((b) => { %>
+  <div class="panel">
+    <p><%= b.title %> by <%= b.author %> <span class="pill"><%= b.deleted_at ? 'deleted' : 'hidden' %></span></p>
+    <%~ include('/admin/actions', { slug: b.slug, csrf: it.csrf, actions: ['restore'] }) %>
+  </div>
+<% }) %>

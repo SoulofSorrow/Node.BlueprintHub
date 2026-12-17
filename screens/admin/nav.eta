@@ -1,0 +1,7 @@
+<h1>Admin</h1>
+<nav class="tabs">
+  <% [['index', 'Overview', '/admin'], ['users', 'Users', '/admin/users'], ['review', 'Review', '/admin/review'], ['cleanup', 'Cleanup', '/admin/cleanup'],
+      ['backup', 'Backup', '/admin/backup'], ['messages', 'Messages', '/admin/messages'], ['log', 'Log', '/admin/log']].forEach(([key, label, href]) => { %>
+    <a href="<%= href %>" <% if (it.tab === key) { %>aria-current="page"<% } %>><%= label %></a>
+  <% }) %>
+</nav>

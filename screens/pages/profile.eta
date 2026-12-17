@@ -1,0 +1,13 @@
+<% layout('/partials/layout') %>
+<div class="title-row">
+  <div class="row">
+    <% if (it.profile.avatar) { %><img class="avatar" src="/uploads/<%= it.profile.avatar %>" alt="" width="72" height="72"><% } %>
+    <div><h1><%= it.profile.username %></h1><p class="by">Member since <%= it.date(it.profile.created_at) %></p></div>
+  </div>
+</div>
+<% if (it.profile.bio) { %><p><%= it.profile.bio %></p><% } %>
+<%~ include('/partials/cards', { rows: it.results.rows, date: it.date, empty: 'No public blueprints.' }) %>
+<p class="row">
+  <% if (it.results.page > 1) { %><a class="btn ghost" href="?page=<%= it.results.page - 1 %>">Previous</a><% } %>
+  <% if (it.results.hasNext) { %><a class="btn ghost" href="?page=<%= it.results.page + 1 %>">Next</a><% } %>
+</p>

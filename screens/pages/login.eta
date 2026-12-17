@@ -1,0 +1,14 @@
+<% layout('/partials/layout') %>
+<div class="narrow panel">
+  <h1>Sign in</h1>
+  <% if (it.error) { %><p class="alert" role="alert"><%= it.error %></p><% } %>
+  <form class="form" method="post" action="/login">
+    <input type="hidden" name="_csrf" value="<%= it.csrf %>"><input type="hidden" name="next" value="<%= it.next || '' %>">
+    <label>Username or email <input name="identity" required autocomplete="username" value="<%= it.values.identity || '' %>"></label>
+    <label>Password <input type="password" name="password" required autocomplete="current-password"></label>
+    <button class="btn">Sign in</button>
+  </form>
+  <% if (it.config.google) { %><p><a class="btn ghost" href="/auth/google">Sign in with Google</a></p><% } %>
+  <form method="post" action="/guest"><input type="hidden" name="_csrf" value="<%= it.csrf %>"><input type="hidden" name="next" value="<%= it.next || '/create' %>"><button class="btn ghost">Continue as guest</button></form>
+  <p><a href="/forgot">Forgot password?</a> · <a href="/register">Create an account</a></p>
+</div>

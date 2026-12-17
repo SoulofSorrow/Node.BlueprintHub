@@ -1,0 +1,16 @@
+<% layout('/partials/layout') %>
+<article class="panel prose">
+  <h1>Privacy policy</h1>
+  <p class="alert">Draft. The site owner must add their identity and contact, and review this before going public.</p>
+  <h2>What is stored</h2>
+  <ul>
+    <li>Account: username, email, a salted password hash, optional bio and avatar. With Google sign-in: your Google account ID and email.</li>
+    <li>Content you post, its history, reports and messages you send.</li>
+    <li>Cookies needed to keep you signed in and protect forms. No advertising or analytics cookies.</li>
+    <li>Your address is used in memory for rate limiting and may appear in server error logs.</li>
+  </ul>
+  <h2>Backups</h2>
+  <p>Database backups are kept for a limited time, so deleted data can remain in them until they rotate out.</p>
+  <h2>Your choices</h2>
+  <p>Ask for a copy or deletion of your data through <a href="/contact">Contact us</a>.</p>
+</article>

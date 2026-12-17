@@ -1,0 +1,45 @@
+<% layout('/partials/layout') %>
+<% const v = it.values; const sel = (a, b) => String(a) === String(b) ? 'selected' : ''; const edit = it.mode === 'edit'; %>
+<h1><%= edit ? 'Edit blueprint' : 'Paste your blueprint' %></h1>
+<% if (it.error) { %><p class="alert" role="alert"><%= it.error %></p><% } %>
+<% if (it.conflict) { %><p><a href="/blueprint/<%= it.slug %>" target="_blank" rel="noopener">Open version <%= it.conflict %> in a new tab</a></p><% } %>
+
+<% if (!it.user) { %>
+  <div class="panel">
+    <p>Sign in to post, or continue as a guest. A guest account can post public and unlisted blueprints and can be upgraded later.</p>
+    <div class="row">
+      <form method="post" action="/guest"><input type="hidden" name="_csrf" value="<%= it.csrf %>"><input type="hidden" name="next" value="/create"><button class="btn">Continue as guest</button></form>
+      <a class="btn ghost" href="/login?next=/create">Sign in</a>
+      <% if (it.config.google) { %><a class="btn ghost" href="/auth/google">Sign in with Google</a><% } %>
+    </div>
+  </div>
+<% } else { %>
+<form class="panel form" method="post" action="<%= edit ? '/blueprint/' + it.slug + '/edit' : '/create' %>">
+  <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+  <% if (edit) { %><input type="hidden" name="base_version" value="<%= v.base_version %>"><% } %>
+  <label>Title <input name="title" required maxlength="120" value="<%= v.title || '' %>"></label>
+  <label>Graph text
+    <textarea name="content" rows="10" required spellcheck="false" class="code" placeholder="Select nodes in Unreal, press Ctrl+C, then paste here"><%= v.content || '' %></textarea>
+  </label>
+  <div class="grid">
+    <label>Engine <select name="ue_version"><% it.constants.ENGINE_VERSIONS.forEach((e) => { %><option <%= sel(v.ue_version, e) %>><%= e %></option><% }) %></select></label>
+    <label>Class <select name="class_tag"><option value="">Not set</option><% it.constants.CLASS_TAGS.forEach((c) => { %><option <%= sel(v.class_tag, c) %>><%= c %></option><% }) %></select></label>
+    <label>Visibility <%~ include('/partials/visibility', { value: v.visibility, constants: it.constants, user: it.user }) %></label>
+    <label>Project <select name="project_id">
+      <% it.workspaces.forEach((w) => { %><optgroup label="<%= w.name %>">
+        <% w.projects.forEach((p) => { %><option value="<%= p.id %>" <%= sel(v.project_id, p.id) %>><%= p.name %></option><% }) %>
+      </optgroup><% }) %>
+    </select></label>
+    <% if (!edit) { %><label>Expires <select name="expiration">
+      <% Object.keys(it.constants.EXPIRATIONS).forEach((x) => { %><option <%= sel(v.expiration, x) %>><%= x %></option><% }) %>
+    </select></label><% } %>
+  </div>
+  <label>Tags <input name="tags" value="<%= v.tags || '' %>" placeholder="inventory, multiplayer, ui"></label>
+  <label>Description (Markdown)
+    <textarea name="description" rows="8" maxlength="20000" placeholder="## What it does&#10;How to set it up..."><%= v.description || '' %></textarea>
+  </label>
+  <% if (edit) { %><label>What changed <input name="reason" maxlength="200" value="<%= v.reason || '' %>"></label><% } %>
+  <% if (it.askSecrets) { %><label class="check"><input type="checkbox" name="confirm_secrets" value="1"> I checked: save it anyway</label><% } %>
+  <div class="row"><button class="btn"><%= edit ? 'Save changes' : 'Create blueprint' %></button></div>
+</form>
+<% } %>

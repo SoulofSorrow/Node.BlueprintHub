@@ -1,0 +1,11 @@
+<% layout('/partials/layout') %>
+<div class="narrow panel">
+  <h1>Reset password</h1>
+  <% if (it.sent) { %><p class="notice">If that address has an account, a reset link is on its way.</p><% } else { %>
+  <form class="form" method="post" action="/forgot">
+    <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+    <label>Email <input type="email" name="email" required autocomplete="email"></label>
+    <button class="btn">Send reset link</button>
+  </form>
+  <% } %>
+</div>

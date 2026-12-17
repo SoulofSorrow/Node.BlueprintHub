@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"
+  data-theme="<%= it.user ? it.user.theme_mode : 'dark' %>"
+  data-icon="<%= it.user ? it.user.theme_icon : 'accent' %>"
+  <% if (it.user) { %>data-server-theme data-accent="<%= it.user.theme_accent %>" style="--accent:<%= it.user.theme_accent %>"<% } %>>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= it.title %> · BlueprintHub</title>
+  <meta name="csrf" content="<%= it.csrf %>">
+  <% if (it.user) { %><meta name="signed-in" content="1"><% } %>
+  <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
+  <script src="/static/js/theme.js"></script>
+  <% if (it.graph) { %><link rel="stylesheet" href="/static/vendor/bue-render/render.css"><% } %>
+  <link rel="stylesheet" href="/static/css/site.css">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="/"><%~ include('/partials/icon', { name: 'logo' }) %><span>Blueprint<b>Hub</b></span></a>
+    <nav>
+      <a href="/create" <% if (it.path === '/create') { %>aria-current="page"<% } %>>Create</a>
+      <a href="/search" <% if (it.path === '/search') { %>aria-current="page"<% } %>>Explore</a>
+      <a href="/how-to" <% if (it.path === '/how-to') { %>aria-current="page"<% } %>>How to</a>
+      <% if (it.user) { %><a href="/portal">My portal</a><% } %>
+      <% if (it.user && it.user.role === 'admin') { %><a href="/admin">Admin</a><% } %>
+    </nav>
+    <div class="actions">
+      <a class="icon-btn" href="/search" aria-label="Search"><%~ include('/partials/icon', { name: 'search' }) %></a>
+      <button class="icon-btn" type="button" id="mode-toggle" aria-label="Switch dark or light mode"><%~ include('/partials/icon', { name: 'theme' }) %></button>
+      <label class="swatch" title="Accent color"><input type="color" id="accent-pick" aria-label="Accent color" value="<%= it.user ? it.user.theme_accent : '#22d3ee' %>"></label>
+      <% if (it.user) { %>
+        <a class="who" href="/portal/settings">
+          <% if (it.user.avatar) { %><img src="/uploads/<%= it.user.avatar %>" alt="" width="28" height="28"><% } %>
+          <%= it.user.is_guest ? 'Guest' : it.user.username %>
+        </a>
+        <% if (it.user.is_guest) { %><a class="btn small" href="/register">Save account</a><% } %>
+        <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= it.csrf %>"><button class="btn ghost small">Sign out</button></form>
+      <% } else { %>
+        <a class="btn ghost small" href="/login">Sign in</a>
+        <a class="btn small" href="/register">Register</a>
+      <% } %>
+    </div>
+  </header>
+
+  <main><%~ it.body %></main>
+
+  <footer>
+    <div>
+      <strong>BlueprintHub</strong>
+      <p>Share Unreal Engine graphs. Not affiliated with Epic Games; Unreal Engine is their trademark.</p>
+      <p>Graph viewer from <a href="https://github.com/blueprintue/blueprintue-self-hosted-edition" rel="noopener">blueprintUE</a> (MIT).</p>
+    </div>
+    <div class="links">
+      <a href="/how-to">How to</a>
+      <a href="/feedback">Feedback</a>
+      <a href="/contact">Contact us</a>
+      <% if (it.config.discordUrl) { %><a href="<%= it.config.discordUrl %>" rel="noopener">Discord</a><% } %>
+      <a href="/terms">Terms of service</a>
+      <a href="/privacy">Privacy policy</a>
+    </div>
+  </footer>
+  <script src="/static/js/app.js"></script>
+  <% if (it.graph) { %>
+    <script src="/static/vendor/bue-render/render.js"></script>
+    <script src="/static/js/graph-viewer.js"></script>
+  <% } %>
+</body>
+</html>

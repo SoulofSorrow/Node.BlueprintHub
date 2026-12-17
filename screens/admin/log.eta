@@ -1,0 +1,6 @@
+<% layout('/partials/layout') %>
+<%~ include('/admin/nav', { tab: it.tab }) %>
+<div class="table-wrap"><table>
+  <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Detail</th></tr></thead>
+  <tbody><% it.entries.forEach((e) => { %><tr><td><%= new Date(e.created_at).toISOString().replace('T', ' ').slice(0, 19) %></td><td><%= e.admin || '-' %></td><td><%= e.action %></td><td><%= e.detail %></td></tr><% }) %></tbody>
+</table></div>

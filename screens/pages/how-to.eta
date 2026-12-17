@@ -1,0 +1,26 @@
+<% layout('/partials/layout') %>
+<article class="panel prose">
+  <h1>How to use BlueprintHub</h1>
+  <h2>Share a graph</h2>
+  <ol>
+    <li>In the Unreal editor, open a graph (Blueprint, Material, Niagara, PCG and so on).</li>
+    <li>Select the nodes and press <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li>
+    <li>Open <a href="/create">Create</a>, paste into <em>Graph text</em>, give it a title, engine version and class.</li>
+    <li>Pick who can see it, then save and share the link.</li>
+  </ol>
+  <h2>Use someone's graph</h2>
+  <ol>
+    <li>Open the blueprint and press <strong>Copy nodes</strong>.</li>
+    <li>Click an empty spot in your Unreal graph and press <kbd>Ctrl</kbd>+<kbd>V</kbd>.</li>
+    <li>Variables, functions and assets the nodes refer to must exist in your project.</li>
+  </ol>
+  <h2>Who can see what</h2>
+  <ul>
+    <li><strong>Public</strong>: listed and searchable.</li>
+    <li><strong>Unlisted</strong>: anyone with the link; not listed.</li>
+    <li><strong>Private</strong>: only you.</li>
+    <li>The strictest of the workspace, project and blueprint settings applies.</li>
+  </ul>
+  <h2>Viewer</h2>
+  <p>Drag to pan, scroll to zoom, double-click a collapsed node to open it. Drag the bar under the graph to change its height, or use Fullscreen. The gear menu saves the graph as an image.</p>
+</article>
