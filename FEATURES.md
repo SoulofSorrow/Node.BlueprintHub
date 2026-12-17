@@ -2,7 +2,7 @@
 
 ## Done (Milestone 1)
 
-**Graphs**: paste and view 7 graph types, resizable and fullscreen viewer, copy nodes, save as PNG (gear menu), versions.
+**Graphs**: paste and view 10 graph types (function, function library and macro library included), resizable and fullscreen viewer, copy nodes, save as PNG (gear menu), versions.
 
 **Accounts**: register, sign in, password reset, guest accounts with upgrade, Google sign-in (needs credentials), bio and avatar.
 
@@ -26,7 +26,7 @@
 
 **Understanding a graph**: variables, events, function calls, project assets and modules; "needs engine X or newer"; related blueprints (shared assets or linked by hand).
 
-**Sharing**: up to six images and a video link, embed code, save as image, Discord preview cards with a graph thumbnail, shareable collections.
+**Sharing**: up to five images (insertable into the description) and a video link, embed code, save as image, Discord preview cards with a graph thumbnail, shareable collections.
 
 **Viewer**: engine-style nodes, pin tooltips, comment bubbles, and a replication mark for replicated events and listed variables.
 
@@ -35,3 +35,13 @@
 **M3 integrations**: API keys, REST CRUD with OpenAPI, MCP server.
 
 **M4 Unreal plugin**: separate repository, UE 5.6-5.9, send selected nodes.
+
+## Graph viewer extras
+
+- Watermark, curved or angled wires, fullscreen and reset icons
+- Double right-click a node for its raw text; a card shows the whole paste
+- Link function calls, casts and library macros to other blueprints
+- Mark variables as replicated or RepNotify, with a link to the OnRep function
+- Right-click operator nodes to convert the comparison or the pin type
+- Graph editor: move, wire, delete and paste nodes, undo and redo, save as a new version
+- "?" button listing the controls

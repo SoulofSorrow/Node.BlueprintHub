@@ -10,8 +10,21 @@
 Press **Copy nodes**, then Ctrl+V in an Unreal graph editor. Referenced variables and assets must exist in your project.
 
 ## Viewer
-Drag to pan, scroll to zoom. Drag the bar below the graph (or focus it and use the arrow keys) to change the height.
-**Fullscreen** fills the screen. The gear menu saves the graph as a PNG.
+Drag to pan, scroll to zoom. The icons at the top right switch between curved and angled wires, reset the view and go fullscreen. Double right-click a node to read and copy its raw text. If you can edit the blueprint, the same popup links a function call, cast or library macro to another blueprint (double-click that node to open it), or sets a variable to Replicated or RepNotify (RepNotify can link the blueprint with its OnRep function). Right-click an operator node to convert the comparison or the pin type; converting the type breaks the wires that no longer fit, as in Unreal. Choose the graph type "function", "function-library" or "macro-library" when the paste comes from one; only function graphs with an entry node are detected. the "Raw text" card under the graph shows the whole paste. Drag the bar below the graph (or focus it and use the arrow keys) to change the height.
+The fullscreen icon fills the screen; Esc leaves it.
+
+## Images
+An account can add up to five PNG, JPEG or WebP images (1 MB each) on the blueprint page. To show one in the description, open Edit and press Insert under it.
+
+## Editing a graph
+Owners and collaborators get a pencil icon on the graph (Fork someone else's blueprint to edit your copy).
+
+- Drag a node (or a comment by its title) to move it; this works without the pencil, and anyone can do it for their own view. Click or Shift+click to select; Delete removes.
+- Drag from one pin to another to connect. For nodes far apart, Shift+click the first pin, pan or zoom, and Shift+click the second (Esc cancels). Alt+click a pin to break its wires.
+- Copy nodes in Unreal, then press Ctrl+V over the graph or use the paste icon. You cannot create nodes from a menu.
+- Ctrl+Z and Ctrl+Y undo and redo. The save icon (Ctrl+S) stores a new version; older versions stay in History.
+
+The "?" icon lists every control.
 
 ## Organise
 **My portal** lists all your blueprints. Add workspaces and projects in the left column. A workspace or project
@@ -39,7 +52,7 @@ Blueprints using the same project assets are suggested. You can also paste anoth
 shows on your page; it shows on the other page only if you own both.
 
 ## Images, video, embed
-Upload up to six PNG, JPEG or WebP images (1 MB each) on the blueprint page and add a video link in the editor.
+Upload up to five PNG, JPEG or WebP images (1 MB each) on the blueprint page and add a video link in the editor.
 Copied nodes do not say which variables replicate. List them under "Replicated variables" in the editor and their Get and Set nodes show the replication mark.
 **Save as image** downloads the graph as a PNG. **Embed or share** has the code for another website and the link
 that shows a preview card in Discord. Private blueprints have neither.

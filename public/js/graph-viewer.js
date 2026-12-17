@@ -28,8 +28,19 @@
   if (new URLSearchParams(window.location.search).get('viewer') !== 'old') {
     const image = document.getElementById('graph-image');
     if (image) image.hidden = true; // not built yet
+    const fullscreen = document.getElementById('graph-fullscreen');
+    if (fullscreen) fullscreen.hidden = true; // the viewer has its own, on the graph
     import('/static/js/viewer/main.js')
-      .then((viewer) => viewer.mount(source.value, holder, { height: `${height}px`, replicated: holder.dataset.replicated }))
+      .then((viewer) => viewer.mount(source.value, holder, { height: `${height}px`, replicated: holder.dataset.replicated, repnotify: holder.dataset.repnotify, type: holder.dataset.type,
+        links: JSON.parse(holder.dataset.links || '{}'),
+        edit: holder.dataset.edit ? { action: holder.dataset.edit, csrf: holder.dataset.csrf } : undefined,
+        save: holder.dataset.base ? { action: holder.dataset.save, csrf: holder.dataset.csrf, base: holder.dataset.base } : undefined,
+        // Copy nodes and the raw text card show the graph as it is being edited.
+        onChange: (text) => {
+          source.value = text;
+          const card = document.querySelector('.raw-text textarea');
+          if (card) card.value = text;
+        } }))
       .catch(failed);
   } else {
     try {
@@ -40,7 +51,9 @@
   }
 
   // No browser menu over the graph, so a right-drag pans like in the editor.
-  holder.addEventListener('contextmenu', (event) => event.preventDefault());
+  holder.addEventListener('contextmenu', (event) => {
+    if (!event.target.closest('dialog')) event.preventDefault();
+  });
 
   const handle = document.getElementById('graph-resize');
   handle?.addEventListener('pointerdown', (event) => {

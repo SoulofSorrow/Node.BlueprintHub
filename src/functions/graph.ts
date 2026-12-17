@@ -1,5 +1,5 @@
 /** Reads Unreal clipboard text into nodes. Used by the summary, the version diff and the thumbnail. */
-import { parseNodes } from '../../public/js/viewer/parse.js';
+import { linkKey, parseNodes } from '../../public/js/viewer/parse.js';
 
 export { parseNodes };
 
@@ -16,6 +16,8 @@ export function summarize(content: string) {
   const variables = new Map<string, { type: string; get: number; set: number }>();
   const functions = new Map<string, number>();
   const events = new Set<string>();
+  const casts = new Map<string, number>();
+  const macros = new Map<string, number>();
   for (const node of parseNodes(content)) {
     const body = node.lines.join('\n');
     const variable = /^VariableReference=\(.*?MemberName="([^"]+)"/m.exec(body)?.[1];
@@ -25,13 +27,10 @@ export function summarize(content: string) {
       entry.type ||= node.pins.find((p) => p.name === variable)?.category ?? '';
       variables.set(variable, entry);
     }
-    // Cut short: a reference is a few hundred characters, and a crafted one must not stall the regex below.
-    const call = /^FunctionReference=\((.*)\)$/m.exec(body)?.[1].slice(0, 1000);
-    if (call) {
-      const member = /MemberName="([^"]+)"/.exec(call)?.[1];
-      const parent = /MemberParent=[^,]*?\.([A-Za-z0-9_]+)['"]+(?:,|$)/.exec(call)?.[1];
-      if (member) count(functions, parent ? `${parent}.${member}` : member);
-    }
+    const key = linkKey(node);
+    if (key.startsWith('call:')) count(functions, key.slice(5));
+    if (key.startsWith('cast:')) count(casts, key.slice(5));
+    if (key.startsWith('macro:')) count(macros, key.slice(6));
     const event = node.cls === 'K2Node_CustomEvent'
       ? /^CustomFunctionName="([^"]+)"/m.exec(body)?.[1]
       : node.cls === 'K2Node_Event' ? /^EventReference=\(.*?MemberName="([^"]+)"/m.exec(body)?.[1] : undefined;
@@ -42,6 +41,8 @@ export function summarize(content: string) {
     variables: [...variables].map(([name, v]) => ({ name, ...v })).sort((a, b) => a.name.localeCompare(b.name)),
     functions: [...functions].map(([name, uses]) => ({ name, uses })).sort((a, b) => a.name.localeCompare(b.name)),
     events: [...events].sort(),
+    casts: [...casts].map(([name, uses]) => ({ name, uses })).sort((a, b) => a.name.localeCompare(b.name)),
+    macros: [...macros].map(([name, uses]) => ({ name, uses })).sort((a, b) => a.name.localeCompare(b.name)),
     assets: assetRefs(content),
     modules: [...modules].sort(),
   };

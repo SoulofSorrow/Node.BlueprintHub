@@ -2,7 +2,8 @@
 
 Share Unreal Engine graphs: copy nodes in the editor, paste them on the site, send a link.
 Star, fork, discuss and collect them, edit them together, and embed them in other pages.
-Built on Node.js. The graph viewer in `public/vendor/graph-render/` is MIT-licensed; keep its `LICENSE` file with it.
+Built on Node.js, with our own graph viewer and editor in `public/js/viewer/`. The older viewer in
+`public/vendor/graph-render/` (`?viewer=old`) is MIT-licensed; keep its `LICENSE` file with it.
 
 See [FEATURES.md](FEATURES.md) and [CHANGELOG.md](CHANGELOG.md).
 

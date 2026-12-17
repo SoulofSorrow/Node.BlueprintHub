@@ -28,5 +28,5 @@
     <li>The strictest of the workspace, project and blueprint settings applies.</li>
   </ul>
   <h2>Viewer</h2>
-  <p>Drag to pan, scroll to zoom, double-click a collapsed node to open it. Drag the bar under the graph to change its height, or use Fullscreen. The gear menu saves the graph as an image.</p>
+  <p>Drag to pan, scroll to zoom, double right-click a node to read its raw text; double-click a linked node to open its blueprint. Drag the bar under the graph to change its height. The icons at the top right switch the wire style, reset the view and go fullscreen.</p>
 </article>

@@ -4,6 +4,7 @@ import {
   updateBlueprint, VersionConflict, type BlueprintInput,
 } from '../functions/blueprints.ts';
 import { listWorkspaces } from '../functions/workspaces.ts';
+import { nodeLinks, setNodeLink, setReplication } from '../functions/nodes.ts';
 import { myCollections } from '../functions/collections.ts';
 import { listCollaborators, listImages, related } from '../functions/extras.ts';
 import { neededEngine, summarize } from '../functions/graph.ts';
@@ -70,6 +71,7 @@ export default function blueprintRoutes(app: FastifyInstance, { db, config }: Ct
       description: renderMarkdown(bp.description),
       reported: query(req).reported === '1',
       summary: summarize(version.content),
+      nodeLinks: await nodeLinks(db, bp, user),
       engine: neededEngine(version.content, bp.ue_version),
       collaborators: await listCollaborators(db, bp.id),
       images: await listImages(db, bp.id),
@@ -95,6 +97,7 @@ export default function blueprintRoutes(app: FastifyInstance, { db, config }: Ct
     const version = await getVersion(db, bp.id, bp.current_version);
     return editor(req, reply, {
       title: `Edit ${bp.title}`, mode: 'edit', slug: bp.slug, shared: !bp.isOwner,
+      images: await listImages(db, bp.id),
       values: {
         ...bp, content: version!.content, tags: bp.tags ?? '',
         base_version: bp.current_version, base_revision: bp.revision,
@@ -115,12 +118,43 @@ export default function blueprintRoutes(app: FastifyInstance, { db, config }: Ct
       const stale = error instanceof VersionConflict ? error : undefined;
       return editor(req, reply, {
         title: 'Edit blueprint', mode: 'edit', slug, error: error.message, askSecrets: error.status === 422,
+        images: await listImages(db, (await getBlueprint(db, slug, user)).id),
         shared: !(await getBlueprint(db, slug, user)).isOwner, conflict: stale?.currentVersion,
         values: {
           ...values, base_version: stale?.currentVersion ?? values.base_version,
           base_revision: stale?.currentRevision ?? values.base_revision,
         },
       }, error.status);
+    }
+  });
+
+  // One node's setting, saved from the popup on the graph.
+  app.post('/blueprint/:slug/node', async (req, reply) => {
+    const user = requireUser(req);
+    const slug = param(req, 'slug');
+    const form = body(req);
+    if (form.variable !== undefined) await setReplication(db, user, slug, form.variable, form.mode ?? '', form.target);
+    else await setNodeLink(db, user, slug, form.key ?? '', form.target ?? '');
+    return reply.redirect(`/blueprint/${slug}#graph`, 303);
+  });
+
+  // The graph editor saves only the text; everything else about the blueprint stays as it is.
+  app.post('/blueprint/:slug/graph', tight(30, '10 minutes'), async (req, reply) => {
+    try {
+      const user = requireUser(req);
+      const slug = param(req, 'slug');
+      const bp = await getBlueprint(db, slug, user);
+      const form = body(req);
+      await updateBlueprint(db, user, slug, Number(form.base_version), {
+        title: bp.title, content: (form.content ?? '').replace(/\r\n/g, '\n'), ue_version: bp.ue_version,
+        class_tag: bp.class_tag, description: bp.description, visibility: bp.visibility, project_id: bp.project_id,
+        tags: bp.tags ?? '', video_url: bp.video_url, replicated: bp.replicated, reason: 'Edited in the graph editor',
+      }, config.maxPasteBytes);
+      return reply.send({ saved: true });
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      const message = error.status === 422 ? 'It looks like it holds secrets. Save it from the Edit page.' : error.message;
+      return reply.code(error.status).send({ error: message });
     }
   });
 

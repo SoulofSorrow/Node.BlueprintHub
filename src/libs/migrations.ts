@@ -203,4 +203,8 @@ export const migrations: string[] = [
   `,
   // Variables the author says are replicated: a paste does not carry that setting.
   "ALTER TABLE blueprints ADD COLUMN replicated TEXT NOT NULL DEFAULT ''",
+  // Other blueprints linked from calls and casts, as JSON of node key to slug.
+  "ALTER TABLE blueprints ADD COLUMN node_links TEXT NOT NULL DEFAULT '{}'",
+  // Replicated variables that also run an OnRep function.
+  "ALTER TABLE blueprints ADD COLUMN repnotify TEXT NOT NULL DEFAULT ''",
 ];

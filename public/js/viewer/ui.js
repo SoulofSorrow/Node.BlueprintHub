@@ -1,0 +1,86 @@
+// Small pieces of page the viewer and editor share. Text only ever arrives through textContent.
+
+export const SVG = 'http://www.w3.org/2000/svg';
+
+// Our own line icons, on a 16 by 16 grid.
+const ICONS = {
+  fullscreen: 'M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4',
+  exit: 'M6 2v4H2M14 6h-4V2M10 14v-4h4M2 10h4v4',
+  reset: 'M8 3a5 5 0 1 1-4.6 3M3 2v4h4',
+  curved: 'M2 13C8 13 8 3 14 3',
+  angled: 'M2 13h3l6-10h3',
+  link: 'M7 9l6-6M9 3h4v4M12 9v4H3V4h4',
+  help: 'M5.5 5.5a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1 .9-1 2.2M8 13v.2',
+  edit: 'M3 13l.8-3L11 2.8 13.2 5 6 12.2zM9.5 4.3l2.2 2.2',
+  paste: 'M6 3H3v11h10V3h-3M6 2h4v3H6zM8 7v5M5.5 9.5h5',
+  undo: 'M6 3L3 6l3 3M3 6h6a4 4 0 0 1 0 8H7',
+  redo: 'M10 3l3 3-3 3M13 6H7a4 4 0 0 0 0 8h2',
+  save: 'M3 3h8l2 2v8H3zM5 3v3h5V3M5 13V9h6v4',
+};
+
+export function setIcon(/** @type {HTMLElement} */ button, /** @type {keyof typeof ICONS} */ name, /** @type {string} */ label) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 16 16');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG, 'path');
+  path.setAttribute('d', ICONS[name]);
+  svg.append(path);
+  button.replaceChildren(svg);
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
+
+export function el(/** @type {string} */ cls, /** @type {string} */ text = '', tag = 'div') {
+  const element = document.createElement(tag);
+  element.className = cls;
+  if (text) element.textContent = text.slice(0, 2000);
+  return element;
+}
+
+export function button(/** @type {string} */ cls, /** @type {string} */ text = '') {
+  const element = /** @type {HTMLButtonElement} */ (el(cls, text, 'button'));
+  element.type = 'button';
+  return element;
+}
+
+export function tool(/** @type {string} */ cls, /** @type {keyof typeof ICONS} */ icon, /** @type {string} */ label) {
+  const element = button(`gv-tool ${cls}`);
+  setIcon(element, icon, label);
+  return element;
+}
+
+const CONTROLS = [
+  ['Drag empty space, or arrow keys', 'Pan'],
+  ['Scroll, or + and -', 'Zoom'],
+  ['Drag a node, or a comment by its title', 'Move it; a comment takes the nodes inside along'],
+  ['Click, Shift+click', 'Select'],
+  ['Hover a pin', 'What it is'],
+  ['Right-click an operator node', 'Convert the operator or its pin type'],
+  ['Double right-click a node', 'Raw text, link and replication settings'],
+  ['Double left-click a linked node', 'Open its blueprint in a new tab'],
+];
+const EDITING = [
+  ['Drag from a pin to a pin', 'Connect'],
+  ['Shift+click a pin, then another', 'Connect nodes far apart; Esc cancels'],
+  ['Alt+click a pin', 'Break its wires'],
+  ['Ctrl+V, or the paste button', 'Add nodes copied in Unreal'],
+  ['Delete', 'Remove the selected nodes'],
+  ['Ctrl+Z, Ctrl+Y', 'Undo, redo'],
+  ['Ctrl+S', 'Save as a new version'],
+];
+
+/** The list of controls. */
+export function helpDialog(/** @type {boolean} */ canEdit) {
+  const dialog = /** @type {HTMLDialogElement} */ (el('gv-raw gv-help', '', 'dialog'));
+  const section = (/** @type {string} */ title, /** @type {string[][]} */ rows) => {
+    const list = el('', '', 'dl');
+    for (const [keys, does] of rows) list.append(el('', keys, 'dt'), el('', does, 'dd'));
+    dialog.append(el('', title, 'strong'), list);
+  };
+  section('Graph controls', CONTROLS);
+  if (canEdit) section('While editing (pencil icon)', EDITING);
+  const close = button('btn ghost', 'Close');
+  close.addEventListener('click', () => dialog.close());
+  dialog.append(close);
+  return dialog;
+}

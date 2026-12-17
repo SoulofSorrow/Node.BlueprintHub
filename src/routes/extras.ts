@@ -1,4 +1,5 @@
 // Fork, diff, link preview, embed, collaborators, links and images of one blueprint.
+import { nodeLinks } from '../functions/nodes.ts';
 import { createReadStream } from 'node:fs';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
@@ -49,7 +50,7 @@ export default function extraRoutes(app: FastifyInstance, { db, config }: Ctx) {
   app.get('/embed/:slug', async (req, reply) => {
     const bp = await getBlueprint(db, param(req, 'slug'));
     await countView(db, bp.id);
-    return reply.page('pages/embed', { title: bp.title, bp, version: await getVersion(db, bp.id, bp.current_version) });
+    return reply.page('pages/embed', { title: bp.title, bp, nodeLinks: await nodeLinks(db, bp), version: await getVersion(db, bp.id, bp.current_version) });
   });
 
   const visible = (slug: string, user?: Parameters<typeof getBlueprint>[2]) => getBlueprint(db, slug, user);

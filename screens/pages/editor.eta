@@ -40,6 +40,14 @@
   <label>Description (Markdown)
     <textarea name="description" rows="8" maxlength="20000" placeholder="## What it does&#10;How to set it up..."><%= v.description || '' %></textarea>
   </label>
+  <% if (edit) { %>
+    <div class="gallery">
+      <% (it.images || []).forEach((image) => { const src = '/blueprint/' + it.slug + '/images/' + image.id; %>
+        <figure><img src="<%= src %>" alt="" loading="lazy"><button type="button" class="btn ghost small" data-insert="![screenshot](<%= src %>)">Insert</button></figure>
+      <% }) %>
+    </div>
+    <p class="hint">Upload images (five at most) on the <a href="/blueprint/<%= it.slug %>#media">blueprint page</a>, then Insert puts one where your cursor is.</p>
+  <% } %>
   <label>Replicated variables (optional) <input name="replicated" maxlength="1000" value="<%= v.replicated || '' %>" placeholder="MatchStartTime, CurrentHP">
     <small>Copied nodes do not say which variables replicate. List them to show the replication mark.</small></label>
   <label>Video link (optional) <input type="url" name="video_url" maxlength="300" value="<%= v.video_url || '' %>" placeholder="https://"></label>

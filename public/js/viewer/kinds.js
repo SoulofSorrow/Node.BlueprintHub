@@ -27,7 +27,7 @@ export const property = (/** @type {GraphNode} */ node, /** @type {string} */ ke
   return line ? line.slice(key.length + 1).replace(/^"|"$/g, '') : '';
 };
 
-const member = (/** @type {GraphNode} */ node, /** @type {string} */ key) =>
+export const member = (/** @type {GraphNode} */ node, /** @type {string} */ key) =>
   /MemberName="([^"]+)"/.exec(property(node, key))?.[1] ?? '';
 
 /** Editor text with its backslash escapes undone. */

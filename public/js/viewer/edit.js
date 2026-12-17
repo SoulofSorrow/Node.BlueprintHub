@@ -1,0 +1,243 @@
+// Changes to graph text. Every function takes clipboard text and returns new clipboard text,
+// touching only the lines it has to, so the result still pastes into Unreal.
+import { parseNodes } from './parse.js';
+
+/** @typedef {import('./parse.js').GraphNode} GraphNode */
+/** @typedef {import('./parse.js').Pin} Pin */
+/** @typedef {{ node: string, pin: string }} End one pin of one node */
+
+export const MAX_EDIT_NODES = 1000;
+
+const escape = (/** @type {string} */ text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const join = (/** @type {string[]} */ blocks) => (blocks.length ? `${blocks.join('\n')}\n` : '');
+
+/** Rewrites one pin's `LinkedTo` in a node block. */
+function writeLinks(/** @type {string} */ block, /** @type {string} */ pin, /** @type {End[]} */ links) {
+  const line = new RegExp(`^[ \\t]*CustomProperties Pin \\(PinId=${escape(pin)},.*$`, 'm');
+  return block.replace(line, (found) => {
+    const bare = found.replace(/LinkedTo=\([^)]*\),?/, '');
+    if (!links.length) return bare;
+    const linked = `LinkedTo=(${links.map((l) => `${l.node} ${l.pin},`).join('')}),`;
+    return bare.includes('PersistentGuid=')
+      ? bare.replace('PersistentGuid=', () => `${linked}PersistentGuid=`)
+      : bare.replace(/,?\)\s*$/, () => `,${linked})`);
+  });
+}
+
+/** Replaces a `Key=value` line of a block, or adds it before the block ends. */
+function writeValue(/** @type {string} */ block, /** @type {string} */ key, /** @type {string | number} */ value) {
+  const line = new RegExp(`^([ \\t]*)${key}=.*$`, 'm');
+  if (line.test(block)) return block.replace(line, (_, indent) => `${indent}${key}=${value}`);
+  return block.replace(/\n([ \t]*End Object)$/, (_, end) => `\n   ${key}=${value}\n${end}`);
+}
+
+/** The links of a graph, open for changes; `text()` writes them back. */
+function wiring(/** @type {string} */ content) {
+  const nodes = parseNodes(content);
+  const byName = new Map(nodes.map((n) => [n.name, n]));
+  /** @type {Map<string, End[]>} */
+  const changed = new Map();
+  const pinOf = (/** @type {End} */ end) => byName.get(end.node)?.pins.find((p) => p.id === end.pin);
+  /** @returns {End[]} */
+  const links = (/** @type {End} */ end) => {
+    const now = changed.get(`${end.node} ${end.pin}`);
+    if (now) return now;
+    const pin = pinOf(end);
+    return pin ? pin.links.map((node, i) => ({ node, pin: pin.linkIds[i] })) : [];
+  };
+  const set = (/** @type {End} */ end, /** @type {End[]} */ value) => changed.set(`${end.node} ${end.pin}`, value);
+  const without = (/** @type {End} */ from, /** @type {End} */ to) => set(from, links(from).filter((l) => l.node !== to.node || l.pin !== to.pin));
+  return {
+    nodes,
+    pinOf,
+    links,
+    add(/** @type {End} */ a, /** @type {End} */ b) { set(a, [...links(a), b]); set(b, [...links(b), a]); },
+    cut(/** @type {End} */ a, /** @type {End} */ b) { without(a, b); without(b, a); },
+    text(/** @type {(node: GraphNode) => boolean} */ keep = () => true) {
+      return join(nodes.filter(keep).map((node) => node.pins.reduce((block, pin) => {
+        const value = changed.get(`${node.name} ${pin.id}`);
+        return value ? writeLinks(block, pin.id, value) : block;
+      }, node.raw)));
+    },
+  };
+}
+
+const NUMBERS = ['real', 'float', 'double'];
+
+/** Why two pins cannot be wired, or empty if they can. */
+export function whyNot(/** @type {Pin} */ a, /** @type {Pin} */ b) {
+  if (a.output === b.output) return 'Wire an output to an input.';
+  if (a.category === 'wildcard' || b.category === 'wildcard') return '';
+  if ((a.category === 'exec') !== (b.category === 'exec')) return 'Execution pins only connect to execution pins.';
+  const same = a.category === b.category || (NUMBERS.includes(a.category) && NUMBERS.includes(b.category));
+  if (!same) return `A ${a.category} pin does not fit a ${b.category} pin.`;
+  if (a.container !== b.container) return 'One pin is a single value and the other a collection.';
+  if (a.category === 'struct' && a.subObject && b.subObject && a.subObject !== b.subObject) {
+    return `A ${a.subObject} does not fit a ${b.subObject}.`;
+  }
+  return '';
+}
+
+/**
+ * Wires two pins. As in the editor, an execution output and a data input hold one wire, so theirs is replaced.
+ * @returns {{ content: string, error: string }}
+ */
+export function connect(/** @type {string} */ content, /** @type {End} */ a, /** @type {End} */ b) {
+  const graph = wiring(content);
+  const first = graph.pinOf(a);
+  const second = graph.pinOf(b);
+  if (!first || !second) return { content, error: 'That pin is not there.' };
+  if (a.node === b.node) return { content, error: 'A node cannot be wired to itself.' };
+  const error = whyNot(first, second);
+  if (error) return { content, error };
+  for (const [end, pin] of /** @type {[End, Pin][]} */ ([[a, first], [b, second]])) {
+    if (pin.output === (pin.category === 'exec')) for (const other of graph.links(end)) graph.cut(end, other);
+  }
+  if (!graph.links(a).some((l) => l.node === b.node && l.pin === b.pin)) graph.add(a, b);
+  return { content: graph.text(), error: '' };
+}
+
+/** Breaks every wire on one pin. */
+export function disconnect(/** @type {string} */ content, /** @type {End} */ end) {
+  const graph = wiring(content);
+  for (const other of graph.links(end)) graph.cut(end, other);
+  return graph.text();
+}
+
+export function removeNodes(/** @type {string} */ content, /** @type {Set<string>} */ names) {
+  const graph = wiring(content);
+  for (const node of graph.nodes) {
+    if (!names.has(node.name)) continue;
+    for (const pin of node.pins) {
+      const end = { node: node.name, pin: pin.id };
+      for (const other of graph.links(end)) graph.cut(end, other);
+    }
+  }
+  return graph.text((node) => !names.has(node.name));
+}
+
+export function moveNodes(/** @type {string} */ content, /** @type {Set<string>} */ names, /** @type {number} */ dx, /** @type {number} */ dy) {
+  return join(parseNodes(content).map((node) => (names.has(node.name)
+    ? writeValue(writeValue(node.raw, 'NodePosX', Math.round(node.x + dx)), 'NodePosY', Math.round(node.y + dy))
+    : node.raw)));
+}
+
+const guid = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+
+/**
+ * Adds copied nodes with their top left corner at `x`, `y`. Names and ids that are taken get new ones,
+ * and wires to nodes that were not copied are dropped.
+ * @returns {{ content: string, names: string[], error: string }}
+ */
+export function pasteNodes(/** @type {string} */ content, /** @type {string} */ text, /** @type {number} */ x, /** @type {number} */ y) {
+  const incoming = parseNodes(text.replace(/\r\n/g, '\n')).filter((n) => n.raw);
+  const present = parseNodes(content);
+  if (!incoming.length) return { content, names: [], error: 'That is not copied Unreal nodes.' };
+  if (present.length + incoming.length > MAX_EDIT_NODES) return { content, names: [], error: `A graph holds ${MAX_EDIT_NODES} nodes at most.` };
+
+  const taken = new Set(present.map((n) => n.name));
+  /** @type {Map<string, string>} */
+  const names = new Map();
+  for (const node of incoming) {
+    let name = node.name;
+    for (let i = 0; taken.has(name); i++) name = `${node.name.replace(/_\d+$/, '')}_${i}`;
+    taken.add(name);
+    names.set(node.name, name);
+  }
+  const left = Math.min(...incoming.map((n) => n.x));
+  const top = Math.min(...incoming.map((n) => n.y));
+  const blocks = incoming.map((node) => {
+    const name = /** @type {string} */ (names.get(node.name));
+    let block = node.raw.replace(/\bName="[^"]*"/, () => `Name="${name}"`)
+      .replace(new RegExp(`([.:])${escape(node.name)}(['"])`, 'g'), (_, before, after) => `${before}${name}${after}`);
+    for (const pin of node.pins) {
+      const links = pin.links.flatMap((target, i) => (names.has(target)
+        ? [{ node: /** @type {string} */ (names.get(target)), pin: pin.linkIds[i] }] : []));
+      block = writeLinks(block, pin.id, links);
+    }
+    if (/^[ \t]*NodeGuid=/m.test(block)) block = writeValue(block, 'NodeGuid', guid());
+    return writeValue(writeValue(block, 'NodePosX', Math.round(node.x - left + x)), 'NodePosY', Math.round(node.y - top + y));
+  });
+  return { content: join([...present.map((n) => n.raw), ...blocks]), names: [...names.values()], error: '' };
+}
+
+// The editor's right-click menu on an operator node, after K2Node_PromotableOperator.
+const COMPARISONS = [['Greater', 'Greater ( > )'], ['GreaterEqual', 'Greater Equal ( >= )'], ['Less', 'Less ( < )'],
+  ['LessEqual', 'Less Equal ( <= )'], ['NotEqual', 'Not Equal ( != )'], ['EqualEqual', 'Equal ( == )']];
+const ARITHMETIC = ['Add', 'Subtract', 'Multiply', 'Divide'];
+const TYPES = [
+  { id: 'int', label: 'Integer', category: 'int', sub: '', suffix: 'Int', value: '0' },
+  { id: 'int64', label: 'Integer64', category: 'int64', sub: '', suffix: 'Int64', value: '0' },
+  { id: 'double', label: 'Float (double-precision)', category: 'real', sub: 'double', suffix: 'Double', value: '0.0' },
+  { id: 'byte', label: 'Byte', category: 'byte', sub: '', suffix: 'Byte', value: '0' },
+];
+
+const operation = (/** @type {GraphNode} */ node) => /^[ \t]*OperationName="(\w+)"/m.exec(node.raw)?.[1] ?? '';
+const isComparison = (/** @type {string} */ op) => COMPARISONS.some(([id]) => id === op);
+/** The pins whose type the operator decides: a comparison's answer is always a boolean. */
+const typed = (/** @type {GraphNode} */ node) => node.pins.filter((p) => !p.hidden && p.category !== 'exec'
+  && !(p.output && isComparison(operation(node))));
+
+/**
+ * What the menu offers for a node: other comparisons, and other number types.
+ * Null for nodes that have no menu.
+ * @param {GraphNode} node
+ */
+export function conversions(node) {
+  if (node.cls !== 'K2Node_PromotableOperator') return null;
+  const op = operation(node);
+  const first = typed(node).find((p) => !p.output);
+  if (!first || !(isComparison(op) || ARITHMETIC.includes(op))) return null;
+  const current = first.category === 'wildcard' ? 'wildcard'
+    : TYPES.find((t) => t.category === (first.category === 'float' || first.category === 'double' ? 'real' : first.category))?.id;
+  if (!current) return null;
+  return {
+    operators: isComparison(op) ? COMPARISONS.filter(([id]) => id !== op).map(([id, label]) => ({ id, label })) : [],
+    types: [{ id: 'wildcard', label: 'Wildcard' }, ...TYPES].filter((t) => t.id !== current).map(({ id, label }) => ({ id, label })),
+  };
+}
+
+/** Old pin tooltips name the old types; the viewer and the editor make new ones. */
+const bare = (/** @type {string} */ block) => block.replace(/PinToolTip="(?:[^"\\\n]|\\.)*",/g, '');
+
+/** Changes which comparison a node does, keeping its types and wires. */
+export function convertOperator(/** @type {string} */ content, /** @type {string} */ name, /** @type {string} */ to) {
+  if (!isComparison(to)) return content;
+  return join(parseNodes(content).map((node) => {
+    if (node.name !== name || !isComparison(operation(node))) return node.raw;
+    return bare(writeValue(node.raw, 'OperationName', `"${to}"`))
+      .replace(/^([ \t]*FunctionReference=.*MemberName=")[A-Za-z]+_/m, (_, start) => `${start}${to}_`);
+  }));
+}
+
+/** Gives a node's pins another type. Pins that change lose their wires and values, as in the editor. */
+export function convertType(/** @type {string} */ content, /** @type {string} */ name, /** @type {string} */ to) {
+  const type = TYPES.find((t) => t.id === to);
+  const graph = wiring(content);
+  const target = graph.nodes.find((n) => n.name === name);
+  if (!target || !conversions(target) || (!type && to !== 'wildcard')) return content;
+  const category = type?.category ?? 'wildcard';
+  const subCategory = type?.sub ?? '';
+  const changing = typed(target).filter((p) => p.category !== category || p.sub !== subCategory);
+  if (!changing.length) return content;
+  for (const pin of changing) {
+    const end = { node: name, pin: pin.id };
+    for (const other of graph.links(end)) graph.cut(end, other);
+  }
+  return join(parseNodes(graph.text()).map((node) => {
+    if (node.name !== name) return node.raw;
+    let block = node.raw;
+    for (const pin of changing) {
+      const line = new RegExp(`^[ \\t]*CustomProperties Pin \\(PinId=${escape(pin.id)},.*$`, 'm');
+      block = block.replace(line, (found) => bare(found)
+        .replace(/PinType\.PinCategory="[^"]*"/, () => `PinType.PinCategory="${category}"`)
+        .replace(/PinType\.PinSubCategory="[^"]*"/, () => `PinType.PinSubCategory="${subCategory}"`)
+        .replace(/PinType\.PinSubCategoryObject=[^,]*,/, 'PinType.PinSubCategoryObject=None,')
+        .replace(/([,(](?:Autogenerated)?DefaultValue=")[^"]*"/g, (_, start) => `${start}${type?.value ?? ''}"`));
+    }
+    if (!type) return block.replace(/^[ \t]*FunctionReference=.*\n/m, '');
+    const op = operation(node);
+    const suffix = `${type.suffix}${type.suffix}`;
+    return block.replace(/^([ \t]*FunctionReference=.*MemberName=")[^"]*"/m, (_, start) => `${start}${op}_${suffix}"`);
+  }));
+}

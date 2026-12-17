@@ -6,6 +6,24 @@
 - Scrolling over a graph now zooms it, with no Ctrl key needed.
 - Right-clicking a graph no longer opens the browser menu.
 - Pin tooltips on hover, node comment bubbles, variable nodes drawn like the editor, and a mark on replicated events.
+- Double right-click a node to read and copy its raw text; a collapsible "Raw text" card shows the whole paste.
+- Delete buttons now ask for a second click, so they work in browsers that show no confirmation dialogs.
+- The whole blueprint card opens the blueprint.
+- The graph's kind is written in its corner, and a button switches wires between curved and angled.
+- Fullscreen, reset view and wire style are icon buttons at the top right of the graph; embed code allows fullscreen.
+- Editors can link calls and casts to another blueprint (double-click opens it in a new tab) and mark variables as replicated, from the node's popup.
+- "What this graph needs" lists casts and shows node links.
+- Star and fork are icon buttons with their counts, shown to everyone.
+- SET sits between the execution pins.
+- Graph editor for owners and collaborators: move, connect (by dragging, or Shift+click on two pins), disconnect, delete and paste nodes, undo and redo, save as a new version.
+- A "?" button on the graph lists the controls.
+- Right-click an operator node to convert the comparison or the pin type, as in Unreal's menu.
+- A variable can be marked Replicated or RepNotify; RepNotify links the blueprint holding its OnRep function.
+- Macros from a project's own library can be linked like functions and casts.
+- New graph types: function, function library and macro library.
+- Five images per blueprint (was six); they can be inserted into the description. Guests are told why there is no upload button.
+- Nodes can be dragged without entering edit mode (not saved unless you may edit); selected nodes get the editor's orange outline.
+- Double-clicking an unlinked call or cast node now says so instead of doing nothing.
 - `npm run sync:engine-style` pulls the viewer's colours, icons, symbols, sizes and images from an installed engine.
 - A "Replicated variables" field: list them and their Get and Set nodes show the replication mark.
 - Our own graph viewer is now the default (`?viewer=old` shows the previous one): engine-style nodes with a "Target is …" line.

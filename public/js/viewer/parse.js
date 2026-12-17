@@ -26,6 +26,7 @@
  * @property {number} y
  * @property {string[]} lines every line of the block, trimmed, nested objects included
  * @property {Pin[]} pins
+ * @property {string} raw the whole block as pasted, so it can be read and pasted back into the editor
  */
 
 /** The value of `key="..."` or `key=word` on a line. */
@@ -69,19 +70,26 @@ export function parseNodes(/** @type {string} */ content) {
   let depth = 0;
   /** @type {GraphNode | undefined} */
   let node;
+  /** @type {string[]} */
+  let block = [];
   for (const raw of content.split('\n')) {
     const line = raw.trim();
     if (line.startsWith('Begin Object')) {
       if (depth++ === 0) {
         const name = /\bName="([^"]*)"/.exec(line)?.[1] ?? `node_${nodes.length}`;
-        node = { name, cls: /\bClass=([^\s]+)/.exec(line)?.[1]?.split('.').pop() ?? '', id: name, x: 0, y: 0, lines: [], pins: [] };
+        node = { name, cls: /\bClass=([^\s]+)/.exec(line)?.[1]?.split('.').pop() ?? '', id: name, x: 0, y: 0, lines: [], pins: [], raw: '' };
         nodes.push(node);
+        block = [raw.trimEnd()];
         continue;
       }
     } else if (line === 'End Object') {
-      if (depth > 0 && --depth === 0) node = undefined;
+      if (depth > 0 && --depth === 0) {
+        if (node) node.raw = [...block, raw.trimEnd()].join('\n');
+        node = undefined;
+      }
       if (depth === 0) continue;
     }
+    if (node) block.push(raw.trimEnd());
     if (!node || !line) continue;
     node.lines.push(line);
     if (depth !== 1) continue;
@@ -91,4 +99,28 @@ export function parseNodes(/** @type {string} */ content) {
     else if (line.startsWith('CustomProperties Pin')) node.pins.push(readPin(line));
   }
   return nodes;
+}
+
+/**
+ * What a node calls, casts to or takes from a macro library, as one key for linking it to a blueprint; empty for other nodes.
+ * @param {GraphNode} node
+ */
+export function linkKey(node) {
+  if (node.cls === 'K2Node_DynamicCast') {
+    const target = node.lines.find((l) => l.startsWith('TargetType='))?.slice(11, 1011);
+    const cls = target ? shortName(target).replace(/_C$/, '') : '';
+    return cls ? `cast:${cls}` : '';
+  }
+  if (node.cls === 'K2Node_MacroInstance') {
+    const line = node.lines.find((l) => l.startsWith('MacroGraphReference=('))?.slice(0, 1000) ?? '';
+    const found = /MacroGraph=[^,]*?(\/[A-Za-z0-9_/-]+)\.[A-Za-z0-9_-]+:([^'",)]+)/.exec(line);
+    // The engine's own macros are not anyone's blueprint.
+    return found && !found[1].startsWith('/Engine/') ? `macro:${found[2]}` : '';
+  }
+  // Cut short: a reference is a few hundred characters, and a crafted one must not stall the regex below.
+  const line = node.lines.find((l) => l.startsWith('FunctionReference=('));
+  const call = line?.endsWith(')') ? line.slice(19, -1).slice(0, 1000) : '';
+  const member = /MemberName="([^"]+)"/.exec(call)?.[1];
+  const parent = /MemberParent=[^,]*?\.([A-Za-z0-9_]+)['"]+(?:,|$)/.exec(call)?.[1];
+  return member ? `call:${parent ? `${parent}.` : ''}${member}` : '';
 }

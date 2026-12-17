@@ -63,6 +63,15 @@ so such a route must call `checkCsrf` itself and every other route rejects multi
 **Link preview thumbnails are drawn by us** (`functions/thumbnail.ts`): coloured boxes and wires, no text, no
 native image library. Cached in memory by blueprint and version.
 
+**Node settings are keyed by what a node points at** (`functions/nodes.ts`, `linkKey` in `parse.js`). A link
+belongs to the called function or cast class, so it survives new versions, and it is read through `curatedList`
+so it never reveals a blueprint the viewer may not see.
+
+**The editor changes text, not a model** (`public/js/viewer/edit.js`). The paste is the source of truth: each
+operation rewrites only the `LinkedTo`, position and name lines it must, so everything the viewer does not
+understand survives and the result still pastes into Unreal. `editor.js` holds the mouse and keyboard side.
+The type rules in `whyNot` are deliberately simple; Unreal has the final say when the nodes are pasted.
+
 **The graph reader is separate from the viewer** (`functions/graph.ts`). The vendored viewer is minified and
 browser-only, so the summary, diff, thumbnail and asset matching parse the text themselves. Keep its regexes
 linear: the input is whatever someone pasted (there is a timing test). The engine-version table is short on
@@ -106,3 +115,9 @@ Append a new entry to `libs/migrations.ts`. Never edit a shipped one.
 - Generated, do not edit: `public/js/viewer/engine-style.js`, `public/css/engine-style.css`, `public/img/engine/`.
 - Refresh after an engine upgrade: `npm run sync:engine-style -- "D:\UE5 Engines\UE_5.9"`. Check the classes it lists as "decided in code" against editor screenshots.
 - Engine images belong to Epic Games and are not covered by this repository's licence.
+
+## Replication and operator menu
+
+- `replicated` and `repnotify` are comma lists of variable names; a variable notifies only if it is in both.
+- Node link keys: `call:Parent.Member`, `cast:Class`, `macro:Name` (engine macros excluded), `notify:Variable`.
+- `conversions`, `convertOperator` and `convertType` in `public/js/viewer/edit.js` follow `K2Node_PromotableOperator.cpp`. Unlike the engine, a pin conversion gives every input the same type.

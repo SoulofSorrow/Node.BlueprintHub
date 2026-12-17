@@ -166,3 +166,13 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
 .embed-page { min-height: 0; height: 100vh; overflow: hidden; background: #262626; }
 .embed-bar { display: flex; align-items: center; gap: 10px; padding: 4px 10px; height: 40px; background: var(--bg2); white-space: nowrap; }
 .embed-bar .btn { margin-left: auto; }
+.raw-text textarea { display: block; width: 100%; margin-top: 10px; box-sizing: border-box; }
+/* The title link covers its whole card; the other links sit above it. */
+.card { position: relative; }
+.card h3 a::after { content: ''; position: absolute; inset: 0; border-radius: 14px; }
+.card .pill[href], .card .by a, .card .tags a { position: relative; z-index: 1; }
+.card:focus-within { border-color: var(--accent); }
+.btn.count { display: inline-flex; align-items: center; gap: 7px; }
+.btn.count svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
+.btn.count.on svg { fill: currentColor; }
+.prose img { max-width: 100%; height: auto; border-radius: 8px; }

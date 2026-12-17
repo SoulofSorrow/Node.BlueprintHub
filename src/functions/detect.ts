@@ -6,6 +6,8 @@ const MARKERS: [string, string][] = [
   ['/Script/MetasoundEditor', 'metasound'],
   ['/Script/NiagaraEditor', 'niagara'],
   ['PCGEditorGraphNode', 'pcg'],
+  // A function graph has an entry node of its own; libraries cannot be told from a paste.
+  ['K2Node_FunctionEntry', 'function'],
 ];
 
 export const detectType = (text: string) => MARKERS.find(([marker]) => text.includes(marker))?.[1] ?? 'blueprint';

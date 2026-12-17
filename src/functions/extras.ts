@@ -13,7 +13,7 @@ import type { User } from './users.ts';
 
 const MAX_COLLABORATORS = 20;
 const MAX_LINKS = 30;
-export const MAX_IMAGES = 6;
+export const MAX_IMAGES = 5;
 
 const count = async (db: Db, table: 'collaborators' | 'links' | 'images', blueprintId: number) =>
   (await db.get<{ n: number }>(`SELECT COUNT(*) AS n FROM ${table} WHERE blueprint_id=?`, blueprintId))!.n;

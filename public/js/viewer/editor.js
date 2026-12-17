@@ -1,0 +1,331 @@
+// The mouse and keyboard side of editing. The changes themselves are in edit.js.
+import { connect, disconnect, moveNodes, pasteNodes, removeNodes } from './edit.js';
+import { button, el, SVG, tool } from './ui.js';
+
+/** @typedef {import('./parse.js').GraphNode} GraphNode */
+
+const GRID = 16;
+
+/**
+ * @param {{
+ *   frame: HTMLElement, holder: HTMLElement, wires: SVGElement, content: string,
+ *   save?: { action: string, csrf: string, base: string },
+ *   view: () => { scale: number, x: number, y: number },
+ *   nodes: () => GraphNode[], boxes: () => HTMLElement[],
+ *   show: (content: string) => void, notice: (text: string) => void,
+ * }} graph
+ */
+export function editor(graph) {
+  const { frame, holder, wires, notice } = graph;
+  const saved = graph.content;
+  // Anyone may move nodes about; only someone who may edit gets the other tools and can keep the result.
+  const canEdit = Boolean(graph.save);
+  let content = saved;
+  let on = false;
+  /** @type {string[]} */
+  const undone = [];
+  /** @type {string[]} */
+  const redone = [];
+  /** @type {Set<string>} */
+  const selected = new Set();
+  const dirty = () => content !== saved;
+
+  /** @typedef {{ node: string, pin: string }[]} Ends */
+  /** A connection started with Shift+click, waiting for its other end. @type {Ends | null} */
+  let pending = null;
+  const preview = document.createElementNS(SVG, 'path');
+  preview.setAttribute('class', 'gv-pending');
+
+  /** What on screen stands for a pin: its row, or the reroute dot. */
+  const elementOf = (/** @type {Ends} */ ends) => {
+    const row = [...frame.querySelectorAll('.gv-pin')].find((r) => r instanceof HTMLElement
+      && r.dataset.node === ends[0]?.node && r.dataset.pin === ends[0]?.pin);
+    if (row) return /** @type {HTMLElement} */ (row);
+    const index = graph.nodes().findIndex((n) => n.name === ends[0]?.node);
+    return /** @type {HTMLElement | null} */ (graph.boxes()[index]?.querySelector(':scope > .gv-dot') ?? null);
+  };
+  const drop = () => {
+    pending = null;
+    preview.remove();
+    for (const item of frame.querySelectorAll('.gv-from')) item.classList.remove('gv-from');
+  };
+
+  const toggle = tool('gv-edit', 'edit', 'Edit graph');
+  const paste = tool('gv-paste', 'paste', 'Paste nodes (Ctrl+V)');
+  const undo = tool('gv-undo', 'undo', 'Undo (Ctrl+Z)');
+  const redo = tool('gv-redo', 'redo', 'Redo (Ctrl+Y)');
+  const save = tool('gv-save', 'save', 'Save as a new version (Ctrl+S)');
+
+  const mark = () => {
+    const nodes = graph.nodes();
+    for (const [i, box] of graph.boxes().entries()) box.classList.toggle('gv-selected', selected.has(nodes[i].name));
+    for (const item of [paste, undo, redo, save]) item.hidden = !on;
+    toggle.hidden = !canEdit;
+    undo.disabled = !undone.length;
+    redo.disabled = !redone.length;
+    save.disabled = !dirty();
+    toggle.classList.toggle('gv-on', on);
+    toggle.setAttribute('aria-pressed', String(on));
+    frame.classList.toggle('gv-editing', on);
+    // The graph may have been redrawn, or the starting node removed.
+    if (pending) {
+      const from = on ? elementOf(pending) : null;
+      if (from) from.classList.add('gv-from');
+      else drop();
+    }
+  };
+  const show = (/** @type {string} */ next) => {
+    content = next;
+    graph.show(next);
+    mark();
+  };
+  /** Records one step that can be undone. */
+  const commit = (/** @type {string} */ next, /** @type {string} */ before = content) => {
+    if (next === before) return;
+    undone.push(before);
+    if (undone.length > 100) undone.shift();
+    redone.length = 0;
+    show(next);
+  };
+  const step = (/** @type {string[]} */ from, /** @type {string[]} */ to) => {
+    const next = from.pop();
+    if (next === undefined) return;
+    to.push(content);
+    show(next);
+  };
+
+  /** A screen position in graph units. */
+  const point = (/** @type {number} */ clientX, /** @type {number} */ clientY) => {
+    const r = frame.getBoundingClientRect();
+    const view = graph.view();
+    return { x: (clientX - r.left - view.x) / view.scale, y: (clientY - r.top - view.y) / view.scale };
+  };
+  const add = (/** @type {string} */ text) => {
+    const r = frame.getBoundingClientRect();
+    const at = point(r.left + frame.clientWidth / 4, r.top + frame.clientHeight / 3);
+    const result = pasteNodes(content, text, Math.round(at.x / GRID) * GRID, Math.round(at.y / GRID) * GRID);
+    if (result.error) return notice(result.error);
+    selected.clear();
+    for (const name of result.names) selected.add(name);
+    commit(result.content);
+  };
+
+  // For browsers that will not hand a web page the clipboard: paste into a box.
+  const dialog = /** @type {HTMLDialogElement} */ (el('gv-raw', '', 'dialog'));
+  const text = /** @type {HTMLTextAreaElement} */ (el('code', '', 'textarea'));
+  text.placeholder = 'Copy nodes in Unreal, then press Ctrl+V here';
+  text.setAttribute('aria-label', 'Nodes to add');
+  const ok = button('btn', 'Add nodes');
+  const cancel = button('btn ghost', 'Cancel');
+  const row = el('row');
+  row.append(ok, cancel);
+  dialog.append(el('', 'Paste nodes', 'strong'), text, row);
+  cancel.addEventListener('click', () => dialog.close());
+  ok.addEventListener('click', () => { dialog.close(); add(text.value); });
+  holder.append(dialog);
+
+  const warn = (/** @type {BeforeUnloadEvent} */ event) => { if (dirty()) event.preventDefault(); };
+  if (canEdit) addEventListener('beforeunload', warn);
+
+  const store = async () => {
+    const target = graph.save;
+    if (!target || save.disabled) return;
+    save.disabled = true;
+    try {
+      const response = await fetch(target.action, {
+        method: 'POST',
+        body: new URLSearchParams({ _csrf: target.csrf, content, base_version: target.base }),
+      });
+      if (!response.ok) {
+        const problem = await response.json().catch(() => ({}));
+        throw new Error(problem.error || 'The server did not accept it.');
+      }
+      removeEventListener('beforeunload', warn);
+      location.reload();
+    } catch (error) {
+      mark();
+      notice(`Not saved. ${/** @type {Error} */ (error).message}`);
+    }
+  };
+
+  toggle.addEventListener('click', () => {
+    on = !on;
+    selected.clear();
+    mark();
+    frame.focus();
+    if (on) notice('Editing. The ? button lists the controls.');
+  });
+  paste.addEventListener('click', () => { text.value = ''; dialog.showModal(); });
+  undo.addEventListener('click', () => step(undone, redone));
+  redo.addEventListener('click', () => step(redone, undone));
+  save.addEventListener('click', store);
+  frame.addEventListener('paste', (event) => {
+    if (!on) return;
+    event.preventDefault();
+    add(event.clipboardData?.getData('text/plain') ?? '');
+  });
+  frame.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && pending) return drop();
+    if (!on && canEdit) return;
+    const key = event.key.toLowerCase();
+    const command = event.ctrlKey || event.metaKey;
+    if (on && (key === 'delete' || key === 'backspace') && selected.size) commit(removeNodes(content, selected));
+    else if (command && key === 'z' && !event.shiftKey) step(undone, redone);
+    else if (command && (key === 'y' || key === 'z')) step(redone, undone);
+    else if (command && key === 's') store();
+    else return;
+    event.preventDefault();
+  });
+
+  /** The pins under the pointer: one for a pin row, every pin of a reroute dot. */
+  const pinsAt = (/** @type {number} */ clientX, /** @type {number} */ clientY) => {
+    const hit = document.elementFromPoint(clientX, clientY);
+    const pin = /** @type {HTMLElement | null} */ (hit?.closest('.gv-pin') ?? null);
+    if (pin) return { element: pin, ends: [{ node: pin.dataset.node ?? '', pin: pin.dataset.pin ?? '' }] };
+    const knot = /** @type {HTMLElement | null} */ (hit?.closest('.gv-knot .gv-dot') ?? null);
+    if (!knot) return null;
+    const node = graph.nodes()[graph.boxes().indexOf(/** @type {HTMLElement} */ (knot.closest('.gv-node')))];
+    return { element: knot, ends: node.pins.map((p) => ({ node: node.name, pin: p.id })) };
+  };
+
+  /** Wires the first pair that fits; a reroute dot offers both of its pins. */
+  const link = (/** @type {Ends} */ from, /** @type {Ends} */ to) => {
+    let problem = '';
+    for (const a of from) {
+      for (const b of to) {
+        const result = connect(content, a, b);
+        if (!result.error) {
+          drop();
+          commit(result.content);
+          return;
+        }
+        problem = result.error;
+      }
+    }
+    notice(problem);
+  };
+
+  /** A line from a pin to the pointer. */
+  const stretch = (/** @type {Element} */ from, /** @type {number} */ clientX, /** @type {number} */ clientY, line = preview) => {
+    const r = (from.querySelector('.gv-dot') ?? from).getBoundingClientRect();
+    const start = point(r.left + r.width / 2, r.top + r.height / 2);
+    const end = point(clientX, clientY);
+    line.setAttribute('d', `M ${start.x} ${start.y} L ${end.x} ${end.y}`);
+    if (!line.isConnected) wires.append(line);
+  };
+  frame.addEventListener('pointermove', (event) => {
+    const from = pending && elementOf(pending);
+    if (from) stretch(from, event.clientX, event.clientY);
+  });
+
+  /** Follows the pointer until the button is let go. */
+  const drag = (/** @type {PointerEvent} */ event, /** @type {(e: PointerEvent) => void} */ move,
+    /** @type {(e: PointerEvent) => void} */ drop) => {
+    frame.setPointerCapture(event.pointerId);
+    let last = event;
+    const moving = (/** @type {PointerEvent} */ e) => { last = e; move(e); };
+    frame.addEventListener('pointermove', moving);
+    frame.addEventListener('lostpointercapture', () => {
+      frame.removeEventListener('pointermove', moving);
+      drop(last);
+    }, { once: true });
+  };
+
+  function wire(/** @type {PointerEvent} */ event, /** @type {NonNullable<ReturnType<typeof pinsAt>>} */ from) {
+    drop();
+    const line = document.createElementNS(SVG, 'path');
+    line.setAttribute('class', 'gv-pending');
+    drag(event, (e) => stretch(from.element, e.clientX, e.clientY, line), (e) => {
+      line.remove();
+      const to = pinsAt(e.clientX, e.clientY);
+      if (to && to.element !== from.element) link(from.ends, to.ends);
+    });
+  }
+
+  function move(/** @type {PointerEvent} */ event, /** @type {number} */ index) {
+    const nodes = graph.nodes();
+    const boxes = graph.boxes();
+    const name = nodes[index].name;
+    if (event.shiftKey) {
+      if (!selected.delete(name)) selected.add(name);
+    } else if (!selected.has(name)) {
+      selected.clear();
+      selected.add(name);
+    }
+    mark();
+    if (!selected.has(name)) return;
+    const moving = new Set(selected);
+    // A comment carries what lies inside it, as in the editor.
+    for (const [i, node] of nodes.entries()) {
+      if (!moving.has(node.name) || !boxes[i].classList.contains('gv-comment')) continue;
+      for (const [j, other] of nodes.entries()) {
+        if (other.x >= node.x && other.y >= node.y && other.x + boxes[j].offsetWidth <= node.x + boxes[i].offsetWidth
+          && other.y + boxes[j].offsetHeight <= node.y + boxes[i].offsetHeight) moving.add(other.name);
+      }
+    }
+    const before = content;
+    const start = point(event.clientX, event.clientY);
+    let moved = '0 0';
+    drag(event, (e) => {
+      const now = point(e.clientX, e.clientY);
+      const dx = Math.round((now.x - start.x) / GRID) * GRID;
+      const dy = Math.round((now.y - start.y) / GRID) * GRID;
+      if (moved === `${dx} ${dy}`) return;
+      moved = `${dx} ${dy}`;
+      show(dx || dy ? moveNodes(before, moving, dx, dy) : before);
+    }, () => {
+      const after = content;
+      if (after === before) return;
+      content = before;
+      commit(after, before);
+      if (on) return;
+      if (canEdit) {
+        on = true;
+        mark();
+        notice('Moved. Save to keep it, or Ctrl+Z to undo.');
+      } else notice('Moved on your screen only. Fork this blueprint to save changes.');
+    });
+  }
+
+  return {
+    buttons: [toggle, paste, undo, redo, save],
+    mark,
+    dirty,
+    content: () => content,
+    /** Takes a change made outside the editor's own tools, such as from the right-click menu. */
+    change(/** @type {string} */ next) {
+      if (next === content) return;
+      if (canEdit) on = true;
+      commit(next);
+      notice(canEdit ? 'Changed. Save to keep it, or Ctrl+Z to undo.' : 'Changed on your screen only. Fork this blueprint to save changes.');
+    },
+    /** Takes over a left press on a pin or node while editing; false leaves it to panning. */
+    pointerdown(/** @type {PointerEvent} */ event) {
+      if (event.button !== 0) return false;
+      const pins = on ? pinsAt(event.clientX, event.clientY) : null;
+      if (pins) {
+        if (event.altKey) commit(pins.ends.reduce((result, end) => disconnect(result, end), content));
+        else if (!event.shiftKey) wire(event, pins);
+        else if (!pending) {
+          pending = pins.ends;
+          mark();
+          notice('Shift+click the other pin to connect. Pan and zoom as you like; Esc cancels.');
+        } else if (pending[0].node === pins.ends[0].node && pending[0].pin === pins.ends[0].pin) drop();
+        else link(pending, pins.ends);
+        return true;
+      }
+      const hit = document.elementFromPoint(event.clientX, event.clientY);
+      let box = hit?.closest('.gv-node');
+      // A comment is held by its title; dragging inside it pans.
+      if (box?.classList.contains('gv-comment') && !hit?.closest('.gv-title')) box = null;
+      const index = graph.boxes().indexOf(/** @type {HTMLElement} */ (box));
+      if (index < 0) {
+        selected.clear();
+        mark();
+        return false;
+      }
+      move(event, index);
+      return true;
+    },
+  };
+}

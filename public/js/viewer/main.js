@@ -1,24 +1,21 @@
 // Draws a graph: nodes as HTML, wires as SVG, on one layer that pans and zooms.
 // Paste text is untrusted: it only ever reaches the page through textContent.
-import { parseNodes } from './parse.js';
-import { look, pinColour, pinTip, property, replication, unescape, usesReplicated, words } from './kinds.js';
+import { linkKey, parseNodes } from './parse.js';
+import { angled, curved, WIRE_STYLES } from './wires.js';
+import { el, helpDialog, setIcon, SVG, tool } from './ui.js';
+import { editor } from './editor.js';
+import { conversions, convertOperator, convertType } from './edit.js';
+import { look, member, pinColour, pinTip, property, replication, unescape, usesReplicated, words } from './kinds.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
 /** @typedef {import('./parse.js').Pin} Pin */
 
 const MAX_NODES = 1000;
 const MAX_PINS = 60;
-const SVG = 'http://www.w3.org/2000/svg';
-
-function el(/** @type {string} */ cls, /** @type {string} */ text = '', tag = 'div') {
-  const element = document.createElement(tag);
-  element.className = cls;
-  if (text) element.textContent = text.slice(0, 2000);
-  return element;
-}
-
 function pinRow(/** @type {Pin} */ pin, /** @type {Map<string, HTMLElement>} */ dots, /** @type {string} */ key, bare = false) {
   const row = el(`gv-pin ${pin.output ? 'gv-out' : 'gv-in'}`);
+  row.dataset.node = key.slice(0, key.length - pin.id.length - 1);
+  row.dataset.pin = pin.id;
   row.style.setProperty('--pin', pinColour(pin));
   row.dataset.tip = pinTip(pin).slice(0, 500);
   const dot = el(`gv-dot${pin.category === 'exec' ? ' gv-exec' : ''}${pin.links.length ? ' gv-linked' : ''}${pin.container ? ' gv-many' : ''}`);
@@ -64,6 +61,7 @@ function drawNode(/** @type {GraphNode} */ node, /** @type {Map<string, HTMLElem
     return box;
   }
 
+  if (node.cls === 'K2Node_VariableSet') box.classList.add('gv-set');
   if (kind.shape === 'variable') {
     const value = pins.find((p) => p.output) ?? pins[0];
     box.style.setProperty('--pin', value ? pinColour(value) : '#888');
@@ -100,15 +98,136 @@ function drawNode(/** @type {GraphNode} */ node, /** @type {Map<string, HTMLElem
   return box;
 }
 
+/** @typedef {{ slug: string, title: string }} NodeLink */
+
+const isVariable = (/** @type {GraphNode} */ node) => node.cls === 'K2Node_VariableGet' || node.cls === 'K2Node_VariableSet';
+
+/** A form that posts to the page's node settings. */
+function nodeForm(/** @type {{ action: string, csrf: string }} */ edit, /** @type {Record<string, string>} */ hidden) {
+  const form = /** @type {HTMLFormElement} */ (el('gv-raw-form row', '', 'form'));
+  form.method = 'post';
+  form.action = edit.action;
+  for (const [name, value] of Object.entries({ _csrf: edit.csrf, ...hidden })) {
+    const input = /** @type {HTMLInputElement} */ (el('', '', 'input'));
+    input.type = 'hidden';
+    input.name = name;
+    input.value = value;
+    form.append(input);
+  }
+  return form;
+}
+
+/**
+ * A window with one node's text and, for those who may edit, its settings.
+ * It opens over the page, fullscreen included.
+ * @param {{ links: Record<string, NodeLink>, keyOf: (node: GraphNode) => string, mode: (node: GraphNode) => string,
+ *   edit?: { action: string, csrf: string }, leaving: () => void }} about
+ */
+function rawDialog({ links, keyOf, mode, edit, leaving }) {
+  const dialog = /** @type {HTMLDialogElement} */ (el('gv-raw', '', 'dialog'));
+  const title = el('gv-raw-title', '', 'strong');
+  const settings = el('gv-raw-settings');
+  const text = /** @type {HTMLTextAreaElement} */ (el('code', '', 'textarea'));
+  text.readOnly = true;
+  text.spellcheck = false;
+  text.setAttribute('aria-label', 'Raw node text');
+  const copy = el('btn', 'Copy node', 'button');
+  const close = el('btn ghost', 'Close', 'button');
+  copy.setAttribute('type', 'button');
+  close.setAttribute('type', 'button');
+  close.addEventListener('click', () => dialog.close());
+  copy.addEventListener('click', async () => {
+    text.select();
+    try { await navigator.clipboard.writeText(text.value); } catch { document.execCommand('copy'); }
+    copy.textContent = 'Copied';
+  });
+  const buttons = el('row');
+  buttons.append(copy, close);
+  dialog.append(title, settings, text, buttons);
+  dialog.addEventListener('submit', leaving);
+
+  const fill = (/** @type {GraphNode} */ node, /** @type {boolean} */ unsaved) => {
+    settings.replaceChildren();
+    const key = keyOf(node);
+    const link = links[key];
+    if (link) {
+      const open = /** @type {HTMLAnchorElement} */ (el('gv-raw-link', `Open linked blueprint: ${link.title}`, 'a'));
+      open.href = `/blueprint/${encodeURIComponent(link.slug)}`;
+      open.target = '_blank';
+      open.rel = 'noopener';
+      settings.append(open);
+    }
+    if (!edit) return;
+    if (unsaved) {
+      settings.append(el('hint', 'Save your graph changes to set links or replication.'));
+      return;
+    }
+    if (linkKey(node)) {
+      const form = nodeForm(edit, { key });
+      const target = /** @type {HTMLInputElement} */ (el('wide', '', 'input'));
+      target.name = 'target';
+      target.maxLength = 300;
+      target.value = link ? `/blueprint/${link.slug}` : '';
+      target.placeholder = 'Address of the blueprint to link';
+      target.setAttribute('aria-label', target.placeholder);
+      form.append(target, el('btn ghost', 'Save link', 'button'));
+      const does = key.startsWith('cast:') ? 'casts to this class' : key.startsWith('macro:') ? 'uses this macro' : 'calls this function';
+      settings.append(form, el('hint', `Applies to every node that ${does}. Leave empty to unlink.`));
+    }
+    if (isVariable(node)) {
+      const name = member(node, 'VariableReference');
+      const form = nodeForm(edit, { variable: name });
+      const select = /** @type {HTMLSelectElement} */ (el('', '', 'select'));
+      select.name = 'mode';
+      select.setAttribute('aria-label', 'Replication');
+      for (const [value, label] of [['none', 'Not replicated'], ['replicated', 'Replicated'], ['repnotify', 'RepNotify']]) {
+        const option = /** @type {HTMLOptionElement} */ (el('', label, 'option'));
+        option.value = value;
+        select.append(option);
+      }
+      select.value = mode(node);
+      const target = /** @type {HTMLInputElement} */ (el('wide', '', 'input'));
+      target.name = 'target';
+      target.maxLength = 300;
+      target.value = links[`notify:${name}`] ? `/blueprint/${links[`notify:${name}`].slug}` : '';
+      target.placeholder = `Address of the blueprint with OnRep_${name}`;
+      target.setAttribute('aria-label', target.placeholder);
+      const pick = () => { target.hidden = select.value !== 'repnotify'; };
+      select.addEventListener('change', pick);
+      pick();
+      form.append(select, target, el('btn ghost', 'Save replication', 'button'));
+      settings.append(form, el('hint', 'Pasted text does not say this, so it is set by hand.'));
+    }
+  };
+  return {
+    dialog,
+    show(/** @type {GraphNode} */ node, unsaved = false) {
+      title.textContent = node.name;
+      text.value = node.raw;
+      copy.textContent = 'Copy node';
+      fill(node, unsaved);
+      dialog.showModal();
+    },
+  };
+}
+
 /** Centre of a dot in graph units. Only valid while the layer is untransformed. */
 function centre(/** @type {HTMLElement} */ dot, /** @type {DOMRect} */ origin) {
   const r = dot.getBoundingClientRect();
   return { x: r.left + r.width / 2 - origin.left, y: r.top + r.height / 2 - origin.top };
 }
 
-/** @param {{ height?: string, replicated?: string }} [options] */
+// An embed may not be allowed to use storage inside another site.
+const stored = () => { try { return localStorage.getItem('bh-wires'); } catch { return null; } };
+const store = (/** @type {string} */ value) => { try { localStorage.setItem('bh-wires', value); } catch { /* not kept */ } };
+
+/**
+ * @param {{ height?: string, replicated?: string, repnotify?: string, type?: string, links?: Record<string, NodeLink>,
+ *   edit?: { action: string, csrf: string },
+ *   save?: { action: string, csrf: string, base: string }, onChange?: (content: string) => void }} [options]
+ */
 export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ holder, options = {}) {
-  const nodes = parseNodes(content).slice(0, MAX_NODES);
+  let nodes = parseNodes(content).slice(0, MAX_NODES);
   const frame = el('frame gv');
   frame.tabIndex = 0;
   frame.setAttribute('aria-label', `Graph with ${nodes.length} nodes. Arrow keys pan, plus and minus zoom.`);
@@ -116,41 +235,109 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   const world = el('gv-world');
   const wires = document.createElementNS(SVG, 'svg');
   wires.setAttribute('class', 'gv-wires');
-  const reset = el('gv-reset', 'Reset view', 'button');
-  reset.setAttribute('type', 'button');
-  frame.append(world, reset);
-  holder.replaceChildren(frame);
+  const reset = tool('gv-fit', 'reset', 'Reset view');
+  const wireButton = tool('gv-wire-style', 'curved', 'Wires');
+  const full = tool('gv-full', 'fullscreen', 'Fullscreen');
+  const help = tool('gv-help-button', 'help', 'Controls');
+  const fullLabel = () => {
+    const on = document.fullscreenElement === frame;
+    setIcon(full, on ? 'exit' : 'fullscreen', on ? 'Leave fullscreen' : 'Fullscreen');
+  };
+  fullLabel();
+  // An embed may not be allowed to fill the screen.
+  full.hidden = !document.fullscreenEnabled;
+  full.addEventListener('click', () => (document.fullscreenElement === frame ? document.exitFullscreen() : frame.requestFullscreen()));
+  frame.addEventListener('fullscreenchange', fullLabel);
+  const tools = el('gv-tools');
+  tools.append(wireButton, reset, full, help);
+  // The graph's kind in the corner, as the editor writes it.
+  const mark = el('gv-watermark', (options.type ?? 'blueprint').replace(/-/g, ' ').toUpperCase());
+  mark.setAttribute('aria-hidden', 'true');
+  frame.append(mark, world, tools);
+  const links = options.links ?? {};
+  // Saving a node setting reloads the page; come back to the same spot in the graph.
+  const viewKey = `bh-view ${location.pathname}`;
+  const mode = (/** @type {GraphNode} */ node) => {
+    if (!usesReplicated(node, options.replicated ?? '')) return 'none';
+    return usesReplicated(node, options.repnotify ?? '') ? 'repnotify' : 'replicated';
+  };
+  // What a node links by: what it calls, or the OnRep function of the variable it uses.
+  const keyOf = (/** @type {GraphNode} */ node) => linkKey(node)
+    || (mode(node) === 'repnotify' ? `notify:${member(node, 'VariableReference')}` : '');
+  const raw = rawDialog({ links, keyOf, mode, edit: options.edit,
+    leaving: () => { try { sessionStorage.setItem(viewKey, JSON.stringify([scale, x, y])); } catch { /* not kept */ } } });
+  const controls = helpDialog(Boolean(options.save));
+  help.addEventListener('click', () => controls.showModal());
+  holder.replaceChildren(frame, raw.dialog, controls);
 
-  /** @type {Map<string, HTMLElement>} */
-  const dots = new Map();
-  const boxes = nodes.map((node) => {
-    const box = drawNode(node, dots);
-    if (usesReplicated(node, options.replicated ?? '')) box.append(el('gv-replicated'));
-    return box;
+  // Short messages along the bottom of the graph.
+  const message = el('gv-notice');
+  message.setAttribute('role', 'status');
+  message.hidden = true;
+  frame.append(message);
+  let fading = 0;
+  const notice = (/** @type {string} */ text, /** @type {Node[]} */ ...extra) => {
+    message.replaceChildren(text, ...extra);
+    message.hidden = false;
+    clearTimeout(fading);
+    fading = window.setTimeout(() => { message.hidden = true; }, 6000);
+  };
+
+  let style = WIRE_STYLES.includes(stored() ?? '') ? /** @type {string} */ (stored()) : 'curved';
+  /** @type {HTMLElement[]} */
+  let boxes = [];
+  /** @type {{ path: SVGPathElement, a: { x: number, y: number }, b: { x: number, y: number } }[]} */
+  let wired = [];
+  const route = () => {
+    const shape = style === 'angled' ? angled : curved;
+    for (const { path, a, b } of wired) path.setAttribute('d', shape(a, b));
+    setIcon(wireButton, /** @type {'curved' | 'angled'} */ (style), `Wires: ${style}. Click to change.`);
+  };
+  wireButton.addEventListener('click', () => {
+    style = WIRE_STYLES[(WIRE_STYLES.indexOf(style) + 1) % WIRE_STYLES.length];
+    store(style);
+    route();
   });
-  // Comments sit behind wires, wires behind the other nodes.
-  world.append(...boxes.filter((b) => b.classList.contains('gv-comment')), wires,
-    ...boxes.filter((b) => !b.classList.contains('gv-comment')));
 
-  const origin = world.getBoundingClientRect();
-  for (const node of nodes) {
-    for (const pin of node.pins) {
-      if (!pin.output) continue;
-      const from = dots.get(`${node.name} ${pin.id}`);
-      if (!from) continue;
-      pin.links.slice(0, MAX_PINS).forEach((target, i) => {
-        const to = dots.get(`${target} ${pin.linkIds[i]}`);
-        if (!to) return;
-        const a = centre(from, origin);
-        const b = centre(to, origin);
-        const bend = Math.max(40, Math.min(200, Math.abs(b.x - a.x) / 2 + Math.abs(b.y - a.y) / 8));
-        const path = document.createElementNS(SVG, 'path');
-        path.setAttribute('d', `M ${a.x} ${a.y} C ${a.x + bend} ${a.y} ${b.x - bend} ${b.y} ${b.x} ${b.y}`);
-        path.setAttribute('stroke', pinColour(pin));
-        path.setAttribute('stroke-width', pin.category === 'exec' ? '3' : '2');
-        wires.append(path);
-      });
+  function draw() {
+    /** @type {Map<string, HTMLElement>} */
+    const dots = new Map();
+    boxes = nodes.map((node) => {
+      const box = drawNode(node, dots);
+      if (usesReplicated(node, options.replicated ?? '')) box.append(el('gv-replicated'));
+      const link = links[keyOf(node)];
+      if (link) {
+        const badge = el('gv-link', '', 'span');
+        setIcon(badge, 'link', `Double-click to open: ${link.title}`);
+        box.append(badge);
+      }
+      return box;
+    });
+    wires.replaceChildren();
+    // Comments sit behind wires, wires behind the other nodes.
+    world.replaceChildren(...boxes.filter((b) => b.classList.contains('gv-comment')), wires,
+      ...boxes.filter((b) => !b.classList.contains('gv-comment')));
+    // Measured untransformed, so positions come out in graph units.
+    world.style.transform = '';
+    const origin = world.getBoundingClientRect();
+    wired = [];
+    for (const node of nodes) {
+      for (const pin of node.pins) {
+        if (!pin.output) continue;
+        const from = dots.get(`${node.name} ${pin.id}`);
+        if (!from) continue;
+        pin.links.slice(0, MAX_PINS).forEach((target, i) => {
+          const to = dots.get(`${target} ${pin.linkIds[i]}`);
+          if (!to) return;
+          const path = document.createElementNS(SVG, 'path');
+          wired.push({ path, a: centre(from, origin), b: centre(to, origin) });
+          path.setAttribute('stroke', pinColour(pin));
+          path.setAttribute('stroke-width', pin.category === 'exec' ? '3' : '2');
+          wires.append(path);
+        });
+      }
     }
+    route();
   }
 
   let scale = 1;
@@ -180,15 +367,40 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     y = (frame.clientHeight - height * scale) / 2 - top * scale;
     apply();
   }
+  draw();
   fit();
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(viewKey) ?? 'null');
+    sessionStorage.removeItem(viewKey);
+    if (kept) { [scale, x, y] = kept; apply(); }
+  } catch { /* start fitted */ }
+
+  const editing = editor({
+    frame, holder, wires, content, save: options.save, notice,
+    view: () => ({ scale, x, y }), nodes: () => nodes, boxes: () => boxes,
+    show: (next) => {
+      nodes = parseNodes(next).slice(0, MAX_NODES);
+      draw();
+      apply();
+      options.onChange?.(next);
+    },
+  });
+  tools.prepend(...editing.buttons);
+  editing.mark();
 
   frame.addEventListener('wheel', (event) => {
+    // A long menu scrolls by itself.
+    if (menu.contains(/** @type {Node} */ (event.target))) return;
     event.preventDefault();
     const r = frame.getBoundingClientRect();
     zoomAt(scale * Math.exp(-event.deltaY * (event.deltaMode ? 0.05 : 0.0015)), event.clientX - r.left, event.clientY - r.top);
   }, { passive: false });
   frame.addEventListener('pointerdown', (event) => {
-    if (event.target === reset) return;
+    const target = /** @type {Node} */ (event.target);
+    if (tools.contains(target) || message.contains(target) || menu.contains(target)) return;
+    closeMenu();
+    pressed = { x: event.clientX, y: event.clientY };
+    if (editing.pointerdown(event)) return;
     let last = event;
     frame.setPointerCapture(event.pointerId);
     const move = (/** @type {PointerEvent} */ e) => {
@@ -226,4 +438,70 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     event.preventDefault();
   });
   reset.addEventListener('click', fit);
+  // The drag captures the pointer, so ask what is under it rather than trusting the event's target.
+  const nodeAt = (/** @type {MouseEvent} */ event) => boxes.indexOf(/** @type {HTMLElement} */ (
+    document.elementFromPoint(event.clientX, event.clientY)?.closest('.gv-node')));
+  // Double left-click follows a node's link.
+  frame.addEventListener('dblclick', (event) => {
+    const index = nodeAt(event);
+    const link = index < 0 ? undefined : links[keyOf(nodes[index])];
+    if (index < 0 || !keyOf(nodes[index])) return;
+    if (!link) {
+      notice(options.edit ? 'Not linked yet. Double right-click the node to link it.'
+        : 'No blueprint is linked to this node. Fork this blueprint to link your own.');
+      return;
+    }
+    const address = `/blueprint/${encodeURIComponent(link.slug)}`;
+    // The message keeps a plain link, for browsers that block the new tab.
+    const open = /** @type {HTMLAnchorElement} */ (el('', link.title, 'a'));
+    open.href = address;
+    open.target = '_blank';
+    open.rel = 'noopener';
+    notice('Linked blueprint: ', open);
+    window.open(address, '_blank', 'noopener');
+  });
+  // Browsers have no double right-click event, so count two on one node, close in time and place.
+  let last = { index: -1, at: 0, x: 0, y: 0 };
+  frame.addEventListener('contextmenu', (event) => {
+    const index = nodeAt(event);
+    const again = index >= 0 && index === last.index && event.timeStamp - last.at < 500
+      && Math.hypot(event.clientX - last.x, event.clientY - last.y) < 6;
+    last = { index: again ? -1 : index, at: event.timeStamp, x: event.clientX, y: event.clientY };
+    closeMenu();
+    if (again) return raw.show(nodes[index], editing.dirty());
+    // A right-drag pans; only a click in place opens the menu.
+    if (index >= 0 && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 6) openMenu(nodes[index], event);
+  });
+
+  // The editor's right-click menu on operator nodes.
+  const menu = el('gv-menu');
+  menu.hidden = true;
+  frame.append(menu);
+  let pressed = { x: 0, y: 0 };
+  const closeMenu = () => { menu.hidden = true; };
+  const openMenu = (/** @type {GraphNode} */ node, /** @type {MouseEvent} */ event) => {
+    const offers = conversions(node);
+    if (!offers) return;
+    menu.replaceChildren();
+    const section = (/** @type {string} */ title, /** @type {{ id: string, label: string }[]} */ entries,
+      /** @type {string} */ prefix, /** @type {typeof convertType} */ convert) => {
+      if (!entries.length) return;
+      menu.append(el('gv-menu-title', title));
+      for (const { id, label } of entries) {
+        const item = el('gv-menu-item', `${prefix}${label}`, 'button');
+        item.setAttribute('type', 'button');
+        item.addEventListener('click', () => { closeMenu(); editing.change(convert(editing.content(), node.name, id)); });
+        menu.append(item);
+      }
+    };
+    section('Convert operator', offers.operators, 'Convert to ', convertOperator);
+    section('Pin conversions', offers.types, 'To ', convertType);
+    menu.hidden = false;
+    // Just clear of the pointer, so a second right-click still lands on the node.
+    const r = frame.getBoundingClientRect();
+    menu.style.left = `${Math.max(0, Math.min(event.clientX - r.left + 8, frame.clientWidth - menu.offsetWidth - 4))}px`;
+    menu.style.top = `${Math.max(0, Math.min(event.clientY - r.top + 8, frame.clientHeight - menu.offsetHeight - 4))}px`;
+  };
+  frame.addEventListener('wheel', (event) => { if (!menu.contains(/** @type {Node} */ (event.target))) closeMenu(); }, { passive: true });
+  frame.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeMenu(); });
 }

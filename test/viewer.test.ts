@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { look, pinTip, replication, usesReplicated, words } from '../public/js/viewer/kinds.js';
-import { parseNodes } from '../public/js/viewer/parse.js';
+import { linkKey, parseNodes } from '../public/js/viewer/parse.js';
+import { angled } from '../public/js/viewer/wires.js';
 import { created, post, registered, setup } from './helpers.ts';
 
 const sample = readFileSync(new URL('./fixtures/function-pure.txt', import.meta.url), 'utf8');
@@ -63,6 +64,25 @@ test('variables the author lists are marked replicated', () => {
   assert.equal(usesReplicated(node, ''), false);
 });
 
+test('each node keeps its own block, nested objects included', () => {
+  const nodes = parseNodes('Begin Object Name="A"\n   Begin Object Name="Sub"\n   End Object\nEnd Object\nBegin Object Name="B"\n   NodePosX=1\nEnd Object\n');
+  assert.equal(nodes[0].raw, 'Begin Object Name="A"\n   Begin Object Name="Sub"\n   End Object\nEnd Object');
+  assert.equal(nodes[1].raw, 'Begin Object Name="B"\n   NodePosX=1\nEnd Object');
+});
+
+test('angled wires use straight runs and 45 degree diagonals', () => {
+  const at = (x: number, y: number) => ({ x, y });
+  assert.equal(angled(at(0, 0), at(200, 50)), 'M 0 0 L 134 0 L 184 50 L 200 50');
+  assert.equal(angled(at(0, 0), at(82, 200)), 'M 0 0 L 16 0 L 66 50 L 66 200 L 82 200');
+  assert.equal(angled(at(100, 0), at(0, 80)), 'M 100 0 L 116 0 L 116 40 L -16 40 L -16 80 L 0 80');
+});
+
+test('calls and casts have a link key', () => {
+  const nodes = parseNodes('Begin Object Class=/Script/BlueprintGraph.K2Node_DynamicCast Name="C"\n   TargetType="/Script/Engine.BlueprintGeneratedClass\'/Game/BP_Door.BP_Door_C\'"\nEnd Object\n'
+    + 'Begin Object Class=/Script/BlueprintGraph.K2Node_CallFunction Name="F"\n   FunctionReference=(MemberParent="/Script/CoreUObject.Class\'/Script/Engine.GameplayStatics\'",MemberName="GetGameState")\nEnd Object\n');
+  assert.deepEqual(nodes.map(linkKey), ['cast:BP_Door', 'call:GameplayStatics.GetGameState']);
+});
+
 test('names split into words', () => {
   assert.equal(words('K2_GetActorLocation'), 'Get Actor Location');
   assert.equal(words('IsAIControlled'), 'Is AI Controlled');
@@ -76,4 +96,10 @@ test('the replicated variables field is saved and reaches the graph', async () =
   await c.post(`/blueprint/${slug}/edit`, post({ base_version: '1', replicated: 'Score' }));
   assert.match((await c.get(`/embed/${slug}`)).body, /data-replicated="Score"/);
   await close();
+});
+
+test('the viewer modules load together', async () => {
+  // Catches a missing export, which type checking does not see in these files.
+  const viewer = await import(new URL('../public/js/viewer/main.js', import.meta.url).href);
+  assert.equal(typeof viewer.mount, 'function');
 });

@@ -9,8 +9,12 @@
 .gv:active { cursor: grabbing; }
 .gv-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .gv-wires { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; fill: none; pointer-events: none; }
-.gv-reset { position: absolute; top: 8px; right: 8px; padding: 4px 10px; border: 1px solid #555; border-radius: 6px;
-  background: #1c1c1ccc; color: #ddd; cursor: pointer; font: inherit; }
+.gv-tools { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+.gv-tool { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid #555; border-radius: 6px;
+  background: #1c1c1ccc; color: #ddd; cursor: pointer; }
+.gv-tool:hover { border-color: #999; color: #fff; }
+.gv-tool[hidden] { display: none; }
+.gv-tool svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 
 .gv-node { position: absolute; box-sizing: border-box; white-space: nowrap; }
 .gv-node.gv-node, .gv-variable { background: rgb(14 16 15 / .9); border: 1px solid #0a0a0a; border-radius: 10px;
@@ -108,3 +112,53 @@
   background: #2a2a2a; border: 1px solid #555; border-radius: 4px; color: #ddd; font-size: 13.33px; }
 .gv-bubble::after { content: ''; position: absolute; left: 10px; top: 100%; border: 6px solid transparent; border-top-color: #555; border-bottom: 0; }
 .gv-replicated { position: absolute; right: -14px; top: -14px; width: 32px; height: 32px; background: url(../img/engine/Replicated.png) center / contain no-repeat; }
+
+.gv-raw { width: min(900px, 92vw); padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); color: inherit; text-align: left; }
+.gv-raw::backdrop { background: rgb(0 0 0 / .6); }
+.gv-raw strong { display: block; margin-bottom: 8px; }
+.gv-raw textarea { display: block; width: 100%; height: 50vh; margin-bottom: 10px; box-sizing: border-box; }
+
+.gv-wires path { stroke-linejoin: round; }
+.gv-watermark { position: absolute; right: 16px; bottom: 8px; pointer-events: none; font-size: 34px; font-weight: 700;
+  letter-spacing: .02em; color: rgb(255 255 255 / .16); }
+
+.gv-link { position: absolute; right: -9px; bottom: -9px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: #1c1c1c; border: 1px solid #22d3ee; color: #22d3ee; }
+.gv-link svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.gv-raw-settings:not(:empty) { margin-bottom: 10px; }
+.gv-raw-settings .gv-raw-link { display: inline-block; margin-bottom: 8px; }
+.gv-raw-form .wide { flex: 1; min-width: 180px; }
+
+/* SET sits between the two execution pins. */
+.gv-set .gv-header { justify-content: center; align-items: center; min-height: 30px; padding: 0 10px; }
+.gv-set .gv-body { position: relative; margin-top: -30px; }
+.gv-set { min-width: 140px; }
+
+.gv-tool.gv-on { border-color: #22d3ee; color: #22d3ee; }
+.gv-tool:disabled { opacity: .4; cursor: default; }
+.gv-node { cursor: move; }
+.gv-node.gv-comment { cursor: grab; }
+.gv-comment .gv-title { cursor: move; }
+.gv-editing .gv-pin, .gv-editing .gv-knot .gv-dot { cursor: crosshair; }
+.gv-node.gv-node.gv-selected { box-shadow: 0 0 0 1px #ffc53d, 0 0 0 3px #e08a00, 0 0 6px 3px rgb(235 162 10 / .45); }
+.gv-node.gv-variable.gv-selected { border-radius: 17px; }
+.gv-from { outline: 2px dashed #22d3ee; outline-offset: 2px; }
+.gv-wires .gv-pending { stroke: #fff; stroke-width: 2; stroke-dasharray: 6 4; }
+.gv-notice { position: absolute; left: 12px; bottom: 12px; max-width: 70%; padding: 6px 12px; border: 1px solid #555; border-radius: 6px;
+  background: #1c1c1cf2; color: #eee; font-size: 13px; }
+.gv-notice[hidden] { display: none; }
+.gv-notice a { color: #22d3ee; }
+.gv-help { width: min(560px, 92vw); }
+.gv-help dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0 0 16px; }
+.gv-help dt { font-weight: 600; }
+.gv-help dd { margin: 0; opacity: .8; }
+
+/* Right-click menu, as the editor draws it. */
+.gv-menu { position: absolute; z-index: 30; min-width: 210px; max-height: calc(100% - 8px); overflow-y: auto; padding: 4px 0;
+  background: #242424; border: 1px solid #000; box-shadow: 0 6px 18px rgba(0, 0, 0, .6); cursor: default; }
+.gv-menu[hidden] { display: none; }
+.gv-menu-title { display: flex; align-items: center; gap: 8px; padding: 6px 12px 3px; color: #7c7c7c; font-size: 10px; text-transform: uppercase; }
+.gv-menu-title::after { content: ''; flex: 1; border-top: 1px solid #3a3a3a; }
+.gv-menu-item { display: block; width: 100%; padding: 5px 22px; border: 0; border-radius: 0; background: none; color: #d8d8d8;
+  font: inherit; font-size: 12px; text-align: left; white-space: nowrap; cursor: pointer; }
+.gv-menu-item:hover, .gv-menu-item:focus-visible { background: #0e6fd0; color: #fff; }

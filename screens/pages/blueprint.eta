@@ -24,14 +24,19 @@
 <p class="engine">Needs Unreal Engine <b><%= it.engine %></b> or newer. Pasting into an older engine can drop nodes or pins.<% if (it.engine !== bp.ue_version) { %> The author chose <%= bp.ue_version %>, but the text uses something newer.<% } %></p>
 
 <div class="row actions-bar">
+  <% const star = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg>'; %>
+  <% const fork = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 5.5v1.2c0 1 .8 1.8 1.8 1.8h4.4c1 0 1.8-.8 1.8-1.8V5.5M8 8.5v2M4 1.8a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM12 1.8a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM8 10.600a1.8 1.8 0 1 0 0 3.600 1.8 1.8 0 0 0 0-3.6z"/></svg>'; %>
+  <% if (!account) { %><a class="btn ghost count" href="/register" title="Create an account to star" aria-label="<%= bp.stars %> stars. Create an account to star."><%~ star %><span><%= bp.stars %></span></a><% } %>
   <% if (account) { %>
     <form class="row" method="post" action="<%= base %>/star"><%~ csrf %>
       <% if (it.categories.length) { %><select name="category_id" aria-label="Star category"><option value="">No category</option><% it.categories.forEach((c) => { %><option value="<%= c.id %>" <%= it.starred && it.starred.category_id === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %></select><% } %>
-      <button class="btn <%= it.starred ? '' : 'ghost' %>"><%= it.starred ? (it.categories.length ? 'Starred: move' : 'Starred') : 'Star' %></button>
+      <% const starLabel = it.starred ? (it.categories.length ? 'Starred: move to the chosen category' : 'Starred') : 'Star'; %>
+      <button class="btn count <%= it.starred ? 'on' : 'ghost' %>" title="<%= starLabel %>" aria-label="<%= starLabel %>, <%= bp.stars %> stars"><%~ star %><span><%= bp.stars %></span></button>
       <% if (it.starred) { %><button class="btn ghost" name="action" value="remove">Unstar</button><% } %>
     </form>
   <% } %>
-  <% if (it.user) { %><form method="post" action="<%= base %>/fork"><%~ csrf %><button class="btn ghost">Fork</button></form><% } %>
+  <% if (it.user) { %><form method="post" action="<%= base %>/fork"><%~ csrf %><button class="btn ghost count" title="Fork" aria-label="Fork, <%= bp.forks %> forks"><%~ fork %><span><%= bp.forks %></span></button></form><% } %>
+  <% if (!it.user) { %><a class="btn ghost count" href="/register" title="Create an account to fork" aria-label="<%= bp.forks %> forks. Create an account to fork."><%~ fork %><span><%= bp.forks %></span></a><% } %>
   <% if (bp.isOwner && bp.forked_from && it.categories.length) { %>
     <form class="row" method="post" action="<%= base %>/fork-category"><%~ csrf %>
       <select name="category_id" aria-label="Fork category"><option value="">No category</option><% it.categories.forEach((c) => { %><option value="<%= c.id %>" <%= bp.fork_category_id === c.id ? 'selected' : '' %>><%= c.name %></option><% }) %></select>
@@ -48,7 +53,7 @@
 
 <textarea id="graph-source" hidden readonly><%= it.version.content %></textarea>
 <div class="graph-box">
-  <div id="graph" data-height="600" data-replicated="<%= it.bp.replicated %>"></div>
+  <div id="graph" data-height="600" data-type="<%= it.bp.type %>" data-replicated="<%= it.bp.replicated %>" data-repnotify="<%= it.bp.repnotify %>" data-links="<%= JSON.stringify(it.nodeLinks) %>"<% if (bp.canEdit) { %> data-edit="<%= base %>/node" data-csrf="<%= it.csrf %>"<% } %><% if (bp.canEdit && it.version.version === bp.current_version) { %> data-save="<%= base %>/graph" data-base="<%= bp.current_version %>"<% } %>></div>
   <div id="graph-resize" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Drag or use arrow keys to change graph height"></div>
 </div>
 <div class="row">
@@ -60,13 +65,17 @@
 <% if (bp.effective_rank < 2 && !bp.hidden_at) { %>
   <details class="embed"><summary>Embed or share</summary>
     <label class="hint">Embed code
-      <textarea rows="2" class="code" readonly data-select><iframe src="<%= it.config.baseUrl %>/embed/<%= bp.slug %>" width="100%" height="480" style="border:0" loading="lazy" title="Unreal graph"></iframe></textarea>
+      <textarea rows="2" class="code" readonly data-select><iframe src="<%= it.config.baseUrl %>/embed/<%= bp.slug %>" width="100%" height="480" style="border:0" loading="lazy" allowfullscreen title="Unreal graph"></iframe></textarea>
     </label>
     <label class="hint">Link (shows a preview card in Discord)
       <input class="wide" readonly data-select value="<%= it.config.baseUrl %>/blueprint/<%= bp.slug %>">
     </label>
   </details>
 <% } %>
+
+<details class="panel raw-text"><summary>Raw text</summary>
+  <textarea class="code" rows="18" readonly spellcheck="false" aria-label="Raw blueprint text"><%= it.version.content %></textarea>
+</details>
 
 <% if (it.description) { %><article class="panel prose"><%~ it.description %></article><% } %>
 
@@ -78,27 +87,35 @@
     <% it.images.forEach((image) => { %>
       <figure>
         <a href="<%= base %>/images/<%= image.id %>" target="_blank" rel="noopener"><img src="<%= base %>/images/<%= image.id %>" alt="Screenshot for <%= bp.title %>" loading="lazy"></a>
-        <% if (bp.canEdit) { %><form method="post" action="<%= base %>/images/<%= image.id %>/delete"><%~ csrf %><button class="btn danger small">Remove</button></form><% } %>
+        <% if (bp.canEdit) { %><input class="wide" readonly data-select aria-label="Text to show this image in the description" value="![screenshot](<%= base %>/images/<%= image.id %>)">
+        <form method="post" action="<%= base %>/images/<%= image.id %>/delete"><%~ csrf %><button class="btn danger small">Remove</button></form><% } %>
       </figure>
     <% }) %>
   </div>
   <% if (bp.canEdit && account) { %>
     <form class="row" method="post" enctype="multipart/form-data" action="<%= base %>/images"><%~ csrf %>
       <input type="file" name="image" accept="image/png,image/jpeg,image/webp" required aria-label="Image">
-      <button class="btn ghost">Upload image</button><span class="hint">PNG, JPEG or WebP up to 1 MB, six at most.</span>
+      <button class="btn ghost">Upload image</button><span class="hint">PNG, JPEG or WebP up to 1 MB, five at most (<%= it.images.length %> used). To show one in the description, use Edit, then Insert.</span>
     </form>
+  <% } else if (bp.canEdit) { %>
+    <p class="hint">Guests cannot upload images. <a href="/register">Save your account</a> to add up to five.</p>
   <% } %>
 </section>
 <% } %>
 
 <% const s = it.summary; %>
-<% if (s.variables.length || s.functions.length || s.events.length || s.assets.length || s.modules.length) { %>
+<% const linked = (key) => Object.hasOwn(it.nodeLinks, key) ? it.nodeLinks[key] : null; %>
+<% const plain = (n) => n.replace(/[ _]/g, '').toLowerCase(); %>
+<% const listed = (list, name) => String(list).split(',').some((n) => plain(n) === plain(name)); %>
+<% if (s.macros.length || s.casts.length || s.variables.length || s.functions.length || s.events.length || s.assets.length || s.modules.length) { %>
 <section class="panel">
   <h2>What this graph needs</h2>
   <div class="needs">
-    <% if (s.variables.length) { %><div><h3>Variables</h3><ul><% s.variables.forEach((v) => { %><li><code><%= v.name %></code> <span class="hint"><%= v.type %> · <%= v.get %> get, <%= v.set %> set</span></li><% }) %></ul></div><% } %>
+    <% if (s.variables.length) { %><div><h3>Variables</h3><ul><% s.variables.forEach((v) => { %><li><code><%= v.name %></code> <span class="hint"><%= v.type %> · <%= v.get %> get, <%= v.set %> set</span><% if (listed(it.bp.replicated, v.name)) { %><% if (listed(it.bp.repnotify, v.name)) { %> <span class="hint">· RepNotify</span> <code>OnRep_<%= v.name %></code><% const to = linked('notify:' + v.name); if (to) { %> <a href="/blueprint/<%= to.slug %>" target="_blank" rel="noopener"><%= to.title %> ↗</a><% } %><% } else { %> <span class="hint">· Replicated</span><% } %><% } %></li><% }) %></ul></div><% } %>
     <% if (s.events.length) { %><div><h3>Events</h3><ul><% s.events.forEach((e) => { %><li><code><%= e %></code></li><% }) %></ul></div><% } %>
-    <% if (s.functions.length) { %><div><h3>Functions called</h3><ul><% s.functions.forEach((f) => { %><li><code><%= f.name %></code><% if (f.uses > 1) { %> <span class="hint">× <%= f.uses %></span><% } %></li><% }) %></ul></div><% } %>
+    <% if (s.functions.length) { %><div><h3>Functions called</h3><ul><% s.functions.forEach((f) => { %><li><code><%= f.name %></code><% if (f.uses > 1) { %> <span class="hint">× <%= f.uses %></span><% } %><% const to = linked('call:' + f.name); if (to) { %> <a href="/blueprint/<%= to.slug %>" target="_blank" rel="noopener"><%= to.title %> ↗</a><% } %></li><% }) %></ul></div><% } %>
+    <% if (s.macros.length) { %><div><h3>Macros used</h3><ul><% s.macros.forEach((f) => { %><li><code><%= f.name %></code><% if (f.uses > 1) { %> <span class="hint">× <%= f.uses %></span><% } %><% const to = linked('macro:' + f.name); if (to) { %> <a href="/blueprint/<%= to.slug %>" target="_blank" rel="noopener"><%= to.title %> ↗</a><% } %></li><% }) %></ul></div><% } %>
+    <% if (s.casts.length) { %><div><h3>Casts to</h3><ul><% s.casts.forEach((f) => { %><li><code><%= f.name %></code><% if (f.uses > 1) { %> <span class="hint">× <%= f.uses %></span><% } %><% const to = linked('cast:' + f.name); if (to) { %> <a href="/blueprint/<%= to.slug %>" target="_blank" rel="noopener"><%= to.title %> ↗</a><% } %></li><% }) %></ul></div><% } %>
     <% if (s.assets.length) { %><div><h3>Project assets</h3><ul><% s.assets.forEach((a) => { %><li><code><%= a %></code></li><% }) %></ul></div><% } %>
     <% if (s.modules.length) { %><div><h3>Modules and plugins</h3><ul><% s.modules.forEach((m) => { %><li><code><%= m %></code></li><% }) %></ul></div><% } %>
   </div>
