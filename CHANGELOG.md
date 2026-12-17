@@ -8,6 +8,8 @@
 - Wiring two different types, such as an integer to a string, adds the conversion node for you.
 - Start a material graph or a Widget Blueprint from the Create page.
 - Widget Blueprints have a Designer: add or paste widgets, drag them into place, and use them as variables in the graph.
+- Images from other sites in descriptions and bios show as links, so those sites no longer see who reads them.
+- Google sign-in checks Google's signature on every sign-in.
 
 ## 0.3.0: graph viewer and editor (2026-12-17)
 

@@ -18,8 +18,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     baseUrl: (env.BASE_URL || `http://localhost:${port}`).replace(/\/$/, ''),
     // A random development secret only invalidates forms opened before a restart.
     secret: env.SECRET || randomBytes(32).toString('hex'),
-    trustProxy: env.TRUST_PROXY === 'true',
+    // "true" trusts any hop (only safe if the port is not reachable directly); a comma list trusts just those proxies.
+    trustProxy: !env.TRUST_PROXY || env.TRUST_PROXY === 'false' ? false
+      : env.TRUST_PROXY === 'true' ? true : env.TRUST_PROXY.split(',').map((ip) => ip.trim()).filter(Boolean),
     rateLimit: env.RATE_LIMIT !== 'off',
+    // info also logs every request; pino rejects unknown levels at startup.
+    logLevel: env.LOG_LEVEL || 'warn',
     dataDir,
     dbPath: join(dataDir, 'blueprinthub.db'),
     uploadDir: join(dataDir, 'uploads'),
