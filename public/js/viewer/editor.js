@@ -1,5 +1,7 @@
 // The mouse and keyboard side of editing. The changes themselves are in edit.js.
+import { takesNodes } from './catalog.js';
 import { connect, disconnect, moveNodes, pasteNodes, removeNodes, setValue } from './edit.js';
+import { palette } from './palette.js';
 import { button, el, SVG, tool } from './ui.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
@@ -11,7 +13,7 @@ const GRID = 16;
  *   frame: HTMLElement, holder: HTMLElement, wires: SVGElement, content: string,
  *   save?: { action: string, csrf: string, base: string },
  *   whole: (content: string) => string, changed: () => boolean, session: { saved: boolean },
- *   local?: boolean, fit: () => void,
+ *   local?: boolean, fit: () => void, type: string,
  *   view: () => { scale: number, x: number, y: number },
  *   nodes: () => GraphNode[], boxes: () => HTMLElement[],
  *   show: (content: string) => void, notice: (text: string) => void,
@@ -56,6 +58,7 @@ export function editor(graph) {
   };
 
   const toggle = tool('gv-edit', 'edit', 'Edit graph');
+  const create = tool('gv-add', 'add', 'Add node (right-click empty space)');
   const paste = tool('gv-paste', 'paste', 'Paste nodes (Ctrl+V)');
   const undo = tool('gv-undo', 'undo', 'Undo (Ctrl+Z)');
   const redo = tool('gv-redo', 'redo', 'Redo (Ctrl+Y)');
@@ -65,6 +68,8 @@ export function editor(graph) {
     const nodes = graph.nodes();
     for (const [i, box] of graph.boxes().entries()) box.classList.toggle('gv-selected', selected.has(nodes[i].name));
     for (const item of [paste, undo, redo, save]) item.hidden = !on;
+    // Always there for those who may edit: it is how an empty graph is started.
+    create.hidden = !canEdit || !takesNodes(graph.type);
     toggle.hidden = !canEdit || local;
     if (local) save.hidden = true;
     undo.disabled = !undone.length;
@@ -120,6 +125,39 @@ export function editor(graph) {
     for (const name of result.names) selected.add(name);
     commit(result.content);
   };
+
+  // New nodes go where the graph was right-clicked, else near the middle of what is on screen.
+  /** @type {{ x: number, y: number } | null} */
+  let spot = null;
+  const insert = (/** @type {string} */ node) => {
+    const r = frame.getBoundingClientRect();
+    const at = spot ?? { x: r.left + frame.clientWidth / 3, y: r.top + frame.clientHeight / 3 };
+    let { x, y } = point(at.x, at.y);
+    x = Math.round(x / GRID) * GRID;
+    y = Math.round(y / GRID) * GRID;
+    // Not on top of another node: step to the right of whatever is there.
+    const covered = () => graph.nodes().flatMap((n, i) => {
+      const box = graph.boxes()[i];
+      if (box.classList.contains('gv-comment')) return [];
+      const [right, bottom] = [n.x + box.offsetWidth, n.y + box.offsetHeight];
+      return x < right + GRID && x + GRID * 12 > n.x && y < bottom + GRID && y + GRID * 6 > n.y ? [right] : [];
+    });
+    for (let over = covered(); over.length; over = covered()) x = Math.ceil((Math.max(...over) + GRID * 2) / GRID) * GRID;
+    const result = pasteNodes(content, node, x, y);
+    if (result.error) return notice(result.error);
+    on = true;
+    selected.clear();
+    for (const name of result.names) selected.add(name);
+    commit(result.content);
+    frame.focus();
+  };
+  const nodes = palette(graph.type, insert, () => content);
+  holder.append(nodes.dialog);
+  const choose = (/** @type {{ x: number, y: number } | null} */ at) => {
+    spot = at;
+    nodes.open();
+  };
+  create.addEventListener('click', () => choose(null));
 
   // For browsers that will not hand a web page the clipboard: paste into a box.
   const dialog = /** @type {HTMLDialogElement} */ (el('gv-raw', '', 'dialog'));
@@ -395,7 +433,9 @@ export function editor(graph) {
   }
 
   return {
-    buttons: [toggle, paste, undo, redo, save],
+    buttons: [toggle, create, paste, undo, redo, save],
+    /** A right-click on empty space; `at` is where on screen. */
+    addAt(/** @type {{ x: number, y: number }} */ at) { if (!create.hidden) choose(at); },
     mark,
     dirty,
     content: () => content,

@@ -1,6 +1,6 @@
 <% layout('/partials/layout', { graph: true }) %>
 <% const v = it.values; const sel = (a, b) => String(a) === String(b) ? 'selected' : ''; const edit = it.mode === 'edit'; %>
-<h1><%= edit ? 'Edit blueprint' : 'Paste your blueprint' %></h1>
+<h1><%= edit ? 'Edit blueprint' : 'New blueprint' %></h1>
 <% if (it.error) { %><p class="alert" role="alert"><%= it.error %></p><% } %>
 <% if (it.conflict) { %><p><a href="/blueprint/<%= it.slug %>" target="_blank" rel="noopener">Open version <%= it.conflict %> in a new tab</a></p><% } %>
 

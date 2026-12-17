@@ -11,6 +11,7 @@ One blueprint nests its event graphs, functions, macros and widget Designer (`gr
 the README has screenshots in `docs/screenshots/` (retake them when those pages change).
 
 ## Not verified
+- Nodes from the Add node menu (Blueprint and material, `catalog.js`) have not been pasted into Unreal. The material result node in particular may be skipped by Unreal.
 - Widget Designer text was only tested with a hand-written sample. Paste a real Hierarchy copy from UE 5.9,
   and a real function graph with its entry node.
 - Graphs edited or converted here have not been pasted back into Unreal. Do this first.

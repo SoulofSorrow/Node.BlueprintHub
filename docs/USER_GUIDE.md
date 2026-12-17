@@ -37,7 +37,9 @@ Owners and collaborators get a pencil icon on the graph (Fork someone else's blu
 
 - Drag a node (or a comment by its title) to move it; this works without the pencil, and anyone can do it for their own view. Click or Shift+click to select; Delete removes.
 - Drag from one pin to another to connect. For nodes far apart, Shift+click the first pin, pan or zoom, and Shift+click the second (Esc cancels). Alt+click a pin to break its wires.
-- Copy nodes in Unreal, then press Ctrl+V over the graph or use the paste icon. You cannot create nodes from a menu.
+- Right-click empty space, or press **+**, to add a node. Search by name; variables, events, parameters and comments ask for a name or value first. You can start a whole graph this way on the **Create** page, without Unreal.
+- The menu holds common Blueprint and material nodes only. A graph is one kind or the other: once it holds a node, the menu offers that kind. For any other node, copy it in Unreal and press Ctrl+V over the graph or use the paste icon.
+- A variable added here does not exist in your project yet: after pasting into Unreal, create it from the node's right-click menu. A material's result node shows where values go; Unreal already has its own, so wire that one after pasting.
 - Ctrl+Z and Ctrl+Y undo and redo. The save icon (Ctrl+S) stores a new version; older versions stay in History.
 
 The "?" icon lists every control.

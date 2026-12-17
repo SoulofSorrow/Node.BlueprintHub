@@ -346,7 +346,9 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   const tools = el('gv-tools');
   tools.append(wireButton, reset, snapshot, full, help);
   // The graph's kind in the corner, as the editor writes it.
-  const mark = el('gv-watermark', (options.type ?? 'blueprint').replace(/-/g, ' ').toUpperCase());
+  const kindName = () => (nodes.some((n) => n.cls.startsWith('MaterialGraphNode')) ? 'material' : options.type ?? 'blueprint')
+    .replace(/-/g, ' ').toUpperCase();
+  const mark = el('gv-watermark', kindName());
   mark.setAttribute('aria-hidden', 'true');
   frame.append(mark, world, tools);
   const links = options.links ?? {};
@@ -510,7 +512,7 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
 
   let current = content;
   const editing = editor({
-    frame, holder, wires, content, save: options.save, local: options.local, fit, notice,
+    frame, holder, wires, content, save: options.save, local: options.local, fit, notice, type: options.type ?? 'blueprint',
     whole: options.whole ?? ((text) => text),
     changed: options.changed ?? (() => current !== content),
     session: options.session ?? { saved: false },
@@ -518,6 +520,7 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     show: (next) => {
       current = next;
       nodes = parseNodes(next).slice(0, MAX_NODES);
+      mark.textContent = kindName();
       draw();
       apply();
       options.onChange?.(next);
@@ -621,6 +624,15 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     if (again) return raw.show(nodes[index], editing.dirty());
     // A right-drag pans; only a click in place opens the menu.
     if (index >= 0 && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) < 6) openMenu(nodes[index], event);
+  });
+
+  // A right-click on empty space adds a node there. Read on release, so a right-drag still pans.
+  frame.addEventListener('pointerup', (event) => {
+    if (event.button !== 2 || Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) >= 6) return;
+    if (tools.contains(/** @type {Node} */ (event.target)) || nodeAt(event) >= 0) return;
+    // After the browser's own context menu event, which would otherwise land in the new window.
+    const at = { x: event.clientX, y: event.clientY };
+    setTimeout(() => editing.addAt(at));
   });
 
   // The editor's right-click menu on operator nodes.

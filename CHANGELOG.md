@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Build a graph in the browser without opening Unreal: right-click the graph or press + to add nodes, then wire them.
+- A starter set of Blueprint and material nodes; anything else can still be pasted from Unreal.
+
 ## 0.3.0: graph viewer and editor (2026-12-17)
 
 - Our own graph viewer, drawn like Unreal's: node shapes, colours, icons, pins, comments and enum names.

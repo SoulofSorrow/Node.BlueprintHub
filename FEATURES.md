@@ -52,5 +52,6 @@
 - Right-click operator nodes to convert the comparison or the pin type
 - Tick and untick bool checkboxes on nodes with one click
 - Edit the value of an unwired pin in place; engine enums are dropdowns
+- Add node menu: start a Blueprint or material graph in the browser from a starter set of nodes
 - Graph editor: move, wire, delete and paste nodes, undo and redo, save as a new version
 - "?" button listing the controls

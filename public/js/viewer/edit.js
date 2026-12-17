@@ -63,11 +63,14 @@ function wiring(/** @type {string} */ content) {
 }
 
 const NUMBERS = ['real', 'float', 'double'];
+/** Pin categories only material graphs use; which values fit there is left to the editor's compiler. */
+const MATERIAL_PINS = ['', 'required', 'optional', 'mask', 'materialinput'];
 
 /** Why two pins cannot be wired, or empty if they can. */
 export function whyNot(/** @type {Pin} */ a, /** @type {Pin} */ b) {
   if (a.output === b.output) return 'Wire an output to an input.';
   if (a.category === 'wildcard' || b.category === 'wildcard') return '';
+  if (MATERIAL_PINS.includes(a.category) && MATERIAL_PINS.includes(b.category)) return '';
   if ((a.category === 'exec') !== (b.category === 'exec')) return 'Execution pins only connect to execution pins.';
   const same = a.category === b.category || (NUMBERS.includes(a.category) && NUMBERS.includes(b.category));
   if (!same) return `A ${a.category} pin does not fit a ${b.category} pin.`;

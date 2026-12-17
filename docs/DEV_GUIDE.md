@@ -81,6 +81,12 @@ operation rewrites only the `LinkedTo`, position and name lines it must, so ever
 understand survives and the result still pastes into Unreal. `editor.js` holds the mouse and keyboard side.
 The type rules in `whyNot` are deliberately simple; Unreal has the final say when the nodes are pasted.
 
+**New nodes are clipboard text too** (`public/js/viewer/catalog.js`, window in `palette.js`). Each entry writes
+one `Begin Object` block and goes through `pasteNodes`, so names, ids and undo work as for a paste. Unreal
+fills in pins from the function or class a node names, so only the pins worth wiring are written. Macros
+(For Loop and friends) are left out: their reference holds engine asset ids we have not checked. Material pins
+have their own categories, and `whyNot` accepts any output to any input between them.
+
 **One parser for page and server** (`public/js/viewer/parse.js`, re-exported by `functions/graph.ts`). The
 summary, diff, thumbnail and asset matching read the same nodes as the viewer. Keep its regexes
 linear: the input is whatever someone pasted (there is a timing test). The engine-version table is short on

@@ -99,8 +99,17 @@ const DISPATCHERS = /** @type {Record<string, string>} */ ({
   K2Node_RemoveDelegate: 'Unbind Event from', K2Node_ClearDelegate: 'Unbind all Events from',
 });
 
+/** A material node is named after the expression inside it, or the value or parameter that expression holds. */
+function materialLook(/** @type {GraphNode} */ node) {
+  const cls = node.lines.map((l) => /^Begin Object Class=\S*\.MaterialExpression(\w+)/.exec(l)?.[1]).find(Boolean) ?? '';
+  const parameter = property(node, 'ParameterName');
+  const title = parameter || (cls === 'Constant' ? String(Number(property(node, 'R')) || 0) : words(cls.replace('3Vector', ' Colour')));
+  return /** @type {Look} */ ({ shape: 'node', title: title || 'Material', subtitle: parameter ? words(cls) : '', tone: 'other' });
+}
+
 /** @returns {Look} */
 export function look(/** @type {GraphNode} */ node) {
+  if (node.cls === 'MaterialGraphNode' || node.cls === 'MaterialGraphNode_Root') return materialLook(node);
   if (node.cls === 'EdGraphNode_Comment') {
     return { shape: 'comment', title: unescape(property(node, 'NodeComment')) };
   }

@@ -44,7 +44,7 @@ if (holder && field && form) {
     const name = make('input', { value: graph.name, maxLength: 80, ariaLabel: 'Graph name', placeholder: 'Name, as in Unreal' });
     const remove = make('button', { type: 'button', className: 'btn ghost small part-remove', textContent: 'Remove' });
     const text = make('textarea', { rows: 8, spellcheck: false, className: 'code', value: graph.text,
-      ariaLabel: 'Graph text or code', placeholder: 'Paste nodes copied in Unreal, or a .h or .cpp file' });
+      ariaLabel: 'Graph text or code', placeholder: 'Add nodes on the graph, paste nodes copied in Unreal, or a .h or .cpp file' });
     const row = make('div', { className: 'row' });
     row.append(kind, name, remove);
     // Graphs are pasted onto a graph; the text is there for those who want it, and for designer and C++.
@@ -108,7 +108,7 @@ if (holder && field && form) {
     event.preventDefault();
     list.querySelector('.gv, textarea').focus();
   });
-  const hint = make('p', { className: 'hint', textContent: 'One blueprint holds all its graphs. In Unreal open each graph, select all, copy, click its box here and press Ctrl+V. C++ files go in their own boxes too.' });
+  const hint = make('p', { className: 'hint', textContent: 'Build a graph here with the + button, or bring your own. One blueprint holds all its graphs. In Unreal open each graph, select all, copy, click its box here and press Ctrl+V. C++ files go in their own boxes too.' });
   holder.append(list, add, hint);
   // Measured when drawn, so only once it is on the page.
   for (const box of list.children) box.draw();

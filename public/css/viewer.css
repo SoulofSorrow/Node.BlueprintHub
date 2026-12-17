@@ -169,6 +169,13 @@
   font: inherit; font-size: 12px; text-align: left; white-space: nowrap; cursor: pointer; }
 .gv-menu-item:hover, .gv-menu-item:focus-visible { background: #0e6fd0; color: #fff; }
 
+/* The "Add node" window. */
+.gv-palette { width: min(380px, 92vw); }
+.gv-palette input, .gv-palette select { width: 100%; box-sizing: border-box; margin-bottom: 8px; }
+.gv-palette-list { height: 45vh; overflow-y: auto; margin-bottom: 10px; background: #242424; border: 1px solid #000; }
+.gv-palette-list[hidden], .gv-palette-form[hidden] { display: none; }
+.gv-palette-none { padding: 12px; color: #aaa; font-size: 12px; }
+
 /* A blueprint with several graphs: list on the left, tabs and breadcrumb above, as the editor lays them out. */
 .gv-bp { display: grid; grid-template-columns: 200px minmax(0, 1fr); background: #1a1a1a; color: #d8d8d8;
   font: 13px/1.4 Roboto, "Segoe UI", system-ui, sans-serif; text-align: left; }
@@ -227,7 +234,7 @@
 .gv-marquee { position: absolute; border: 1px dashed #ddd; background: rgb(255 255 255 / .08); pointer-events: none; }
 .part-graph { margin-top: 8px; border-radius: 8px; overflow: hidden; }
 .part-graph[hidden] { display: none; }
-.part-graph.is-empty .gv::after { content: 'Click here, then press Ctrl+V to paste nodes from Unreal'; position: absolute; inset: 0;
+.part-graph.is-empty .gv::after { content: 'Right-click or press + to add a node, or click here and press Ctrl+V to paste from Unreal'; position: absolute; inset: 0;
   display: grid; place-items: center; padding: 20px; text-align: center; color: #aaa; font-size: 15px; pointer-events: none; }
 .part-graph .gv:focus { outline: 2px solid #22d3ee; outline-offset: -2px; }
 .part-raw { margin-top: 6px; }

@@ -19,6 +19,7 @@ See [FEATURES.md](FEATURES.md) and [CHANGELOG.md](CHANGELOG.md).
 ![A blueprint page showing the graph](docs/screenshots/3-view.png)
 
 **3. Edit in the browser.** The pencil adds paste, undo, redo and save.
+No Unreal at hand? Right-click the graph or press **+** to build a Blueprint or material graph node by node.
 
 ![The graph in edit mode](docs/screenshots/5-edit.png)
 
