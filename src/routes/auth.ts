@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { destroySession } from '../functions/sessions.ts';
 import { PENDING_MS, pendingCookie, pendingUser, useCode } from '../functions/two-factor.ts';
+import { sendVerification, verifyEmail } from '../functions/verification.ts';
 import { createGuest, getUser, googleSignIn, login, register, requestReset, resetPassword, type User } from '../functions/users.ts';
 import { safeEqual, token } from '../libs/crypto.ts';
 import { AppError, notFound } from '../libs/errors.ts';
@@ -75,6 +76,7 @@ export default function authRoutes(app: FastifyInstance, ctx: Ctx) {
   app.get('/register', (req, reply) => reply.page('pages/register', { title: 'Create account', values: {}, next: query(req).next }));
   app.post('/register', tight(5, '10 minutes'), (req, reply) => form(req, reply, 'pages/register', 'Create account', async (b) => {
     const id = await register(db, (b.username ?? '').trim(), (b.email ?? '').trim(), b.password ?? '', req.user);
+    await sendVerification(db, config, (await getUser(db, id))!);
     await signIn(ctx, req, reply, id);
     return reply.redirect(safeNext(b.next), 303);
   }));
@@ -88,6 +90,16 @@ export default function authRoutes(app: FastifyInstance, ctx: Ctx) {
     if (req.sid) await destroySession(db, req.sid);
     reply.clearCookie('bh_s', { path: '/' });
     return reply.redirect('/', 303);
+  });
+
+  app.get('/verify-email', tight(20, '10 minutes'), async (req, reply) => {
+    try {
+      await verifyEmail(db, query(req).token ?? '');
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      return reply.page('pages/error', { title: 'Email not confirmed', message: error.message, status: error.status }, error.status);
+    }
+    return reply.redirect(req.user ? '/portal/settings?verified=1' : '/login', 303);
   });
 
   app.get('/forgot', (_req, reply) => reply.page('pages/forgot', { title: 'Reset password', values: {} }));

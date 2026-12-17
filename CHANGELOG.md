@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Confirm your email address from the link we send, or from Settings; then you can also sign in with Google using that address.
 - Build a graph in the browser without opening Unreal: right-click the graph or press + to add nodes, then wire them.
 - Nodes wear Unreal's corner icons: interface calls and events, server-only, client-only and latent.
 - Search thousands of Blueprint and material nodes from Unreal 5.9 in the Add node menu.

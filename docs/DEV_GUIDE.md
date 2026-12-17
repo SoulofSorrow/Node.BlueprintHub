@@ -142,7 +142,7 @@ another site's source.
 - Windows queues about 200 new connections at once; a burst larger than that is refused before reaching the app.
   Measured: 180 users saving at the same moment, 1,800 saves, none lost (local machine, 2026-12-16).
 - One instance only (local database file, in-memory limits).
-- Email addresses are not verified.
+- A confirmed email address unlocks nothing except linking Google by email; posting does not wait for it.
 - The related list matches exact asset paths, so two projects with the same folder names will look related.
 
 ## Live reload
@@ -184,6 +184,17 @@ Next release:
 - `LOG_LEVEL` (default `warn`; `info` logs every request).
 - Compose: `IMAGE` and `DATA_PATH` (see the comments in `docker-compose.yaml`). The health check now calls
   `/healthz`; it called `/health` before, so the container never turned healthy.
+- `/metrics` serves Prometheus text when `METRICS_TOKEN` is set (send `Authorization: Bearer <token>`):
+  request counts and time by status class, uptime, memory, database size, users and blueprints. Counters
+  reset on restart. Without the token setting the path is a 404.
+- Email confirmation: `/register` mails a link (`functions/verification.ts`, valid three days, resend in
+  Settings). Google sign-in now links to an existing password account with the same address once that
+  address is confirmed. Google accounts and finished password resets count as confirmed; the migration marks
+  existing Google accounts. Cleanup removes expired links.
+- `npm run typecheck` also checks the browser scripts in `public/js` (`tsconfig.client.json`, JSDoc types,
+  `public/js/globals.d.ts` for `window.bhTheme`).
+- Compose publishes the port on `127.0.0.1` only. Set `BIND_ADDRESS=0.0.0.0` if clients connect without a
+  proxy on the same host.
 - CI in `.github/workflows/ci.yml` (lint, types, tests on Node 22 and 24, image to GHCR), Dependabot, and
   Biome as linter (`npm run lint`). Node 22.18 or newer is enough.
 
