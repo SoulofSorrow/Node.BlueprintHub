@@ -1,6 +1,6 @@
 FROM node:24-alpine
 WORKDIR /app
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 DATA_DIR=/data
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3024 DATA_DIR=/blueprinthub
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 # Node 24 runs the TypeScript sources directly, so there is no build step.
@@ -9,9 +9,9 @@ COPY screens ./screens
 COPY public ./public
 COPY scripts ./scripts
 COPY CHANGELOG.md tsconfig.json ./
-RUN mkdir /data && chown node:node /data
+RUN mkdir /blueprinthub && chown node:node /blueprinthub
 USER node
-VOLUME /data
-EXPOSE 3000
-HEALTHCHECK CMD wget -qO- http://127.0.0.1:3000/healthz || exit 1
+VOLUME /blueprinthub
+EXPOSE 3024
+HEALTHCHECK CMD wget -qO- http://127.0.0.1:3024/health || exit 1
 CMD ["node", "src/server.ts"]

@@ -202,3 +202,5 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
 #graph-parts { display: flex; flex-direction: column; align-items: flex-start; }
 #graph-parts > label, #graph-parts > .graph-list { align-self: stretch; }
 #graph-parts > label[hidden] { display: none; }
+
+.qr svg { display: block; width: 220px; max-width: 100%; border-radius: 8px; }

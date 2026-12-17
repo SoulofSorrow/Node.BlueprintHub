@@ -7,7 +7,7 @@ right-click operator conversion, node links, Replicated/RepNotify, function and 
 five images per blueprint. Settings has data download and account deletion (`functions/account.ts`),
 blueprint cards and page sections fold on phones, and How to lists the graph controls.
 One blueprint nests its event graphs, functions, macros and widget Designer (`graphs.js`, `blueprint.js`,
-`widgets.js`); the vendored blueprintUE viewer is deleted. 76 tests and the type check pass. Every page has link preview tags (`public/img/og.png`), and
+`widgets.js`); the vendored blueprintUE viewer is deleted. 88 tests and the type check pass. Every page has link preview tags (`public/img/og.png`), and
 the README has screenshots in `docs/screenshots/` (retake them when those pages change).
 
 ## Not verified
@@ -18,14 +18,14 @@ the README has screenshots in `docs/screenshots/` (retake them when those pages 
 - Account deletion was tested by `test/account.test.ts`, not clicked in a browser.
 - Folding was checked at 375px in the Claude app browser, not on a real phone.
 - Image upload and the "Insert" button were not clicked in a browser.
-- Docker build, Google sign-in, real SMTP, preview cards on a public host, load test since the viewer work.
+- Docker build, Google sign-in, real SMTP (Resend), a real authenticator app, preview cards on a public host, load test since the viewer work.
 - Animation, Behavior Tree, Niagara, MetaSound and PCG rendering (no real samples).
 
 ## Next
 - M3 API + MCP, then M4 UE plugin (separate local repo). See `FEATURES.md` and `docs/PLAN.md`.
 - M3: call the functions in `src/functions/`; reads go through `getBlueprint`, `search` or `curatedList`.
   New writes need rate limits per API key.
-- Owner to review terms and privacy drafts, set `DISCORD_URL` and `CONTACT_EMAIL`, choose a licence.
+- Owner to review terms and privacy drafts, set `CONTACT_EMAIL`, `SMTP_PASS` (Resend) and `ADMIN_KEY`, enrol 2FA at `/admin/setup`, choose a licence.
 
 ## Decisions
 - Engine images are allowed only in `public/img/engine/`; regenerate with `npm run sync:engine-style`.
@@ -33,9 +33,10 @@ the README has screenshots in `docs/screenshots/` (retake them when those pages 
 - The editor changes the clipboard text itself, so copy and Unreal paste keep working.
 - A pin conversion changes all inputs together (Unreal can change one).
 - Guests cannot upload images.
+- Port 3024; data folder is `./blueprinthub` (the old `./data` was moved there).
 
 ## Gotchas
-- "Save as image" was in the old viewer only; our viewer does not have it yet.
+- Save as image was checked in the Claude app browser (Chromium) only, not Firefox or Safari.
 - Type checking does not catch a missing export in the viewer's JS; `test/viewer.test.ts` imports it.
 - The Claude app browser shows no `confirm()` dialogs, and it is signed in as its own guest.
 - Git Bash on Windows rejects very long heredoc commands; write files with the editor tool.

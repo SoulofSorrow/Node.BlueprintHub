@@ -10,5 +10,5 @@ if (!email) {
 const db = openDb(loadConfig().dbPath);
 const { changes } = await db.run("UPDATE users SET role='admin' WHERE email=? AND is_guest=0", email);
 db.close();
-console.log(changes ? `${email} is now a maintainer.` : `No account with email ${email}. Register it first.`);
+console.log(changes ? `${email} is now a maintainer. Admin pages open after two-factor setup at /admin/setup.` : `No account with email ${email}. Register it first.`);
 process.exit(changes ? 0 : 1);

@@ -149,7 +149,7 @@ describe('related and media', () => {
     const same = await created(b, { title: 'Same asset', content: usesAsset('Doors/BP_Door') });
     const hidden = await created(b, { title: 'Hidden match', content: usesAsset('Doors/BP_Door'), visibility: 'unlisted' });
     const manual = await created(b, { title: 'Picked by hand', content: changed('other') });
-    await a.post(`/blueprint/${main}/links`, { target: `http://localhost:3000/blueprint/${manual}` });
+    await a.post(`/blueprint/${main}/links`, { target: `http://localhost:3024/blueprint/${manual}` });
     // Linking someone else's unlisted blueprint must not publish it.
     await a.post(`/blueprint/${main}/links`, { target: hidden });
     const page = (await anon().get(`/blueprint/${main}`)).body;

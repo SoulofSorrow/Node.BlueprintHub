@@ -1,0 +1,25 @@
+<% layout('/partials/layout') %>
+<div class="narrow panel">
+  <h1>Maintainer setup</h1>
+  <% if (it.error) { %><p class="alert" role="alert"><%= it.error %></p><% } %>
+  <% if (it.enrolled) { %>
+  <p>Two-factor sign-in is already on for this account. <a href="/admin">Open the admin pages</a>.</p>
+  <% } else if (it.secret) { %>
+  <p>Scan this with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password and similar), then enter the code it shows.</p>
+  <div class="qr"><%~ it.qr %></div>
+  <p>Cannot scan? Enter this key: <code><%= it.secret %></code></p>
+  <p><a href="<%= it.uri %>">Open in an authenticator on this device</a></p>
+  <form class="form" method="post" action="/admin/setup/confirm">
+    <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+    <label>6-digit code <input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="7"></label>
+    <button class="btn">Turn on two-factor sign-in</button>
+  </form>
+  <% } else { %>
+  <p>Enter the deployment admin key (<code>ADMIN_KEY</code>) to make <strong><%= it.user.username %></strong> a maintainer. You will then add two-factor sign-in.</p>
+  <form class="form" method="post" action="/admin/setup">
+    <input type="hidden" name="_csrf" value="<%= it.csrf %>">
+    <label>Admin key <input type="password" name="key" required autocomplete="off"></label>
+    <button class="btn">Continue</button>
+  </form>
+  <% } %>
+</div>

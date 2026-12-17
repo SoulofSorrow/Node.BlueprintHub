@@ -15,6 +15,7 @@ const ICONS = {
   paste: 'M6 3H3v11h10V3h-3M6 2h4v3H6zM8 7v5M5.5 9.5h5',
   undo: 'M6 3L3 6l3 3M3 6h6a4 4 0 0 1 0 8H7',
   redo: 'M10 3l3 3-3 3M13 6H7a4 4 0 0 0 0 8h2',
+  image: 'M2 3h12v10H2zM2 11l3.5-3.5L9 11l2-2 3 3M10.5 6h.01',
   save: 'M3 3h8l2 2v8H3zM5 3v3h5V3M5 13V9h6v4',
 };
 

@@ -20,7 +20,7 @@
 
 **Pages**: landing (features, latest blueprints, changelog), portal, how-to, terms, privacy, contact, feedback, Discord link.
 
-**Maintainers**: ban/unban, report and anomaly queue, hide/delete/restore, cleanup with preview, scheduled and manual backups, JSON export, inbox, action log.
+**Maintainers**: enrolment with a deployment admin key, two-factor sign-in, ban/unban, report and anomaly queue, hide/delete/restore, cleanup with preview, scheduled and manual backups, JSON export, inbox, action log.
 
 **Safety**: rate limits, login failure cap, CSRF tokens, strict CSP, secret scan on paste, size limit, image type check.
 
@@ -34,11 +34,9 @@
 
 **Sharing**: up to five images (insertable into the description) and a video link, embed code, link preview cards on every page (a graph thumbnail for listed blueprints), shareable collections.
 
-**Viewer**: engine-style nodes, pin tooltips, comment bubbles, and a replication mark for replicated events and listed variables.
+**Viewer**: save the graph as a PNG, engine-style nodes, pin tooltips, comment bubbles, and a replication mark for replicated events and listed variables.
 
 ## Planned
-
-**Save as image** in our own viewer (the old viewer's button was removed with it).
 
 **M3 integrations**: API keys, REST CRUD with OpenAPI, MCP server.
 

@@ -27,7 +27,7 @@ Press **Copy nodes**, then Ctrl+V in an Unreal graph editor. Referenced variable
 
 ## Viewer
 Right-drag to pan (a finger on phones), scroll to zoom, drag over empty space to select nodes, Ctrl+A for all. The icons at the top right switch between curved and angled wires, reset the view and go fullscreen. Double right-click a node to read and copy its raw text. If you can edit the blueprint, the same popup links a function call, cast or library macro to another blueprint (double-click that node to open it), or sets a variable to Replicated or RepNotify (RepNotify can link the blueprint with its OnRep function). Right-click an operator node to convert the comparison or the pin type; converting the type breaks the wires that no longer fit, as in Unreal. Choose the graph type "function", "function-library" or "macro-library" when the paste comes from one; only function graphs with an entry node are detected. the "Raw text" card under the graph shows the whole paste. Drag the bar below the graph (or focus it and use the arrow keys) to change the height.
-The fullscreen icon fills the screen; Esc leaves it.
+The fullscreen icon fills the screen; Esc leaves it. The picture icon saves the whole graph on screen as a PNG, comments included.
 
 ## Images
 An account can add up to five PNG, JPEG or WebP images (1 MB each) on the blueprint page. To show one in the description, open Edit and press Insert under it.

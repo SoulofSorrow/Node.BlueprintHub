@@ -13,7 +13,8 @@
     "sync:engine-style": "node scripts/sync-engine-style.ts",
     "test": "node --test \"test/*.test.ts\"",
     "test:load": "node test/load/load.ts",
-    "admin:promote": "node --env-file-if-exists=.env scripts/promote.ts"
+    "admin:promote": "node --env-file-if-exists=.env scripts/promote.ts",
+    "admin:reset-2fa": "node --env-file-if-exists=.env scripts/reset-2fa.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.6",
@@ -24,12 +25,14 @@
     "eta": "^4.6.1",
     "fastify": "^5.12.10",
     "markdown-it": "^15.1.0",
-    "nodemailer": "^10.6.7"
+    "nodemailer": "^10.6.7",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^24.19.5",
     "@types/nodemailer": "^8.0.2",
+    "@types/qrcode": "^1.5.6",
     "typescript": "^7.0.2"
   }
 }

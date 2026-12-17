@@ -50,19 +50,36 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Data is stored in `./data`.
+Open http://localhost:3024. Data is stored in `./blueprinthub`.
 
 To change settings, copy `.env.example` to `.env`.
 
 ## Make yourself a maintainer
 
-Register on the site, then run this on the server:
+1. Put a long random `ADMIN_KEY` in `.env` and restart:
+
+   ```powershell
+   node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"
+   ```
+
+2. Register or sign in, open `/admin/setup`, enter the key and scan the QR code with an authenticator app.
+3. Enter the 6-digit code. The **Admin** link appears in the header, and every later sign-in asks for a code.
+
+Lost the authenticator? Run this on the server, then enrol again:
 
 ```powershell
-npm run admin:promote -- you@example.com
+npm run admin:reset-2fa -- you@example.com
 ```
 
-The **Admin** link then appears in the header.
+## Email (password reset)
+
+Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM`; `.env.example` shows Resend.
+With Resend, create an API key at resend.com, use it as `SMTP_PASS` and verify the domain in `SMTP_FROM`.
+Without a password, reset links are printed to the server console.
+
+## Contact address
+
+`CONTACT_EMAIL` is optional: an address you already own, shown on the Contact page next to the form.
 
 ## Link previews and embeds
 
@@ -74,7 +91,7 @@ from `localhost`. Uploaded blueprint images live in `DATA_DIR/media`; copy it to
 
 ## Google sign-in
 
-1. In Google Cloud Console create an OAuth client of type *Web application*.
+1. In [Google Cloud Console](https://console.cloud.google.com/apis/credentials) create an OAuth client of type *Web application*.
 2. Add the redirect URI `<BASE_URL>/auth/google/callback`.
 3. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env` and restart.
 

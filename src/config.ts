@@ -6,8 +6,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   if (production && (env.SECRET ?? '').length < 32) {
     throw new Error('SECRET must be at least 32 characters in production.');
   }
-  const port = Number(env.PORT || 3000);
-  const dataDir = resolve(env.DATA_DIR || './data');
+  // Lets whoever deploys the site enrol a maintainer at /admin/setup.
+  const adminKey = env.ADMIN_KEY || '';
+  if (adminKey && adminKey.length < 16) throw new Error('ADMIN_KEY must be at least 16 characters.');
+  const port = Number(env.PORT || 3024);
+  const dataDir = resolve(env.DATA_DIR || './blueprinthub');
   return {
     production,
     port,
@@ -27,8 +30,19 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     google: env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
       ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
       : null,
-    smtpUrl: env.SMTP_URL || '',
-    mailFrom: env.MAIL_FROM || 'BlueprintHub <no-reply@localhost>',
+    adminKey,
+    // A host with a user but no password is not ready, so mail goes to the console instead of failing.
+    smtp: env.SMTP_HOST && (!env.SMTP_USER || env.SMTP_PASS)
+      ? {
+        host: env.SMTP_HOST,
+        port: Number(env.SMTP_PORT || 587),
+        secure: Number(env.SMTP_PORT) === 465,
+        // Never send the password over a connection that did not switch to TLS.
+        requireTLS: Boolean(env.SMTP_USER),
+        auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS! } : undefined,
+      }
+      : null,
+    mailFrom: env.SMTP_FROM || 'BlueprintHub <no-reply@localhost>',
     discordUrl: env.DISCORD_URL || '',
     contactEmail: env.CONTACT_EMAIL || '',
     backupIntervalHours: Number(env.BACKUP_INTERVAL_HOURS ?? 24),

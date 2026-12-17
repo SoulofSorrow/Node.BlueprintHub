@@ -2,24 +2,28 @@ services:
   blueprinthub:
     build: .
     ports:
-      - "${PORT:-3000}:3000"
+      - "${PORT:-3024}:3024"
     environment:
-      BASE_URL: ${BASE_URL:-http://localhost:3000}
+      BASE_URL: ${BASE_URL:-http://localhost:3024}
       SECRET: ${SECRET:?set SECRET in .env (32 characters or more)}
       TRUST_PROXY: ${TRUST_PROXY:-false}
       RATE_LIMIT: ${RATE_LIMIT:-on}
       MAX_PASTE_BYTES: ${MAX_PASTE_BYTES:-1000000}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
-      SMTP_URL: ${SMTP_URL:-}
-      MAIL_FROM: ${MAIL_FROM:-BlueprintHub <no-reply@localhost>}
+      ADMIN_KEY: ${ADMIN_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-BlueprintHub <no-reply@localhost>}
       DISCORD_URL: ${DISCORD_URL:-}
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
       BACKUP_KEEP: ${BACKUP_KEEP:-7}
     volumes:
-      - data:/data
+      - blueprinthub:/blueprinthub
     restart: unless-stopped
 
 volumes:
-  data:
+  blueprinthub:

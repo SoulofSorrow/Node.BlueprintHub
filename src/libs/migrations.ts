@@ -207,4 +207,10 @@ export const migrations: string[] = [
   "ALTER TABLE blueprints ADD COLUMN node_links TEXT NOT NULL DEFAULT '{}'",
   // Replicated variables that also run an OnRep function.
   "ALTER TABLE blueprints ADD COLUMN repnotify TEXT NOT NULL DEFAULT ''",
+  // Two-factor sign-in for maintainers. `totp_pending` holds a key until its first code is confirmed.
+  `
+  ALTER TABLE users ADD COLUMN totp_secret TEXT;
+  ALTER TABLE users ADD COLUMN totp_pending TEXT;
+  ALTER TABLE users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0;
+  `,
 ];

@@ -4,6 +4,7 @@ import { linkKey, parseNodes } from './parse.js';
 import { angled, curved, WIRE_STYLES } from './wires.js';
 import { el, helpDialog, setIcon, SVG, tool } from './ui.js';
 import { editor } from './editor.js';
+import { saveImage } from './image.js';
 import { conversions, convertOperator, convertType } from './edit.js';
 import { eventNode, localCall, look, member, onSelf, pinColour, pinTip, property, replication, unescape, usesReplicated, words } from './kinds.js';
 
@@ -231,7 +232,7 @@ const store = (/** @type {string} */ value) => { try { localStorage.setItem('bh-
  * @param {{ height?: string, replicated?: string, repnotify?: string, type?: string, links?: Record<string, NodeLink>,
  *   edit?: { action: string, csrf: string },
  *   save?: { action: string, csrf: string, base: string }, onChange?: (content: string) => void,
- *   name?: string, local?: boolean, screen?: HTMLElement, find?: (node: GraphNode) => Target | undefined,
+ *   name?: string, title?: string, local?: boolean, screen?: HTMLElement, find?: (node: GraphNode) => Target | undefined,
  *   whole?: (content: string) => string, changed?: () => boolean, session?: { saved: boolean } }} [options]
  */
 export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ holder, options = {}) {
@@ -258,8 +259,9 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   const screen = options.screen ?? frame;
   full.addEventListener('click', () => (document.fullscreenElement === screen ? document.exitFullscreen() : screen.requestFullscreen()));
   screen.addEventListener('fullscreenchange', fullLabel);
+  const snapshot = tool('gv-image', 'image', 'Save as image');
   const tools = el('gv-tools');
-  tools.append(wireButton, reset, full, help);
+  tools.append(wireButton, reset, snapshot, full, help);
   // The graph's kind in the corner, as the editor writes it.
   const mark = el('gv-watermark', (options.type ?? 'blueprint').replace(/-/g, ' ').toUpperCase());
   mark.setAttribute('aria-hidden', 'true');
@@ -399,6 +401,15 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     box.classList.add('gv-found');
     setTimeout(() => box.classList.remove('gv-found'), 1600);
   }
+  snapshot.addEventListener('click', async () => {
+    notice('Making the image…');
+    try {
+      await saveImage(world, boxes, [options.title, options.name].filter(Boolean).join(' - '));
+      notice('Image saved.');
+    } catch {
+      notice('This browser could not make the image.');
+    }
+  });
   draw();
   fit();
   try {

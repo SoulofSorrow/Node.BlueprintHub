@@ -6,8 +6,10 @@
 3. Keep `DATA_DIR` on a local disk, not a network share. SQLite locking is unreliable there.
 4. Run exactly one instance. Rate limit counters are in memory and SQLite is a local file.
 5. Copy backups off the server. The scheduled ones sit next to the database.
-6. Set `SMTP_URL`, or password reset links only reach the server log.
-7. Review `screens/pages/terms.eta` and `privacy.eta`: they are drafts.
+6. Set `SMTP_HOST`, `SMTP_PASS` and the other `SMTP_*` values, or password reset links only reach the server log.
+7. Set `ADMIN_KEY`, enrol your maintainer account at `/admin/setup`, and keep the server clock correct
+   (two-factor codes depend on it). You may remove the key afterwards.
+8. Review `screens/pages/terms.eta` and `privacy.eta`: they are drafts.
 
 ## Restore a backup
 

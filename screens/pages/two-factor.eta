@@ -1,0 +1,11 @@
+<% layout('/partials/layout') %>
+<div class="narrow panel">
+  <h1>Two-factor code</h1>
+  <% if (it.error) { %><p class="alert" role="alert"><%= it.error %></p><% } %>
+  <form class="form" method="post" action="/login/2fa">
+    <input type="hidden" name="_csrf" value="<%= it.csrf %>"><input type="hidden" name="next" value="<%= it.next || '' %>">
+    <label>6-digit code from your authenticator app <input name="code" required inputmode="numeric" autocomplete="one-time-code" maxlength="7" autofocus></label>
+    <button class="btn">Sign in</button>
+  </form>
+  <p><a href="/login">Start again</a></p>
+</div>

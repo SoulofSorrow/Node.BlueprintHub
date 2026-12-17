@@ -7,6 +7,7 @@ export interface User {
   role: 'user' | 'admin'; is_guest: number; bio: string; avatar: string | null;
   theme_mode: string; theme_accent: string; theme_icon: string;
   banned_at: number | null; created_at: number;
+  totp_secret: string | null; totp_pending: string | null; totp_last_step: number;
 }
 
 export const ICON_COLORS = ['accent', 'white', 'cyan', 'violet', 'emerald', 'amber', 'rose'];
@@ -32,6 +33,8 @@ async function insertUser(q: Query, username: string, email: string | null, hash
   await q.run('INSERT INTO projects (workspace_id, name, created_at) VALUES (?,?,?)', ws.id, 'General', now);
   return id;
 }
+
+export const getUser = (db: Db, id: number) => db.get<User>('SELECT * FROM users WHERE id = ?', id);
 
 export const getUserByName = (db: Db, name: string) => db.get<User>('SELECT * FROM users WHERE username = ?', name);
 

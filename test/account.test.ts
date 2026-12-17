@@ -67,7 +67,7 @@ describe('account data', () => {
     assert.equal((await guest.post('/portal/delete-account', { confirm: name })).statusCode, 303);
 
     const boss = await registered(t.app, 'only-boss');
-    await t.db.run("UPDATE users SET role='admin' WHERE username='only-boss'");
+    await t.db.run("UPDATE users SET role='admin', totp_secret='JBSWY3DPEHPK3PXP' WHERE username='only-boss'");
     assert.equal((await boss.post('/portal/delete-account', { confirm: 'only-boss', password: 'test-password-123' })).statusCode, 409);
   });
 });

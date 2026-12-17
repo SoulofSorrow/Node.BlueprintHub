@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { destroySession } from '../functions/sessions.ts';
-import { createGuest, googleSignIn, login, register, requestReset, resetPassword } from '../functions/users.ts';
+import { PENDING_MS, pendingCookie, pendingUser, useCode } from '../functions/two-factor.ts';
+import { createGuest, getUser, googleSignIn, login, register, requestReset, resetPassword, type User } from '../functions/users.ts';
 import { safeEqual, token } from '../libs/crypto.ts';
 import { AppError, notFound } from '../libs/errors.ts';
 import { failureLimiter } from '../libs/limiter.ts';
@@ -22,6 +23,38 @@ export default function authRoutes(app: FastifyInstance, ctx: Ctx) {
     }
   }
 
+  /** After the first factor: a session straight away, or the code page for accounts with two-factor sign-in. */
+  async function finish(req: FastifyRequest, reply: FastifyReply, user: User, next: string) {
+    if (!user.totp_secret) {
+      await signIn(ctx, req, reply, user.id);
+      return reply.redirect(next, 303);
+    }
+    reply.setCookie('bh_2fa', pendingCookie(config.secret, user), cookieOptions(config, PENDING_MS));
+    return reply.redirect(`/login/2fa?next=${encodeURIComponent(next)}`, 303);
+  }
+
+  const codePage = { title: 'Two-factor code', values: {} };
+  app.get('/login/2fa', async (req, reply) => {
+    if (!await pendingUser(db, config.secret, req.cookies.bh_2fa)) return reply.redirect('/login', 303);
+    return reply.page('pages/two-factor', { ...codePage, next: query(req).next });
+  });
+  app.post('/login/2fa', tight(10, '1 minute'), (req, reply) => form(req, reply, 'pages/two-factor', codePage.title, async (b) => {
+    const user = await pendingUser(db, config.secret, req.cookies.bh_2fa);
+    if (!user) return reply.redirect('/login', 303);
+    const key = `2fa:${user.id}`;
+    if (config.rateLimit) failures.check(key);
+    try {
+      await useCode(db, user.id, b.code ?? '');
+    } catch (error) {
+      failures.fail(key);
+      throw error;
+    }
+    failures.reset(key);
+    reply.clearCookie('bh_2fa', { path: '/' });
+    await signIn(ctx, req, reply, user.id);
+    return reply.redirect(safeNext(b.next), 303);
+  }));
+
   app.get('/login', (req, reply) => reply.page('pages/login', { title: 'Sign in', values: {}, next: query(req).next }));
   app.post('/login', tight(10, '1 minute'), (req, reply) => form(req, reply, 'pages/login', 'Sign in', async (b) => {
     const identity = (b.identity ?? '').trim();
@@ -35,8 +68,7 @@ export default function authRoutes(app: FastifyInstance, ctx: Ctx) {
       throw error;
     }
     failures.reset(key);
-    await signIn(ctx, req, reply, user.id);
-    return reply.redirect(safeNext(b.next), 303);
+    return finish(req, reply, user, safeNext(b.next));
   }));
 
   app.get('/register', (req, reply) => reply.page('pages/register', { title: 'Create account', values: {}, next: query(req).next }));
@@ -108,7 +140,7 @@ export default function authRoutes(app: FastifyInstance, ctx: Ctx) {
       || claims.exp * 1000 < Date.now() || claims.email_verified !== true) {
       throw new AppError('Google sign-in failed.');
     }
-    await signIn(ctx, req, reply, await googleSignIn(db, String(claims.sub), String(claims.email), req.user));
-    return reply.redirect('/portal', 303);
+    const userId = await googleSignIn(db, String(claims.sub), String(claims.email), req.user);
+    return finish(req, reply, (await getUser(db, userId))!, '/portal');
   });
 }

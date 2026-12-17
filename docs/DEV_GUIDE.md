@@ -58,6 +58,15 @@ visibility check; `/uploads/` (avatars) is public. Cleanup removes files no row 
 **Multipart is opt-in per route** (`config: { multipart: true }`). Its body is not parsed when the CSRF hook runs,
 so such a route must call `checkCsrf` itself and every other route rejects multipart with 415.
 
+**Maintainer two-factor** (`functions/two-factor.ts`, `libs/totp.ts`). A totp account gets no session until
+the code is accepted; in between it holds only a signed five-minute cookie. `sessionUser` treats `admin`
+without a totp key as a normal user, so no route needs its own check. `ADMIN_KEY` enrols but never resets:
+a stolen key cannot take over an enrolled account. Keys are stored in the database, so backups hold them.
+
+**Save as image** (`public/js/viewer/image.js`) copies the node layer into an SVG `foreignObject` and draws it
+on a canvas. Such an image may load nothing, so styles and engine pictures are inlined first. A new CSS file
+address works by itself; a web font or cross-origin picture would not.
+
 **Embeds are anonymous.** `/embed/` sets no cookie, reads no session and is the only page other sites may frame.
 
 **Link preview thumbnails are drawn by us** (`functions/thumbnail.ts`): coloured boxes and wires, no text, no

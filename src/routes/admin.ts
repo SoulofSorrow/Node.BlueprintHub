@@ -1,12 +1,80 @@
 import { createReadStream } from 'node:fs';
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import QRCode from 'qrcode';
 import * as admin from '../functions/admin.ts';
 import { backupPath, createBackup, listBackups } from '../functions/backup.ts';
-import { verifyPassword } from '../libs/crypto.ts';
+import { confirmEnrolment, pendingSecret, startEnrolment } from '../functions/two-factor.ts';
+import type { User } from '../functions/users.ts';
+import { safeEqual, verifyPassword } from '../libs/crypto.ts';
+import { failureLimiter } from '../libs/limiter.ts';
+import { otpauthUri } from '../libs/totp.ts';
 import { AppError, notFound } from '../libs/errors.ts';
-import { body, param, query, tight, type Ctx } from '../libs/web.ts';
+import { body, param, query, signIn, tight, type Ctx } from '../libs/web.ts';
 
-export default function adminRoutes(app: FastifyInstance, { db, config }: Ctx) {
+export default function adminRoutes(app: FastifyInstance, ctx: Ctx) {
+  const { db, config } = ctx;
+  const failures = failureLimiter();
+
+  // Outside the guard: this is how an account becomes a maintainer. It exists only while ADMIN_KEY is set.
+  const setup = (reply: FastifyReply, data: Record<string, unknown> = {}, status = 200) =>
+    reply.page('pages/admin-setup', { title: 'Maintainer setup', ...data }, status);
+  const candidate = (req: FastifyRequest) => {
+    if (!config.adminKey) throw notFound();
+    return req.user && !req.user.is_guest ? req.user : undefined;
+  };
+  /** Runs one step, counting failures per account so the key and codes cannot be guessed. */
+  async function step(user: User, work: () => Promise<unknown>) {
+    const key = `setup:${user.id}`;
+    if (config.rateLimit) failures.check(key);
+    try {
+      await work();
+    } catch (error) {
+      failures.fail(key);
+      throw error;
+    }
+    failures.reset(key);
+  }
+  async function scan(user: User, error?: string) {
+    const secret = await pendingSecret(db, user.id);
+    if (!secret) return { error };
+    const uri = otpauthUri(secret, user.username, 'BlueprintHub');
+    return { error, secret, uri, qr: await QRCode.toString(uri, { type: 'svg', margin: 2 }) };
+  }
+
+  app.get('/admin/setup', async (req, reply) => {
+    const user = candidate(req);
+    if (!user) return reply.redirect('/login?next=/admin/setup', 303);
+    return setup(reply, { enrolled: Boolean(user.totp_secret) });
+  });
+  app.post('/admin/setup', tight(5, '10 minutes'), async (req, reply) => {
+    const user = candidate(req);
+    if (!user) return reply.redirect('/login?next=/admin/setup', 303);
+    try {
+      await step(user, async () => {
+        if (!safeEqual(body(req).key ?? '', config.adminKey)) throw new AppError('Wrong admin key.', 403);
+        await startEnrolment(db, user.id);
+      });
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      return setup(reply, { error: error.message }, error.status);
+    }
+    return setup(reply, await scan(user));
+  });
+  app.post('/admin/setup/confirm', tight(10, '10 minutes'), async (req, reply) => {
+    const user = candidate(req);
+    if (!user) return reply.redirect('/login?next=/admin/setup', 303);
+    try {
+      await step(user, () => confirmEnrolment(db, user.id, body(req).code ?? ''));
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      return setup(reply, await scan(user, error.message), error.status);
+    }
+    await admin.log(db, user, '2fa:enrol', user.username);
+    // Every older session was signed in with one factor, so they all end here.
+    await signIn(ctx, req, reply, user.id);
+    return reply.redirect('/admin', 303);
+  });
+
   // A scoped plugin, so the guard covers every route registered inside it and nothing else.
   app.register(async (scope) => {
     scope.addHook('preHandler', async (req) => {

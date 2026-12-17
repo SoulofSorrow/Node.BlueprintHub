@@ -11,8 +11,13 @@ export async function createSession(db: Db, userId: number) {
   return id;
 }
 
-export const sessionUser = (db: Db, id: string) => db.get<User>(
-  `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
-   WHERE s.id = ? AND s.expires_at > ? AND u.banned_at IS NULL`, sha256(id), Date.now());
+/** The maintainer role only counts once two-factor sign-in is set up, so no admin power rests on a password alone. */
+export async function sessionUser(db: Db, id: string) {
+  const user = await db.get<User>(
+    `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
+     WHERE s.id = ? AND s.expires_at > ? AND u.banned_at IS NULL`, sha256(id), Date.now());
+  if (user?.role === 'admin' && !user.totp_secret) user.role = 'user';
+  return user;
+}
 
 export const destroySession = (db: Db, id: string) => db.run('DELETE FROM sessions WHERE id = ?', sha256(id));

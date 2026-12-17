@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Save as image**: the picture icon on a graph downloads all of it as a PNG.
+- Maintainers enrol at `/admin/setup` with a deployment `ADMIN_KEY` and sign in with a two-factor code.
+  Existing maintainers must enrol before the admin pages open again. `admin:reset-2fa` covers a lost phone.
+- Email is configured with `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` and `SMTP_FROM`
+  (replaces `SMTP_URL` and `MAIL_FROM`).
+- The default port is 3024, and data lives in `blueprinthub` instead of `data` (Docker volume included).
+  Move your old folder before starting.
 - Drag over empty space to select nodes (right-drag now pans), Ctrl+A to select all, Delete to remove.
 - Create and Edit: paste nodes straight onto a graph; the raw text is folded away below it.
 - Ctrl+V over your own graph works without pressing the pencil.

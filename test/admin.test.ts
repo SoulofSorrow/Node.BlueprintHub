@@ -13,7 +13,7 @@ let boss: Client;
 before(async () => {
   t = await setup();
   boss = await registered(t.app, 'boss');
-  await t.db.run("UPDATE users SET role='admin' WHERE username='boss'");
+  await t.db.run("UPDATE users SET role='admin', totp_secret='JBSWY3DPEHPK3PXP' WHERE username='boss'");
 });
 after(() => t.close());
 
