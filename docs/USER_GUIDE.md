@@ -78,5 +78,13 @@ Collaborators can leave at any time.
 ## Deleting
 Deleted blueprints disappear at once. A maintainer can restore them for 30 days.
 
+## On a phone
+Blueprint cards and the sections under a graph start folded; tap the arrow or the heading to open one. On larger screens they are open and can be folded the same way. Editing a graph needs a mouse and keyboard.
+
+## Your data
+**Settings > Download my data** saves one JSON file: profile, blueprints with every version, images, comments, stars, collections and follows.
+
+**Settings > Delete my account** asks for your username (and password, if you have one). It removes your blueprints, images, comments, stars and collections at once and cannot be undone. Forks other people made stay theirs; changes you saved to their blueprints stay without your name. Backups keep a copy until they rotate out. The only maintainer must promote someone else first.
+
 ## Appearance
 The sun button switches dark and light. The color square sets the accent. **Settings** has the icon color.

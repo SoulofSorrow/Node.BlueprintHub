@@ -4,16 +4,21 @@
 <ul class="cards">
 <% it.rows.forEach((bp) => { %>
   <li class="card">
+    <div class="card-head">
+      <h3><a href="/blueprint/<%= bp.slug %>"><%= bp.title %></a></h3>
+      <button type="button" class="card-toggle" aria-expanded="true" aria-label="Details of <%= bp.title %>" hidden></button>
+    </div>
     <div class="meta">
       <span class="pill type"><%= bp.type %></span>
       <span class="pill">UE <%= bp.ue_version %></span>
       <% if (bp.class_tag) { %><a class="pill" href="/search?class_tag=<%= bp.class_tag %>"><%= bp.class_tag %></a><% } %>
     </div>
-    <h3><a href="/blueprint/<%= bp.slug %>"><%= bp.title %></a></h3>
+    <div class="card-more">
     <p class="by">by <a href="/u/<%= bp.author %>"><%= bp.author %></a> · <%= it.date(bp.created_at) %> · <%= bp.views %> views · <%= bp.stars %> stars · <%= bp.comments %> comments</p>
     <% if (bp.tags) { %>
       <p class="tags"><% bp.tags.split(',').forEach((t) => { %><a href="/search?tag=<%= encodeURIComponent(t) %>">#<%= t %></a> <% }) %></p>
     <% } %>
+    </div>
   </li>
 <% }) %>
 </ul>

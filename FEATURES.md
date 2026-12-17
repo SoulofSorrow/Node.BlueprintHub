@@ -10,7 +10,9 @@
 
 **Finding**: full-text search with filters, newest or most viewed, popular tags, public profiles.
 
-**Look**: dark/light, accent and icon colors, responsive layout.
+**Look**: dark/light, accent and icon colors, mobile-friendly layout with foldable blueprint cards and page sections.
+
+**Your data**: download everything as JSON, delete your account.
 
 **Pages**: landing (features, latest blueprints, changelog), portal, how-to, terms, privacy, contact, feedback, Discord link.
 
@@ -26,7 +28,7 @@
 
 **Understanding a graph**: variables, events, function calls, project assets and modules; "needs engine X or newer"; related blueprints (shared assets or linked by hand).
 
-**Sharing**: up to five images (insertable into the description) and a video link, embed code, save as image, Discord preview cards with a graph thumbnail, shareable collections.
+**Sharing**: up to five images (insertable into the description) and a video link, embed code, save as image, link preview cards on every page (a graph thumbnail for listed blueprints), shareable collections.
 
 **Viewer**: engine-style nodes, pin tooltips, comment bubbles, and a replication mark for replicated events and listed variables.
 

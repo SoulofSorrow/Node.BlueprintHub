@@ -27,6 +27,33 @@
     <li><strong>Private</strong>: only you and your collaborators.</li>
     <li>The strictest of the workspace, project and blueprint settings applies.</li>
   </ul>
-  <h2>Viewer</h2>
-  <p>Drag to pan, scroll to zoom, double right-click a node to read its raw text; double-click a linked node to open its blueprint. Drag the bar under the graph to change its height. The icons at the top right switch the wire style, reset the view and go fullscreen.</p>
+  <h2 id="graph">The graph on a blueprint page</h2>
+  <p>The buttons at the top right of the graph:</p>
+  <ul>
+    <li><strong>Wires</strong>: switch between curved and angled.</li>
+    <li><strong>Reset view</strong>: fit the whole graph again.</li>
+    <li><strong>Fullscreen</strong>: fill the screen; Esc leaves it.</li>
+    <li><strong>?</strong>: the list of controls below.</li>
+    <li><strong>Pencil</strong> (owners and collaborators): start editing, which adds paste, undo, redo and save.</li>
+  </ul>
+  <p>Drag the bar under the graph to change its height. <strong>Save as image</strong> downloads it as a picture.</p>
+  <h3>Controls</h3>
+  <div class="table-wrap"><table>
+    <tbody><% it.controls.forEach(([keys, does]) => { %><tr><td><%= keys %></td><td><%= does %></td></tr><% }) %></tbody>
+  </table></div>
+  <h3>Editing (pencil icon)</h3>
+  <div class="table-wrap"><table>
+    <tbody><% it.editing.forEach(([keys, does]) => { %><tr><td><%= keys %></td><td><%= does %></td></tr><% }) %></tbody>
+  </table></div>
+  <p>Saving makes a new version; older ones stay in History. You cannot create nodes from a menu: copy them in Unreal and paste. Moving a node works without the pencil, for your own view only. To edit someone else's blueprint, fork it first.</p>
+  <h3>Links, replication and operators</h3>
+  <ul>
+    <li>Double right-click a function call, cast or macro node to link it to another blueprint. Double-click a linked node to open it.</li>
+    <li>Double right-click a variable node to mark it Replicated or RepNotify, and link the blueprint with its OnRep function.</li>
+    <li>Right-click a comparison or math node to convert the operator or its pin type.</li>
+  </ul>
+  <h2>On a phone</h2>
+  <p>Blueprint cards and the sections under a graph start folded; tap one to open it. Editing the graph needs a mouse and keyboard.</p>
+  <h2 id="data">Your data</h2>
+  <p>In <a href="/portal/settings">Settings</a>, <strong>Download my data</strong> gives you one JSON file, and <strong>Delete my account</strong> removes your account and everything it owns. Deletion cannot be undone.</p>
 </article>

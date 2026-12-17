@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { CONTROLS, EDITING } from '../../public/js/viewer/ui.js';
 import { popularTags, search } from '../functions/blueprints.ts';
 import { saveMessage } from '../functions/messages.ts';
 import { isFollowing } from '../functions/social.ts';
@@ -26,8 +27,9 @@ export function filtersFrom(req: FastifyRequest) {
 }
 
 export default function publicRoutes(app: FastifyInstance, { db }: Ctx) {
-  app.get('/', async (_req, reply) => reply.page('pages/home', {
+  app.get('/', async (req, reply) => reply.page('pages/home', {
     title: 'Share Unreal Engine graphs',
+    deleted: query(req).deleted === '1' && !req.user,
     latest: await search(db, {}, 10),
     starred: await search(db, { has: 'stars', sort: 'stars' }, 4),
     discussed: await search(db, { has: 'comments', sort: 'discussed' }, 4),
@@ -45,7 +47,7 @@ export default function publicRoutes(app: FastifyInstance, { db }: Ctx) {
     });
   });
 
-  app.get('/how-to', (_req, reply) => reply.page('pages/how-to', { title: 'How to' }));
+  app.get('/how-to', (_req, reply) => reply.page('pages/how-to', { title: 'How to', controls: CONTROLS, editing: EDITING }));
   app.get('/terms', (_req, reply) => reply.page('pages/terms', { title: 'Terms of service' }));
   app.get('/privacy', (_req, reply) => reply.page('pages/privacy', { title: 'Privacy policy' }));
   app.get('/healthz', async () => ({ ok: true }));

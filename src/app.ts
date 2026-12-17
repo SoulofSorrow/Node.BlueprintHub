@@ -68,12 +68,20 @@ export async function buildApp(config: Config, db: Db, options: { logger?: boole
 
   app.decorateReply('page', function (view: string, data: Record<string, unknown> = {}, status = 200) {
     const req = this.request;
+    const path = req.url.split('?')[0];
     const html = eta.render(view, {
       ...data,
+      // The card a pasted link shows. Generic on purpose: a page's own title could name something private.
+      og: data.og ?? {
+        title: 'BlueprintHub: Unreal Engine graphs, readable in the browser',
+        description: 'Copy nodes in the editor, paste them here, and send one link.',
+        url: config.baseUrl + path,
+        image: `${config.baseUrl}/static/img/og.png`,
+      },
       user: req.user,
       csrf: req.csrf,
       unread: req.unread,
-      path: req.url.split('?')[0],
+      path,
       config,
       constants,
       date: (ms: number) => new Date(ms).toISOString().slice(0, 10),

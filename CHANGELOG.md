@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Pasting a link to any page now shows a preview picture, not only links to blueprints.
+- The README shows how the site works, with screenshots.
+- Settings now has **Download my data** (one JSON file) and **Delete my account**.
+- Blueprint cards and the sections under a graph can be folded; they start folded on phones.
+- Better layout on small screens.
+- The How to page lists every graph control, and the home page shows the graph editor and node links.
 - Removed the third-party footer credit and notice file; the graph viewer now lives in `public/vendor/graph-render/` with its MIT licence.
 - Scrolling over a graph now zooms it, with no Ctrl key needed.
 - Right-clicking a graph no longer opens the browser menu.

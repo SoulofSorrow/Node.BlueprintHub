@@ -49,7 +49,7 @@ export function tool(/** @type {string} */ cls, /** @type {keyof typeof ICONS} *
   return element;
 }
 
-const CONTROLS = [
+export const CONTROLS = [
   ['Drag empty space, or arrow keys', 'Pan'],
   ['Scroll, or + and -', 'Zoom'],
   ['Drag a node, or a comment by its title', 'Move it; a comment takes the nodes inside along'],
@@ -59,7 +59,7 @@ const CONTROLS = [
   ['Double right-click a node', 'Raw text, link and replication settings'],
   ['Double left-click a linked node', 'Open its blueprint in a new tab'],
 ];
-const EDITING = [
+export const EDITING = [
   ['Drag from a pin to a pin', 'Connect'],
   ['Shift+click a pin, then another', 'Connect nodes far apart; Esc cancels'],
   ['Alt+click a pin', 'Break its wires'],

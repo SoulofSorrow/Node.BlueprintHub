@@ -121,3 +121,16 @@ Append a new entry to `libs/migrations.ts`. Never edit a shipped one.
 - `replicated` and `repnotify` are comma lists of variable names; a variable notifies only if it is in both.
 - Node link keys: `call:Parent.Member`, `cast:Class`, `macro:Name` (engine macros excluded), `notify:Variable`.
 - `conversions`, `convertOperator` and `convertType` in `public/js/viewer/edit.js` follow `K2Node_PromotableOperator.cpp`. Unlike the engine, a pin conversion gives every input the same type.
+
+## Account export and deletion
+
+`functions/account.ts`. Deletion relies on `ON DELETE CASCADE` from `users`; only `blueprints_fts` and author
+follows are removed by hand (user ids can be reused). A new table that holds personal data needs a cascade (or
+`SET NULL`) to `users` **and** an entry in `exportData`. The export names other people's blueprints through
+`curatedList`, so it never reveals one the person can no longer open.
+
+## Folding and small screens
+
+`app.js` folds `.card` and `details.fold` under 600px; without JavaScript everything is open. A new section on
+the blueprint page should be a `details.panel.fold` with an `id`, so links such as `#comments` open it.
+The How to page renders `CONTROLS` and `EDITING` from `public/js/viewer/ui.js`; change controls there.

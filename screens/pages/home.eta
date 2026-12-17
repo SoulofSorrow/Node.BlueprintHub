@@ -1,4 +1,5 @@
 <% layout('/partials/layout') %>
+<% if (it.deleted) { %><p class="notice" role="status">Your account and everything in it has been deleted.</p><% } %>
 <section class="hero">
   <p class="eyebrow">Paste. Preview. Share.</p>
   <h1>Your Unreal Engine graphs, <span>readable in the browser</span></h1>
@@ -10,7 +11,11 @@
 </section>
 
 <section class="features">
-  <article><%~ include('/partials/icon', { name: 'graph' }) %><h3>Seven graph types</h3><p>Blueprint, Material, Animation, Behavior Tree, Niagara, MetaSound and PCG.</p></article>
+  <article><%~ include('/partials/icon', { name: 'graph' }) %><h3>Ten graph types</h3><p>Blueprint, function and macro libraries, Material, Animation, Behavior Tree, Niagara, MetaSound and PCG.</p></article>
+  <article><%~ include('/partials/icon', { name: 'graph' }) %><h3>Edit in the browser</h3><p>Move, wire, delete and paste nodes, then save a new version. <a href="/how-to#graph">All controls</a>.</p></article>
+  <article><%~ include('/partials/icon', { name: 'graph' }) %><h3>Linked nodes and replication</h3><p>Jump from a call or cast to its blueprint, and mark variables Replicated or RepNotify.</p></article>
+  <article><%~ include('/partials/icon', { name: 'tag' }) %><h3>Star, fork and collect</h3><p>Comment, follow authors and tags, and work with collaborators.</p></article>
+  <article><%~ include('/partials/icon', { name: 'lock' }) %><h3>Your data stays yours</h3><p>Download it, or delete your account, from <a href="/portal/settings">Settings</a>.</p></article>
   <article><%~ include('/partials/icon', { name: 'folder' }) %><h3>Workspaces and projects</h3><p>Keep every system sorted so you can find it again.</p></article>
   <article><%~ include('/partials/icon', { name: 'lock' }) %><h3>Public, unlisted, private</h3><p>Choose who sees each blueprint, project or workspace.</p></article>
   <article><%~ include('/partials/icon', { name: 'history' }) %><h3>Version history</h3><p>Every change is kept. Nobody overwrites your work silently.</p></article>

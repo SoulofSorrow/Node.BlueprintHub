@@ -13,6 +13,28 @@
     input.addEventListener('input', () => theme.set({ [key]: input.value }));
   }
 
+  // Small screens start with cards and page sections folded, so there is less to scroll.
+  const small = matchMedia('(max-width: 600px)').matches;
+  document.querySelectorAll('.card-toggle').forEach((button) => {
+    const card = button.closest('.card');
+    const set = (open) => {
+      card.classList.toggle('collapsed', !open);
+      button.setAttribute('aria-expanded', String(open));
+    };
+    button.hidden = false;
+    button.addEventListener('click', () => set(card.classList.contains('collapsed')));
+    set(!small);
+  });
+  // A link or form that leads to a section (#comments) opens it.
+  const reveal = () => {
+    const target = document.getElementById(location.hash.slice(1));
+    const fold = target?.closest('details');
+    if (fold) { fold.open = true; target.scrollIntoView(); }
+  };
+  if (small) document.querySelectorAll('details.fold').forEach((fold) => { if (fold.id !== 'report') fold.open = false; });
+  addEventListener('hashchange', reveal);
+  reveal();
+
   // Puts an image's Markdown into the description where the cursor is.
   document.querySelectorAll('[data-insert]').forEach((button) => button.addEventListener('click', () => {
     const field = document.querySelector('textarea[name="description"]');

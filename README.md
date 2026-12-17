@@ -2,10 +2,41 @@
 
 Share Unreal Engine graphs: copy nodes in the editor, paste them on the site, send a link.
 Star, fork, discuss and collect them, edit them together, and embed them in other pages.
+Works on phones, and every account can download its data or delete itself.
 Built on Node.js, with our own graph viewer and editor in `public/js/viewer/`. The older viewer in
 `public/vendor/graph-render/` (`?viewer=old`) is MIT-licensed; keep its `LICENSE` file with it.
 
 See [FEATURES.md](FEATURES.md) and [CHANGELOG.md](CHANGELOG.md).
+
+## How it works
+
+**1. Copy nodes in Unreal and paste them on the Create page.**
+
+![Create page with pasted graph text](docs/screenshots/2-paste.png)
+
+**2. Share the link.** Readers see the graph, pan and zoom it, and press **Copy nodes** to paste it into their own project.
+
+![A blueprint page showing the graph](docs/screenshots/3-view.png)
+
+**3. Edit in the browser.** The pencil adds paste, undo, redo and save.
+
+![The graph in edit mode](docs/screenshots/5-edit.png)
+
+**4. The ? button lists every control.**
+
+![The graph controls window](docs/screenshots/4-controls.png)
+
+**It works on phones**, with foldable cards, and **your data is yours** to download or delete.
+
+<img src="docs/screenshots/6-phone.png" alt="Explore page on a phone" width="280">
+
+![Download and delete account in Settings](docs/screenshots/7-your-data.png)
+
+The home page:
+
+![BlueprintHub home page](docs/screenshots/1-home.png)
+
+Graph screenshots include Unreal Engine node icons, which belong to Epic Games.
 
 ## Run locally
 
@@ -34,6 +65,9 @@ npm run admin:promote -- you@example.com
 The **Admin** link then appears in the header.
 
 ## Link previews and embeds
+
+Every page has preview tags, so a pasted link shows a picture: a blueprint's own graph thumbnail when it is
+listed, and `public/img/og.png` otherwise. This needs a public `BASE_URL`.
 
 Preview cards and embed code use `BASE_URL`, so set it to the public address. Discord cannot fetch a picture
 from `localhost`. Uploaded blueprint images live in `DATA_DIR/media`; copy it together with your backups.

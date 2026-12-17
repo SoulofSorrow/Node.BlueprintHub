@@ -80,8 +80,8 @@
 <% if (it.description) { %><article class="panel prose"><%~ it.description %></article><% } %>
 
 <% if (it.images.length || bp.video_url || bp.canEdit) { %>
-<section class="panel" id="media">
-  <h2>Images and video</h2>
+<details class="panel fold" id="media" open>
+  <summary><h2>Images and video</h2></summary>
   <% if (bp.video_url) { %><p><a href="<%= bp.video_url %>" rel="nofollow ugc noopener" target="_blank">Watch the video</a> <span class="hint"><%= bp.video_url %></span></p><% } %>
   <div class="gallery">
     <% it.images.forEach((image) => { %>
@@ -100,7 +100,7 @@
   <% } else if (bp.canEdit) { %>
     <p class="hint">Guests cannot upload images. <a href="/register">Save your account</a> to add up to five.</p>
   <% } %>
-</section>
+</details>
 <% } %>
 
 <% const s = it.summary; %>
@@ -108,8 +108,8 @@
 <% const plain = (n) => n.replace(/[ _]/g, '').toLowerCase(); %>
 <% const listed = (list, name) => String(list).split(',').some((n) => plain(n) === plain(name)); %>
 <% if (s.macros.length || s.casts.length || s.variables.length || s.functions.length || s.events.length || s.assets.length || s.modules.length) { %>
-<section class="panel">
-  <h2>What this graph needs</h2>
+<details class="panel fold" id="needs" open>
+  <summary><h2>What this graph needs</h2></summary>
   <div class="needs">
     <% if (s.variables.length) { %><div><h3>Variables</h3><ul><% s.variables.forEach((v) => { %><li><code><%= v.name %></code> <span class="hint"><%= v.type %> · <%= v.get %> get, <%= v.set %> set</span><% if (listed(it.bp.replicated, v.name)) { %><% if (listed(it.bp.repnotify, v.name)) { %> <span class="hint">· RepNotify</span> <code>OnRep_<%= v.name %></code><% const to = linked('notify:' + v.name); if (to) { %> <a href="/blueprint/<%= to.slug %>" target="_blank" rel="noopener"><%= to.title %> ↗</a><% } %><% } else { %> <span class="hint">· Replicated</span><% } %><% } %></li><% }) %></ul></div><% } %>
     <% if (s.events.length) { %><div><h3>Events</h3><ul><% s.events.forEach((e) => { %><li><code><%= e %></code></li><% }) %></ul></div><% } %>
@@ -119,12 +119,12 @@
     <% if (s.assets.length) { %><div><h3>Project assets</h3><ul><% s.assets.forEach((a) => { %><li><code><%= a %></code></li><% }) %></ul></div><% } %>
     <% if (s.modules.length) { %><div><h3>Modules and plugins</h3><ul><% s.modules.forEach((m) => { %><li><code><%= m %></code></li><% }) %></ul></div><% } %>
   </div>
-</section>
+</details>
 <% } %>
 
 <% if (it.links.manual.length || it.links.detected.length || bp.canEdit) { %>
-<section class="panel" id="related">
-  <h2>Related blueprints</h2>
+<details class="panel fold" id="related" open>
+  <summary><h2>Related blueprints</h2></summary>
   <ul class="plain">
     <% it.links.manual.forEach((r) => { %>
       <li class="row"><a href="/blueprint/<%= r.slug %>"><%= r.title %></a> <span class="hint">by <%= r.author %></span>
@@ -140,12 +140,12 @@
       <button class="btn ghost">Link</button>
     </form>
   <% } %>
-</section>
+</details>
 <% } %>
 
 <% if (it.collaborators.length || bp.isOwner && account) { %>
-<section class="panel" id="people">
-  <h2>Collaborators</h2>
+<details class="panel fold" id="people" open>
+  <summary><h2>Collaborators</h2></summary>
   <ul class="plain">
     <% it.collaborators.forEach((c) => { %>
       <li class="row"><a href="/u/<%= c.username %>"><%= c.username %></a>
@@ -158,11 +158,11 @@
       <button class="btn ghost">Add collaborator</button><span class="hint">They can edit, but not delete it or change who sees it.</span>
     </form>
   <% } %>
-</section>
+</details>
 <% } %>
 
-<section class="panel" id="comments">
-  <h2>Comments</h2>
+<details class="panel fold" id="comments" open>
+  <summary><h2>Comments <span class="hint"><%= it.comments.length %></span></h2></summary>
   <% it.comments.forEach((c) => { %>
     <article class="comment" id="comment-<%= c.id %>">
       <p class="by"><a href="/u/<%= c.author %>"><%= c.author %></a> · <%= it.date(c.created_at) %></p>
@@ -179,11 +179,11 @@
       <button class="btn">Post comment</button>
     </form>
   <% } else { %><p class="hint"><a href="/register">Create an account</a> to comment and star.</p><% } %>
-</section>
+</details>
 
 <div class="two">
-  <section class="panel">
-    <h2>History</h2>
+  <details class="panel fold" id="history">
+    <summary><h2>History</h2></summary>
     <ul class="history">
       <% it.versions.forEach((h) => { %>
         <li><a href="<%= base %>?v=<%= h.version %>">Version <%= h.version %></a>
@@ -191,14 +191,14 @@
           <span><%= h.reason || 'Updated' %> · <%= h.author || 'deleted user' %> · <%= it.date(h.created_at) %></span></li>
       <% }) %>
     </ul>
-  </section>
-  <section class="panel">
-    <h2>Report</h2>
+  </details>
+  <details class="panel fold" id="report" <%= it.reported ? 'open' : '' %>>
+    <summary><h2>Report</h2></summary>
     <% if (it.reported) { %><p class="notice">Thanks. A maintainer will look at it.</p><% } else { %>
       <form class="form" method="post" action="<%= base %>/report"><%~ csrf %>
         <label>What is wrong? <input name="reason" required maxlength="500"></label>
         <button class="btn ghost">Send report</button>
       </form>
     <% } %>
-  </section>
+  </details>
 </div>

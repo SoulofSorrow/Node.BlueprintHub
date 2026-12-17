@@ -1,6 +1,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
+import { deleteAccount, exportData } from '../functions/account.ts';
 import { myBlueprints, search } from '../functions/blueprints.ts';
 import { getUserByName, ICON_COLORS, updateProfile, updateTheme } from '../functions/users.ts';
 import {
@@ -86,6 +87,19 @@ export default function portalRoutes(app: FastifyInstance, { db, config }: Ctx) 
     // The previous file becomes an orphan and is removed by admin cleanup.
     await db.run('UPDATE users SET avatar=? WHERE id=?', name, user.id);
     return reply.redirect('/portal/settings?saved=1', 303);
+  });
+
+  app.get('/portal/export', tight(5, '10 minutes'), async (req, reply) => {
+    const data = await exportData(db, config, requireUser(req));
+    return reply.header('Content-Disposition', 'attachment; filename="blueprinthub-my-data.json"')
+      .header('Cache-Control', 'no-store').type('application/json; charset=utf-8').send(JSON.stringify(data, null, 2));
+  });
+
+  app.post('/portal/delete-account', tight(5, '10 minutes'), async (req, reply) => {
+    const b = body(req);
+    await deleteAccount(db, config, requireUser(req), b.confirm ?? '', b.password ?? '');
+    reply.clearCookie('bh_s', { path: '/' });
+    return reply.redirect('/?deleted=1', 303);
   });
 
   app.get('/u/:username', async (req, reply) => {

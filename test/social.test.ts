@@ -203,7 +203,8 @@ describe('related and media', () => {
     const secret = await created(c, { visibility: 'private' });
     assert.equal((await c.get(`/blueprint/${secret}/thumb.png`)).statusCode, 404);
     assert.equal((await c.get(`/embed/${secret}`)).statusCode, 404);
-    assert.doesNotMatch((await c.get(`/blueprint/${secret}`)).body, /og:image/);
+    // Only the site's own card, which says nothing about the blueprint.
+    assert.doesNotMatch((await c.get(`/blueprint/${secret}`)).body, /thumb\.png/);
   });
 });
 

@@ -4,11 +4,16 @@
 Core site (M1), social (M2), and our own graph viewer and editor in `public/js/viewer/`:
 engine-style nodes, wire styles, raw-text popup, move/connect/paste/delete with save as a new version,
 right-click operator conversion, node links, Replicated/RepNotify, function and library graph types,
-five images per blueprint. 66 tests and the type check pass.
+five images per blueprint. Settings has data download and account deletion (`functions/account.ts`),
+blueprint cards and page sections fold on phones, and How to lists the graph controls.
+70 tests and the type check pass. Every page has link preview tags (`public/img/og.png`), and
+the README has screenshots in `docs/screenshots/` (retake them when those pages change).
 
 ## Not verified
 - Graphs edited or converted here have not been pasted back into Unreal. Do this first.
 - Fullscreen (did nothing in the Claude app browser; try a normal browser).
+- Account deletion was tested by `test/account.test.ts`, not clicked in a browser.
+- Folding was checked at 375px in the Claude app browser, not on a real phone.
 - Image upload and the "Insert" button were not clicked in a browser.
 - Docker build, Google sign-in, real SMTP, preview cards on a public host, load test since the viewer work.
 - Animation, Behavior Tree, Niagara, MetaSound and PCG rendering (no real samples).

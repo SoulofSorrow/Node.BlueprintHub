@@ -9,6 +9,7 @@
   <title><%= it.title %> · BlueprintHub</title>
   <meta name="csrf" content="<%= it.csrf %>">
   <% if (it.og) { %>
+    <meta name="description" content="<%= it.og.description %>">
     <meta property="og:site_name" content="BlueprintHub">
     <meta property="og:type" content="website">
     <meta property="og:title" content="<%= it.og.title %>">

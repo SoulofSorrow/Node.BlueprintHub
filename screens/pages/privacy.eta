@@ -13,5 +13,6 @@
   <h2>Backups</h2>
   <p>Database backups are kept for a limited time, so deleted data can remain in them until they rotate out.</p>
   <h2>Your choices</h2>
-  <p>Ask for a copy or deletion of your data through <a href="/contact">Contact us</a>.</p>
+  <p>In <a href="/portal/settings">Settings</a> you can download your data as a file, or delete your account. Deleting removes your blueprints, images, comments, stars and collections at once. Forks other people made stay theirs, and changes you saved to other people's blueprints stay without your name.</p>
+  <p>Messages sent through the contact and feedback forms are not tied to an account. Ask for those through <a href="/contact">Contact us</a>.</p>
 </article>
