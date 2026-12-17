@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env --watch src/server.ts",
     "start": "node --env-file-if-exists=.env src/server.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.client.json --noEmit",
     "sync:engine-style": "node scripts/sync-engine-style.ts",
     "export:nodes": "node scripts/export-nodes.ts",
     "test": "node --test \"test/*.test.ts\"",

@@ -191,6 +191,8 @@ Next release:
   Settings). Google sign-in now links to an existing password account with the same address once that
   address is confirmed. Google accounts and finished password resets count as confirmed; the migration marks
   existing Google accounts. Cleanup removes expired links.
+- `npm run typecheck` also checks the browser scripts in `public/js` (`tsconfig.client.json`, JSDoc types,
+  `public/js/globals.d.ts` for `window.bhTheme`).
 - CI in `.github/workflows/ci.yml` (lint, types, tests on Node 22 and 24, image to GHCR), Dependabot, and
   Biome as linter (`npm run lint`). Node 22.18 or newer is enough.
 
