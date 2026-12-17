@@ -7,7 +7,7 @@ import { editor } from './editor.js';
 import { saveImage } from './image.js';
 import { ENUMS } from './engine-enums.js';
 import { conversions, convertOperator, convertType, replaceNode } from './edit.js';
-import { eventNode, localCall, look, member, onSelf, pinColour, pinTip, property, replication, unescape, usesReplicated, words } from './kinds.js';
+import { corner, eventNode, localCall, look, member, onSelf, pinColour, pinTip, property, replication, unescape, usesReplicated, words } from './kinds.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
 /** @typedef {import('./parse.js').Pin} Pin */
@@ -99,6 +99,18 @@ function drawNode(/** @type {GraphNode} */ node, /** @type {Map<string, HTMLElem
   }
 
   if (node.cls === 'K2Node_VariableSet') box.classList.add('gv-set');
+  const badge = corner(node);
+  if (badge) {
+    const mark = el(`gv-corner gv-corner-${badge}`);
+    mark.title = { server: 'Runs on the server only', client: 'Runs on the client only', latent: 'Latent: finishes later',
+      interface: 'Interface event' }[badge];
+    box.append(mark);
+  }
+  if (node.cls === 'K2Node_Message') {
+    const mail = el('gv-message');
+    mail.title = 'Interface message';
+    box.append(mail);
+  }
   if (kind.shape === 'variable') {
     const value = pins.find((p) => p.output) ?? pins[0];
     box.style.setProperty('--pin', kind.tint ?? (value ? pinColour(value) : '#888'));

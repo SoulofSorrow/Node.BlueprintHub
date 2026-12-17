@@ -134,6 +134,31 @@ namespace
 		return Result;
 	}
 
+	/** Which engine functions get a badge on the node's corner: the pasted text does not say. */
+	TSharedRef<FJsonObject> Corners()
+	{
+		TSharedRef<FJsonObject> Result = MakeShared<FJsonObject>();
+		// A name alone counts only when every function of that name has the same badge.
+		TMap<FString, FString> Names;
+		for (TObjectIterator<UFunction> It; It; ++It)
+		{
+			const UFunction* Function = *It;
+			const UClass* Owner = Function->GetOwnerClass();
+			if (!Owner || !Function->HasAnyFunctionFlags(FUNC_BlueprintCallable | FUNC_BlueprintPure | FUNC_BlueprintEvent)) continue;
+			const FString Badge = Function->HasAllFunctionFlags(FUNC_BlueprintAuthorityOnly) ? TEXT("server")
+				: Function->HasAllFunctionFlags(FUNC_BlueprintCosmetic) ? TEXT("client")
+				: Function->HasMetaData(TEXT("Latent")) ? TEXT("latent") : TEXT("");
+			const FString* Seen = Names.Find(Function->GetName());
+			Names.Add(Function->GetName(), Seen && *Seen != Badge ? FString(TEXT("")) : Badge);
+			if (!Badge.IsEmpty()) Result->SetStringField(Owner->GetName() + TEXT(".") + Function->GetName(), Badge);
+		}
+		for (const TPair<FString, FString>& Name : Names)
+		{
+			if (!Name.Value.IsEmpty()) Result->SetStringField(Name.Key, Name.Value);
+		}
+		return Result;
+	}
+
 	TArray<TSharedPtr<FJsonValue>> MaterialNodes()
 	{
 		TArray<TSharedPtr<FJsonValue>> Result;
@@ -187,6 +212,7 @@ int32 UNodeExportCommandlet::Main(const FString& Params)
 	Root->SetStringField(TEXT("engine"), FString::Printf(TEXT("%d.%d"), FEngineVersion::Current().GetMajor(), FEngineVersion::Current().GetMinor()));
 	Root->SetArrayField(TEXT("blueprint"), BlueprintNodes());
 	Root->SetArrayField(TEXT("material"), MaterialNodes());
+	Root->SetObjectField(TEXT("corners"), Corners());
 
 	FString Json;
 	FJsonSerializer::Serialize(Root, TJsonWriterFactory<>::Create(&Json));

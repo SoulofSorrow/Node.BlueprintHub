@@ -94,6 +94,10 @@ minutes. Casts and animation nodes are skipped (they crash a headless editor), a
 editor's exit code is 1 over engine warnings, so the script checks for the output file. Like
 `public/img/engine/`, this is Epic's material: the owner asked for it.
 
+**Corner badges** (server only, client only, latent, interface). Pasted text does not carry function flags,
+so the export also writes `public/js/viewer/engine-corners.js` from them. Your own project's functions get
+no server or client badge. Interface events are recognised by name (`BPI...` or `...Interface`).
+
 **Designer preview** (`layout.js` computes boxes, `designer.js` draws). A simplified Slate layout: canvas,
 overlay, boxes, alignment, padding. Fonts and textures are not measured. Moving rewrites only the slot's
 `Padding` or canvas `Offsets`.

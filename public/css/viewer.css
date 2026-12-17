@@ -116,6 +116,13 @@
   background: #2a2a2a; border: 1px solid #555; border-radius: 4px; color: #ddd; font-size: 13.33px; }
 .gv-bubble::after { content: ''; position: absolute; left: 10px; top: 100%; border: 6px solid transparent; border-top-color: #555; border-bottom: 0; }
 .gv-replicated { position: absolute; right: -14px; top: -14px; width: 32px; height: 32px; background: url(../img/engine/Replicated.png) center / contain no-repeat; }
+/* A call through an interface wears the editor's envelope on its corner. */
+.gv-message { position: absolute; right: -10px; top: -14px; width: 28px; height: 28px; background: url(../img/engine/MessageIcon.png) center / contain no-repeat; }
+.gv-corner { position: absolute; right: -10px; top: -14px; width: 28px; height: 28px; background: center / contain no-repeat; }
+.gv-corner-server { background-image: url(../img/engine/AuthorityOnly.png); }
+.gv-corner-client { background-image: url(../img/engine/ClientEvent.png); }
+.gv-corner-interface { background-image: url(../img/engine/InterfaceEventIcon.png); }
+.gv-corner-latent { background-image: url(../img/engine/LatentIcon.png); }
 
 .gv-raw { width: min(900px, 92vw); padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg2); color: inherit; text-align: left; }
 .gv-raw::backdrop { background: rgb(0 0 0 / .6); }

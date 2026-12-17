@@ -147,3 +147,11 @@ test('SpawnActor is titled and coloured as in the engine', () => {
   assert.equal(spawn('').tone, 'function');
   assert.equal(ENUMS.ESpawnActorCollisionHandlingMethod[0].join(), 'Undefined,Default');
 });
+
+test('an interface message with no result is marked as an event', () => {
+  const [node] = parseNodes(`Begin Object Class=/Script/BlueprintGraph.K2Node_Message Name="M"
+   FunctionReference=(MemberName="Primary Thumbstick")
+   CustomProperties Pin (PinId=A1,PinName="then",Direction="EGPD_Output",PinType.PinCategory="exec",)
+End Object`);
+  assert.equal(look(node).icon, 'Event');
+});

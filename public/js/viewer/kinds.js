@@ -1,5 +1,6 @@
 // How each node class looks: title, subtitle, header colour and shape.
 import { CALL_CLASSES, COMPACT_TITLES, MACRO_ICONS, NODE_ICONS, NODE_TINTS, OPERATORS, PIN_COLOURS, STRUCT_COLOURS, VARIABLE_CLASSES } from './engine-style.js';
+import { CORNERS } from './engine-corners.js';
 import { shortName } from './parse.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
@@ -107,6 +108,28 @@ function materialLook(/** @type {GraphNode} */ node) {
   return /** @type {Look} */ ({ shape: 'node', title: title || 'Material', subtitle: parameter ? words(cls) : '', tone: 'other' });
 }
 
+/** The class whose event a node overrides. */
+const eventOwner = (/** @type {GraphNode} */ node) =>
+  /MemberParent=[^,]*?\.([A-Za-z0-9_]+)['"]+(?:,|\))/.exec(property(node, 'EventReference'))?.[1] ?? '';
+
+/**
+ * The editor's corner badge on a call: only on the server, only on a client, or takes time.
+ * A call on this Blueprint names no class, so the function's name has to do.
+ */
+export function corner(/** @type {GraphNode} */ node) {
+  if (node.cls === 'K2Node_AsyncAction' || node.cls === 'K2Node_LoadAsset') return 'latent';
+  // An event that overrides one of the engine's, or answers an interface.
+  const event = node.cls === 'K2Node_Event' && property(node, 'bOverrideFunction') === 'True';
+  if (node.cls === 'K2Node_Message' || (!event && !CALL_CLASSES.includes(node.cls))) return undefined;
+  const reference = event ? 'EventReference' : 'FunctionReference';
+  const name = member(node, reference);
+  const parent = /MemberParent=[^,]*?\.([A-Za-z0-9_]+)['"]+(?:,|\))/.exec(property(node, reference))?.[1];
+  // The paste does not say a class is an interface; Unreal projects name them so.
+  if (event && /^BPI|Interface(_C)?$/.test(parent ?? '')) return 'interface';
+  const key = parent ? `${parent}.${name}` : name;
+  return Object.hasOwn(CORNERS, key) ? CORNERS[key] : undefined;
+}
+
 /** @returns {Look} */
 export function look(/** @type {GraphNode} */ node) {
   if (node.cls === 'MaterialGraphNode' || node.cls === 'MaterialGraphNode_Root') return materialLook(node);
@@ -125,7 +148,7 @@ export function look(/** @type {GraphNode} */ node) {
   if (node.cls === 'K2Node_Event' || node.cls === 'K2Node_CustomEvent') {
     const custom = property(node, 'CustomFunctionName');
     const name = custom || member(node, 'EventReference').replace(/^Receive/, '');
-    return { shape: 'node', title: custom ? words(name) : `Event ${words(name)}`, subtitle: replication(node) || (custom ? 'Custom Event' : ''), tone: 'event', icon: 'Event' };
+    return { shape: 'node', title: custom ? words(name) : `Event ${words(name)}`, subtitle: replication(node) || (custom ? 'Custom Event' : corner(node) === 'interface' ? `From ${words(eventOwner(node))}` : ''), tone: 'event', icon: 'Event' };
   }
   if (node.cls === 'K2Node_SpawnActorFromClass') {
     // The title says which class, unless a wire decides that while the game runs.
@@ -163,7 +186,9 @@ export function look(/** @type {GraphNode} */ node) {
     const pure = property(node, 'bDefaultsToPureFunc') === 'True' || property(node, 'bIsPureFunc') === 'True';
     return {
       shape: 'node', title: `${node.cls === 'K2Node_CallParentFunction' ? 'Parent: ' : ''}${words(member(node, 'FunctionReference'))}`,
-      subtitle: targetLine(node, 'FunctionReference'), tone: pure ? 'pure' : 'function', icon: 'Function',
+      subtitle: targetLine(node, 'FunctionReference'), tone: pure ? 'pure' : 'function',
+      // An interface call that returns nothing can be answered by an event, and the editor marks it as one.
+      icon: node.cls === 'K2Node_Message' && !node.pins.some((p) => p.output && p.category !== 'exec') ? 'Event' : 'Function',
     };
   }
   return {
