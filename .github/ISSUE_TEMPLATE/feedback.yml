@@ -1,0 +1,35 @@
+name: Feedback
+description: A bug, an idea or anything else about BlueprintHub
+title: "[Feedback] "
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Do not include passwords, keys, email addresses or private project text.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options:
+        - Bug
+        - Idea
+        - Graph looks different from Unreal
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What happened or what you would like. For a bug, list the steps.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page address
+      placeholder: https://example.com/blueprint/abc123
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and Unreal Engine version
+      placeholder: Chrome, UE 5.9

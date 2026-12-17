@@ -7,7 +7,7 @@ right-click operator conversion, node links, Replicated/RepNotify, function and 
 five images per blueprint. Settings has data download and account deletion (`functions/account.ts`),
 blueprint cards and page sections fold on phones, and How to lists the graph controls.
 One blueprint nests its event graphs, functions, macros and widget Designer (`graphs.js`, `blueprint.js`,
-`widgets.js`); the vendored blueprintUE viewer is deleted. 88 tests and the type check pass. Every page has link preview tags (`public/img/og.png`), and
+`widgets.js`); the vendored blueprintUE viewer is deleted. 87 tests and the type check pass. The Feedback link opens `.github/ISSUE_TEMPLATE/feedback.yml` (needs a push, and a public repo). Every page has link preview tags (`public/img/og.png`), and
 the README has screenshots in `docs/screenshots/` (retake them when those pages change).
 
 ## Not verified
@@ -25,7 +25,7 @@ the README has screenshots in `docs/screenshots/` (retake them when those pages 
 - M3 API + MCP, then M4 UE plugin (separate local repo). See `FEATURES.md` and `docs/PLAN.md`.
 - M3: call the functions in `src/functions/`; reads go through `getBlueprint`, `search` or `curatedList`.
   New writes need rate limits per API key.
-- Owner to review terms and privacy drafts, set `CONTACT_EMAIL`, `SMTP_PASS` (Resend) and `ADMIN_KEY`, enrol 2FA at `/admin/setup`, choose a licence.
+- Terms and privacy text had no legal review; the privacy page names no operator. Owner to set `CONTACT_EMAIL`, `SMTP_PASS` (Resend) and `ADMIN_KEY`, enrol 2FA at `/admin/setup`, choose a licence.
 
 ## Decisions
 - Engine images are allowed only in `public/img/engine/`; regenerate with `npm run sync:engine-style`.

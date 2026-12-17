@@ -9,7 +9,7 @@
 6. Set `SMTP_HOST`, `SMTP_PASS` and the other `SMTP_*` values, or password reset links only reach the server log.
 7. Set `ADMIN_KEY`, enrol your maintainer account at `/admin/setup`, and keep the server clock correct
    (two-factor codes depend on it). You may remove the key afterwards.
-8. Review `screens/pages/terms.eta` and `privacy.eta`: they are drafts.
+8. Check that `screens/pages/terms.eta` and `privacy.eta` match how you run the site.
 
 ## Restore a backup
 

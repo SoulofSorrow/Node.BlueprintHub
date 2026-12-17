@@ -25,7 +25,6 @@ describe('rate limiting', () => {
     ['/guest', 5, {}],
     ['/forgot', 5, { email: 'a@example.test' }],
     ['/contact', 5, { message: 'hi', email: 'a@example.test' }],
-    ['/feedback', 5, { message: 'hi' }],
     ['/create', 20, {}],
     ['/blueprint/none/report', 5, { reason: 'x' }],
   ] as const) {

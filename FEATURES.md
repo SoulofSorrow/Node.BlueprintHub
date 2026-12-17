@@ -18,7 +18,7 @@
 
 **Your data**: download everything as JSON, delete your account.
 
-**Pages**: landing (features, latest blueprints, changelog), portal, how-to, terms, privacy, contact, feedback, Discord link.
+**Pages**: landing (features, latest blueprints, changelog), portal, how-to, terms, privacy, contact, feedback (GitHub issue form), Discord link.
 
 **Maintainers**: enrolment with a deployment admin key, two-factor sign-in, ban/unban, report and anomaly queue, hide/delete/restore, cleanup with preview, scheduled and manual backups, JSON export, inbox, action log.
 

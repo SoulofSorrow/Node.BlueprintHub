@@ -1,14 +1,46 @@
 <% layout('/partials/layout') %>
 <article class="panel prose">
   <h1>Terms of service</h1>
-  <p class="alert">Draft. The site owner must review this before going public.</p>
+  <p>Last updated 2026-12-17. By using this site, with or without an account, you agree to these terms. If you do not agree, do not use it.</p>
+  <h2>The service</h2>
+  <p>BlueprintHub lets you paste, view, share and discuss Unreal Engine graphs and related code. It is an independent project, not made, endorsed or supported by Epic Games. Unreal and Unreal Engine are trademarks of Epic Games, Inc.</p>
+  <h2>Accounts</h2>
+  <ul>
+    <li>You must be at least 13 years old, and old enough to agree to these terms where you live.</li>
+    <li>Give accurate details, keep your password and sign-in devices safe, and tell us if someone else used your account. You are responsible for what is done with it.</li>
+    <li>A guest account lives in your browser. If you lose it without saving the account, we cannot give it back.</li>
+  </ul>
   <h2>Your content</h2>
-  <p>You keep your rights to what you post. You give this site permission to store and display it according to the visibility you choose. Public and unlisted graphs may be copied by readers.</p>
-  <h2>What you must not post</h2>
-  <ul><li>Code or assets you have no right to share, including content the Unreal Engine EULA forbids redistributing.</li>
-    <li>Passwords, keys, personal data of others, malware, spam or illegal material.</li></ul>
+  <p>You keep your rights to what you post. You give this site permission to store, copy, process and display it as needed to run the service, following the visibility you choose. That includes previews, thumbnails, search, version history, comparisons, embeds and backups.</p>
+  <ul>
+    <li><strong>Public</strong> content is listed and anyone can read it. <strong>Unlisted</strong> content can be read by anyone who has the link, so it is not secret. <strong>Private</strong> content is shown to you, the collaborators you add, and maintainers when they need it to run or moderate the site.</li>
+    <li>Readers may copy, fork and use public and unlisted graphs in their own projects, commercially too. Do not post what you do not want copied.</li>
+    <li>Forks and copies other people already made stay theirs after you delete or hide your original.</li>
+    <li>Collaborators you add can read and change the blueprint.</li>
+  </ul>
+  <p>You confirm that you have the right to post what you post.</p>
+  <h2>What you must not post or do</h2>
+  <ul>
+    <li>Code, assets or images you have no right to share, including content the Unreal Engine EULA or a marketplace licence forbids redistributing.</li>
+    <li>Passwords, API keys, tokens or other people's personal data. The paste check catches some of these, not all.</li>
+    <li>Malware, cheats meant to harm other people's games, spam, harassment, hate, sexual content or anything illegal.</li>
+    <li>Pretending to be another person or company.</li>
+    <li>Attacking or overloading the site, getting around its limits or access controls, or collecting data in bulk without permission.</li>
+  </ul>
+  <h2>Copyright complaints</h2>
+  <p>If something here uses your work without permission, <a href="/contact">contact us</a> with the address of the page, what the work is, why you own it, and how to reach you. We may remove it while we look into it.</p>
   <h2>Moderation</h2>
-  <p>Maintainers may hide or delete content and ban accounts that break these terms.</p>
+  <p>Anyone can report a blueprint. Maintainers may hide, restore or delete content, and limit or ban accounts, when these terms are broken or the site or its users are at risk. If you think a decision is wrong, contact us.</p>
+  <h2>Deleting and keeping data</h2>
+  <p>You can download your data or delete your account in Settings. Posts given an expiry date are removed after it, and unused guest accounts may be cleaned up. Deleted data can remain in backups until they rotate out. The <a href="/privacy">privacy policy</a> says what is stored.</p>
+  <h2>Other services</h2>
+  <p>Google sign-in, GitHub, Discord, linked videos and other links are run by others under their own terms.</p>
+  <h2>Availability</h2>
+  <p>We may change, pause or end any part of the service. Keep your own copy of anything you cannot afford to lose.</p>
   <h2>No warranty</h2>
-  <p>The service is provided as is. Check every graph before using it in your project.</p>
+  <p>The service and everything posted on it are provided as is, without warranties of any kind. We do not check that graphs or code work or are safe. Review every graph and file before using it in your project.</p>
+  <h2>Liability</h2>
+  <p>As far as the law allows, the people running this site are not liable for lost data, lost work, lost income or other damage that comes from using it or from content posted on it. Nothing here removes rights the law does not let you give up.</p>
+  <h2>Changes and contact</h2>
+  <p>We may update these terms. The date above shows the latest version, and using the site after a change means you accept it. Questions: <a href="/contact">Contact us</a>.</p>
 </article>

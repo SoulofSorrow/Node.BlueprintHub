@@ -43,6 +43,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       }
       : null,
     mailFrom: env.SMTP_FROM || 'BlueprintHub <no-reply@localhost>',
+    feedbackUrl: env.FEEDBACK_URL || 'https://github.com/ohmcodes/Node.BlueprintHub/issues/new?template=feedback.yml',
     discordUrl: env.DISCORD_URL || '',
     contactEmail: env.CONTACT_EMAIL || '',
     backupIntervalHours: Number(env.BACKUP_INTERVAL_HOURS ?? 24),

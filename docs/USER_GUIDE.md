@@ -104,3 +104,7 @@ Blueprint cards and the sections under a graph start folded; tap the arrow or th
 
 ## Appearance
 The sun button switches dark and light. The color square sets the accent. **Settings** has the icon color.
+
+## Feedback
+
+The **Feedback** link at the bottom of each page opens a form on GitHub. You need a GitHub account, and what you write there is public.

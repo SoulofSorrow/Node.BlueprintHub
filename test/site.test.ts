@@ -9,11 +9,12 @@ after(() => t.close());
 describe('pages', () => {
   it('renders every public page', async () => {
     const c = client(t.app);
-    for (const url of ['/', '/search', '/create', '/how-to', '/terms', '/privacy', '/contact', '/feedback', '/login', '/register', '/forgot', '/reset']) {
+    for (const url of ['/', '/search', '/create', '/how-to', '/terms', '/privacy', '/contact', '/login', '/register', '/forgot', '/reset']) {
       const res = await c.get(url);
       assert.equal(res.statusCode, 200, url);
       assert.match(res.body, /<footer>/, url);
     }
+    assert.match(String((await c.get('/feedback')).headers.location), /github\.com\/.+template=feedback\.yml$/);
     assert.equal((await c.get('/nope')).statusCode, 404);
     assert.match((await c.get('/')).headers['content-security-policy'] as string, /script-src 'self'/);
   });

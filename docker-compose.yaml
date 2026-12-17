@@ -17,6 +17,7 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_FROM: ${SMTP_FROM:-BlueprintHub <no-reply@localhost>}
+      FEEDBACK_URL: ${FEEDBACK_URL:-}
       DISCORD_URL: ${DISCORD_URL:-}
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}

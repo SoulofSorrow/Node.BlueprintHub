@@ -26,7 +26,7 @@ export function filtersFrom(req: FastifyRequest) {
   };
 }
 
-export default function publicRoutes(app: FastifyInstance, { db }: Ctx) {
+export default function publicRoutes(app: FastifyInstance, { db, config }: Ctx) {
   app.get('/', async (req, reply) => reply.page('pages/home', {
     title: 'Share Unreal Engine graphs',
     deleted: query(req).deleted === '1' && !req.user,
@@ -52,19 +52,20 @@ export default function publicRoutes(app: FastifyInstance, { db }: Ctx) {
   app.get('/privacy', (_req, reply) => reply.page('pages/privacy', { title: 'Privacy policy' }));
   app.get('/healthz', async () => ({ ok: true }));
 
-  for (const kind of ['contact', 'feedback'] as const) {
-    const title = kind === 'contact' ? 'Contact us' : 'Feedback';
-    app.get(`/${kind}`, (_req, reply) => reply.page('pages/message', { title, kind, values: {} }));
-    app.post(`/${kind}`, tight(5, '10 minutes'), async (req, reply) => {
-      const b = body(req);
-      try {
-        // Hidden "website" field: people leave it empty, form bots fill it in.
-        if (!b.website) await saveMessage(db, kind, b.name ?? '', b.email ?? '', b.message ?? '');
-      } catch (error) {
-        if (!(error instanceof AppError)) throw error;
-        return reply.page('pages/message', { title, kind, values: b, error: error.message }, error.status);
-      }
-      return reply.page('pages/message', { title, kind, values: {}, sent: true });
-    });
-  }
+  // Feedback lives in the project's GitHub issues (.github/ISSUE_TEMPLATE/feedback.yml).
+  app.get('/feedback', (_req, reply) => reply.redirect(config.feedbackUrl));
+
+  const contact = { title: 'Contact us', values: {} };
+  app.get('/contact', (_req, reply) => reply.page('pages/message', contact));
+  app.post('/contact', tight(5, '10 minutes'), async (req, reply) => {
+    const b = body(req);
+    try {
+      // Hidden "website" field: people leave it empty, form bots fill it in.
+      if (!b.website) await saveMessage(db, b.name ?? '', b.email ?? '', b.message ?? '');
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error;
+      return reply.page('pages/message', { ...contact, values: b, error: error.message }, error.status);
+    }
+    return reply.page('pages/message', { ...contact, sent: true });
+  });
 }

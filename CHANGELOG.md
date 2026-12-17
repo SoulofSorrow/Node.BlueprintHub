@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Longer terms of service and privacy policy, without the draft notices.
+- **Feedback** now opens a GitHub issue form instead of the built-in form. `FEEDBACK_URL` changes where it goes.
 - **Save as image**: the picture icon on a graph downloads all of it as a PNG.
 - Maintainers enrol at `/admin/setup` with a deployment `ADMIN_KEY` and sign in with a two-factor code.
   Existing maintainers must enrol before the admin pages open again. `admin:reset-2fa` covers a lost phone.
