@@ -1,4 +1,6 @@
-// Reads Unreal clipboard text. The type markers mirror the vendored viewer's own detection.
+// Reads Unreal clipboard text.
+import { splitGraphs } from '../../public/js/viewer/graphs.js';
+
 const MARKERS: [string, string][] = [
   ['BehaviorTreeGraphNode_', 'behavior-tree'],
   ['MaterialGraphNode', 'material'],
@@ -10,7 +12,16 @@ const MARKERS: [string, string][] = [
   ['K2Node_FunctionEntry', 'function'],
 ];
 
-export const detectType = (text: string) => MARKERS.find(([marker]) => text.includes(marker))?.[1] ?? 'blueprint';
+const typeOf = (text: string) => MARKERS.find(([marker]) => text.includes(marker))?.[1] ?? 'blueprint';
+
+/** A blueprint with several graphs is typed by its event graphs; its functions do not make it a function. */
+export function detectType(text: string, classTag = '') {
+  const graphs = splitGraphs(text);
+  if (classTag === 'Widget' || graphs.some((g) => g.kind === 'widget')) return 'widget-blueprint';
+  if (graphs.length === 1) return typeOf(text);
+  const type = typeOf(graphs.filter((g) => g.kind === 'graph').map((g) => g.text).join('\n'));
+  return type === 'function' ? 'blueprint' : type;
+}
 
 export const isGraphText = (text: string) => /^\s*Begin Object\b/m.test(text) && /^\s*End Object\b/m.test(text);
 

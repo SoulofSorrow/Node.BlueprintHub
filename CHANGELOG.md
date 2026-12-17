@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- One blueprint now holds all its graphs: event graphs, functions, macros and the widget designer, with a
+  "My Blueprint" list, tabs, breadcrumb and back and forward. Double-click a function or macro call to open it.
+- Widget Blueprint support: a `widget-blueprint` type and the Designer's widget hierarchy.
+- The Create and Edit pages have one paste box per graph; comparisons name the graph that changed.
+- Removed the third-party graph viewer (`public/vendor/`, `?viewer=old`). Only our own viewer is left.
+  Its "Save as image" button went with it.
 - Pasting a link to any page now shows a preview picture, not only links to blueprints.
 - The README shows how the site works, with screenshots.
 - Settings now has **Download my data** (one JSON file) and **Delete my account**.

@@ -1,0 +1,64 @@
+// One blueprint keeps all its graphs in one text: a "#graph <kind> <name>" line starts each one.
+// Unreal's own lines at column 0 are only "Begin Object" and "End Object", so a header cannot be mistaken.
+// Text without headers is a single event graph, which is every blueprint saved before this.
+
+/** @typedef {'graph' | 'function' | 'macro' | 'widget'} GraphKind */
+/** @typedef {{ kind: GraphKind, name: string, text: string }} Graph */
+
+export const KINDS = /** @type {const} */ (['graph', 'function', 'macro', 'widget']);
+export const MAX_GRAPHS = 40;
+const HEADER = /^#graph (graph|function|macro|widget) (.*)$/;
+
+export const cleanName = (/** @type {string} */ name) => name.replace(/[\r\n]+/g, ' ').trim().slice(0, 80);
+
+/** @returns {Graph[]} at least one */
+export function splitGraphs(/** @type {string} */ content) {
+  /** @type {{ kind: GraphKind, name: string, lines: string[] }[]} */
+  const parts = [{ kind: 'graph', name: 'EventGraph', lines: [] }];
+  let headers = 0;
+  for (const line of content.split('\n')) {
+    const found = HEADER.exec(line.trimEnd());
+    if (!found) {
+      parts[parts.length - 1].lines.push(line);
+      continue;
+    }
+    // Nothing but blank lines before the first header: there is no unnamed graph.
+    if (!headers++ && !parts[0].lines.join('').trim()) parts.pop();
+    parts.push({ kind: /** @type {GraphKind} */ (found[1]), name: cleanName(found[2]), lines: [] });
+  }
+  return parts.map(({ kind, name, lines }) => ({ kind, name, text: lines.join('\n') }));
+}
+
+export function joinGraphs(/** @type {Graph[]} */ graphs) {
+  const [first] = graphs;
+  if (graphs.length === 1 && first.kind === 'graph' && first.name === 'EventGraph') return first.text;
+  return graphs.map((g) => `#graph ${g.kind} ${cleanName(g.name)}\n${g.text.replace(/\n+$/, '')}`).join('\n');
+}
+
+/** Why the graphs cannot be saved, or empty. */
+export function graphProblem(/** @type {string} */ content) {
+  const graphs = splitGraphs(content);
+  if (graphs.length > MAX_GRAPHS) return `A blueprint holds ${MAX_GRAPHS} graphs at most.`;
+  const seen = new Set();
+  for (const { name, text } of graphs) {
+    if (!name) return 'Every graph needs a name.';
+    if (seen.has(name.toLowerCase())) return `Two graphs are called "${name}".`;
+    seen.add(name.toLowerCase());
+    if (!/^\s*Begin Object\b/m.test(text)) return `The graph "${name}" has no Unreal text in it.`;
+  }
+  return '';
+}
+
+/**
+ * What a paste looks like, and the name it carries if it has one.
+ * @returns {{ kind: GraphKind, name: string }}
+ */
+export function guessGraph(/** @type {string} */ text) {
+  if (/K2Node_FunctionEntry/.test(text)) {
+    const entry = /K2Node_FunctionEntry[\s\S]*?FunctionReference=\([^\n]*?MemberName="([^"]+)"/.exec(text)?.[1];
+    return { kind: 'function', name: cleanName(entry ?? '') };
+  }
+  if (/^Begin Object Class=\/Script\/UMG\./m.test(text)) return { kind: 'widget', name: 'Designer' };
+  if (/^Begin Object Class=\S*K2Node_Tunnel\b/m.test(text)) return { kind: 'macro', name: '' };
+  return { kind: 'graph', name: '' };
+}

@@ -2,7 +2,9 @@
 
 ## Done (Milestone 1)
 
-**Graphs**: paste and view 10 graph types (function, function library and macro library included), resizable and fullscreen viewer, copy nodes, save as PNG (gear menu), versions.
+**Graphs**: paste and view 11 graph types (function, function library, macro library and Widget Blueprint included), resizable and fullscreen viewer, copy nodes, versions.
+
+**Whole blueprints**: event graphs, functions, macros and the widget Designer hierarchy nested in one blueprint, with a graph list, tabs, breadcrumb and double-click to open a call.
 
 **Accounts**: register, sign in, password reset, guest accounts with upgrade, Google sign-in (needs credentials), bio and avatar.
 
@@ -28,11 +30,13 @@
 
 **Understanding a graph**: variables, events, function calls, project assets and modules; "needs engine X or newer"; related blueprints (shared assets or linked by hand).
 
-**Sharing**: up to five images (insertable into the description) and a video link, embed code, save as image, link preview cards on every page (a graph thumbnail for listed blueprints), shareable collections.
+**Sharing**: up to five images (insertable into the description) and a video link, embed code, link preview cards on every page (a graph thumbnail for listed blueprints), shareable collections.
 
 **Viewer**: engine-style nodes, pin tooltips, comment bubbles, and a replication mark for replicated events and listed variables.
 
 ## Planned
+
+**Save as image** in our own viewer (the old viewer's button was removed with it).
 
 **M3 integrations**: API keys, REST CRUD with OpenAPI, MCP server.
 

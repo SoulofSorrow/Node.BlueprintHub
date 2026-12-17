@@ -1,6 +1,7 @@
 // Draws a graph overview as a PNG for link previews. No native modules: a pixel buffer plus zlib.
 import { crc32, deflateSync } from 'node:zlib';
 import { parseNodes } from './graph.ts';
+import { splitGraphs } from '../../public/js/viewer/graphs.js';
 
 const W = 1200;
 const H = 630;
@@ -27,7 +28,9 @@ export function thumbnail(content: string) {
   for (let x = 0; x < W; x += 40) rect(x, 0, 1, H, [32, 35, 46]);
   for (let y = 0; y < H; y += 40) rect(0, y, W, 1, [32, 35, 46]);
 
-  const boxes = parseNodes(content).slice(0, 400).map((n) => ({
+  // The first graph only: the others use the same coordinates and would draw on top of it.
+  const graphs = splitGraphs(content);
+  const boxes = parseNodes((graphs.find((g) => g.kind !== 'widget') ?? graphs[0]).text).slice(0, 400).map((n) => ({
     // Capped so a crafted paste with thousands of pins cannot stall the drawing.
     ...n, pins: n.pins.slice(0, 40).map((p) => ({ ...p, links: p.links.slice(0, 20) })), w: 220, h: 36 + Math.min(12, Math.max(1, n.pins.length)) * 18,
   }));

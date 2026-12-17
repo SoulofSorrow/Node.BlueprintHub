@@ -6,10 +6,13 @@ engine-style nodes, wire styles, raw-text popup, move/connect/paste/delete with 
 right-click operator conversion, node links, Replicated/RepNotify, function and library graph types,
 five images per blueprint. Settings has data download and account deletion (`functions/account.ts`),
 blueprint cards and page sections fold on phones, and How to lists the graph controls.
-70 tests and the type check pass. Every page has link preview tags (`public/img/og.png`), and
+One blueprint nests its event graphs, functions, macros and widget Designer (`graphs.js`, `blueprint.js`,
+`widgets.js`); the vendored blueprintUE viewer is deleted. 76 tests and the type check pass. Every page has link preview tags (`public/img/og.png`), and
 the README has screenshots in `docs/screenshots/` (retake them when those pages change).
 
 ## Not verified
+- Widget Designer text was only tested with a hand-written sample. Paste a real Hierarchy copy from UE 5.9,
+  and a real function graph with its entry node.
 - Graphs edited or converted here have not been pasted back into Unreal. Do this first.
 - Fullscreen (did nothing in the Claude app browser; try a normal browser).
 - Account deletion was tested by `test/account.test.ts`, not clicked in a browser.
@@ -32,7 +35,7 @@ the README has screenshots in `docs/screenshots/` (retake them when those pages 
 - Guests cannot upload images.
 
 ## Gotchas
-- `?viewer=old` shows the vendored viewer. Never edit `public/vendor/`; keep its LICENSE.
+- "Save as image" was in the old viewer only; our viewer does not have it yet.
 - Type checking does not catch a missing export in the viewer's JS; `test/viewer.test.ts` imports it.
 - The Claude app browser shows no `confirm()` dialogs, and it is signed in as its own guest.
 - Git Bash on Windows rejects very long heredoc commands; write files with the editor tool.

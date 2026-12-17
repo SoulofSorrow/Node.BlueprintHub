@@ -162,3 +162,43 @@
 .gv-menu-item { display: block; width: 100%; padding: 5px 22px; border: 0; border-radius: 0; background: none; color: #d8d8d8;
   font: inherit; font-size: 12px; text-align: left; white-space: nowrap; cursor: pointer; }
 .gv-menu-item:hover, .gv-menu-item:focus-visible { background: #0e6fd0; color: #fff; }
+
+/* A blueprint with several graphs: list on the left, tabs and breadcrumb above, as the editor lays them out. */
+.gv-bp { display: grid; grid-template-columns: 200px minmax(0, 1fr); background: #1a1a1a; color: #d8d8d8;
+  font: 13px/1.4 Roboto, "Segoe UI", system-ui, sans-serif; text-align: left; }
+.gv-side button, .gv-tabs button, .gv-crumbs button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.gv-side { border-right: 1px solid #000; background: #242424; padding-bottom: 8px; overflow-y: auto; min-height: 0; }
+.gv-side-title { padding: 7px 10px; font-weight: 700; border-bottom: 1px solid #000; }
+.gv-section { padding: 6px 10px 3px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #9a9a9a; background: #2f2f2f; }
+.gv-side .gv-graph { display: flex; gap: 8px; width: 100%; padding: 4px 14px; text-align: left; overflow-wrap: anywhere; }
+.gv-side .gv-graph:hover { background: #333; }
+.gv-side .gv-graph[aria-current] { background: #0e6fd0; color: #fff; }
+.gv-mark { flex: none; width: 12px; text-align: center; font-style: italic; opacity: .8; }
+.gv-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.gv-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px 4px 0; background: #151515; }
+.gv-tab { display: flex; align-items: center; background: #202020; border-radius: 6px 6px 0 0; }
+.gv-tab.gv-current { background: #333; }
+.gv-tabs .gv-tab-name { display: flex; gap: 6px; padding: 4px 10px; }
+.gv-tabs .gv-tab-close { padding: 4px 8px 4px 0; opacity: .6; }
+.gv-crumbs { display: flex; align-items: center; gap: 6px; padding: 3px 8px; background: #2a2a2a; border-bottom: 1px solid #000; }
+.gv-crumbs .gv-arrow { font-size: 16px; padding: 0 4px; }
+.gv-crumbs .gv-arrow:disabled { opacity: .3; cursor: default; }
+.gv-trail { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 8px; font-size: 15px; color: #999; }
+.gv-here { color: #eee; }
+.gv-pane[hidden] { display: none; }
+.gv-bp:fullscreen { grid-template-rows: 100vh; }
+.gv-bp:fullscreen .gv-panes, .gv-bp:fullscreen .gv-pane { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.gv-bp:fullscreen .gv-pane[hidden] { display: none; }
+.gv-bp:fullscreen .gv, .gv-bp:fullscreen .gv-widgets { flex: 1; min-height: 0; }
+.gv-widgets { box-sizing: border-box; height: 600px; overflow: auto; padding: 10px 16px; background: #262626; color: #ddd;
+  font: 13px/1.4 Roboto, "Segoe UI", system-ui, sans-serif; text-align: left; }
+.gv-widgets-title { font-weight: 700; margin-bottom: 6px; }
+.gv-widgets ul { list-style: none; margin: 0; padding-left: 18px; border-left: 1px solid #444; }
+.gv-widgets > ul { border: 0; padding-left: 0; }
+.gv-widgets li { padding: 2px 0; }
+.gv-widget-class { margin-left: 8px; color: #8a8a8a; font-size: 12px; }
+.embed-page .gv-side { max-height: calc(100vh - 40px); }
+@media (max-width: 600px) {
+  .gv-bp { grid-template-columns: minmax(0, 1fr); }
+  .gv-side { border-right: 0; max-height: 160px; }
+}

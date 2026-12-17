@@ -14,6 +14,6 @@ Rules:
 - Rules and SQL go in `src/functions/`; routes stay thin.
 - Inside `db.tx` use only the `q` argument.
 - Every list or read of blueprints goes through the visibility rules in `functions/blueprints.ts`.
-- Never edit `public/vendor/`; Unreal engine images are allowed only in `public/img/engine/` (owner's decision, 2026-12-16).
+- Write our own code; never copy from blueprintue.com or other sites. Unreal engine images are allowed only in `public/img/engine/` (owner's decision, 2026-12-16).
 - Keep README, CHANGELOG, FEATURES and both guides current.
 - Commit author `ohmcodes <ohmcodes@gmail.com>`, trailer `Co-authored-by: Mark-Oasan <markoasan@gmail.com>`. No Claude co-author. Do not push without being asked.

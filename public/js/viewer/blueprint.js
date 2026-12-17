@@ -1,0 +1,170 @@
+// A whole blueprint: the graph list, tabs and breadcrumb around one viewer per graph.
+// Text from the paste only ever reaches the page through textContent.
+import { joinGraphs, splitGraphs } from './graphs.js';
+import { mount } from './main.js';
+import { member } from './kinds.js';
+import { widgetTree } from './widgets.js';
+import { button, el } from './ui.js';
+
+/** @typedef {import('./graphs.js').Graph} Graph */
+/** @typedef {NonNullable<Parameters<typeof mount>[2]> & { title?: string, onGraph?: (graph: Graph) => void }} Options */
+
+const SECTIONS = /** @type {const} */ ([['graph', 'Graphs', '▦'], ['widget', 'Designer', '▣'], ['function', 'Functions', 'ƒ'], ['macro', 'Macros', 'M']]);
+
+function treeList(/** @type {import('./widgets.js').Widget[]} */ widgets, depth = 0) {
+  const list = el('', '', 'ul');
+  for (const widget of widgets) {
+    const item = el('', '', 'li');
+    item.append(el('gv-widget-name', widget.name, 'span'), el('gv-widget-class', widget.cls, 'span'));
+    if (widget.children.length && depth < 30) item.append(treeList(widget.children, depth + 1));
+    list.append(item);
+  }
+  return list;
+}
+
+export function mountBlueprint(/** @type {string} */ content, /** @type {HTMLElement} */ holder, /** @type {Options} */ options = {}) {
+  const graphs = splitGraphs(content);
+  const original = joinGraphs(graphs);
+  const whole = () => joinGraphs(graphs);
+  // One plain graph needs no list around it.
+  const single = graphs.length === 1 && graphs[0].kind !== 'widget';
+
+  const root = el('gv-bp');
+  const side = el('gv-side', '', 'nav');
+  side.setAttribute('aria-label', 'Graphs of this blueprint');
+  const main = el('gv-main');
+  const tabs = el('gv-tabs');
+  const crumbs = el('gv-crumbs');
+  const back = button('gv-arrow', '←');
+  const forward = button('gv-arrow', '→');
+  back.setAttribute('aria-label', 'Back');
+  forward.setAttribute('aria-label', 'Forward');
+  const trail = el('gv-trail', '', 'span');
+  crumbs.append(back, forward, trail);
+  const panes = el('gv-panes');
+  main.append(tabs, crumbs, panes);
+  root.append(side, main);
+  holder.replaceChildren(single ? panes : root);
+
+  /** @type {Map<number, { pane: HTMLElement, refresh?: () => void }>} */
+  const views = new Map();
+  const open = /** @type {number[]} */ ([]);
+  /** @type {number[]} */
+  let history = [];
+  let at = -1;
+  let shown = -1;
+  const session = { saved: false };
+  const lastKey = `bh-graph ${location.pathname}`;
+
+  /** Opens the function or macro a node calls, if this blueprint holds it. */
+  const follow = (/** @type {import('./parse.js').GraphNode} */ node) => {
+    let name = '';
+    let kind = '';
+    if (node.cls === 'K2Node_CallFunction' && node.lines.some((l) => l.startsWith('FunctionReference=(') && l.includes('bSelfContext=True'))) {
+      [name, kind] = [member(node, 'FunctionReference'), 'function'];
+    } else if (node.cls === 'K2Node_MacroInstance') {
+      const line = node.lines.find((l) => l.startsWith('MacroGraphReference=('))?.slice(0, 1000) ?? '';
+      [name, kind] = [/MacroGraph=[^,]*?:([^'",)]+)/.exec(line)?.[1] ?? '', 'macro'];
+    }
+    const index = graphs.findIndex((g) => g.kind === kind && g.name === name);
+    if (index < 0) return false;
+    go(index);
+    return true;
+  };
+
+  function build(/** @type {number} */ index, /** @type {HTMLElement} */ pane) {
+    const graph = graphs[index];
+    if (graph.kind === 'widget') {
+      const tree = el('gv-widgets');
+      tree.style.height = options.height ?? '';
+      const roots = widgetTree(graph.text);
+      tree.append(el('gv-widgets-title', 'Hierarchy'), roots.length ? treeList(roots) : el('', 'No widgets found in this text.'));
+      pane.append(tree);
+      return undefined;
+    }
+    return mount(graph.text, pane, {
+      ...options, name: graph.name, session, whole,
+      changed: () => whole() !== original,
+      type: graph.kind === 'graph' ? options.type : graph.kind,
+      screen: single ? undefined : root,
+      open: single ? undefined : follow,
+      onChange: (text) => {
+        graph.text = text;
+        options.onChange?.(whole());
+        options.onGraph?.(graph);
+      },
+    }).refresh;
+  }
+
+  function show(/** @type {number} */ index) {
+    shown = index;
+    let view = views.get(index);
+    const first = !view;
+    if (!view) views.set(index, view = { pane: el('gv-pane') });
+    for (const [i, other] of views) other.pane.hidden = i !== index;
+    if (first) {
+      panes.append(view.pane);
+      // Built while visible, since the viewer measures its nodes.
+      view.refresh = build(index, view.pane);
+    } else view.refresh?.();
+    if (!open.includes(index)) open.push(index);
+    options.onGraph?.(graphs[index]);
+    if (!single) {
+      try { sessionStorage.setItem(lastKey, graphs[index].name); } catch { /* not kept */ }
+      draw();
+    }
+  }
+
+  function go(/** @type {number} */ index) {
+    if (index === shown) return;
+    history = [...history.slice(0, at + 1), index];
+    at = history.length - 1;
+    show(index);
+  }
+
+  const entry = (/** @type {number} */ index, /** @type {string} */ cls) => {
+    const graph = graphs[index];
+    const item = button(cls);
+    item.append(el('gv-mark', SECTIONS.find(([kind]) => kind === graph.kind)?.[2], 'span'), el('', graph.name, 'span'));
+    if (index === shown) item.setAttribute('aria-current', 'true');
+    item.addEventListener('click', () => go(index));
+    return item;
+  };
+
+  function draw() {
+    side.replaceChildren(el('gv-side-title', 'My Blueprint'));
+    for (const [kind, title] of SECTIONS) {
+      const found = graphs.flatMap((g, i) => (g.kind === kind ? [i] : []));
+      if (!found.length) continue;
+      side.append(el('gv-section', title), ...found.map((i) => entry(i, 'gv-graph')));
+    }
+    tabs.replaceChildren(...open.map((index) => {
+      const tab = el(index === shown ? 'gv-tab gv-current' : 'gv-tab');
+      tab.append(entry(index, 'gv-tab-name'));
+      if (open.length > 1) {
+        const close = button('gv-tab-close', '×');
+        close.setAttribute('aria-label', `Close ${graphs[index].name}`);
+        close.addEventListener('click', () => {
+          open.splice(open.indexOf(index), 1);
+          if (index === shown) go(open[open.length - 1]);
+          else draw();
+        });
+        tab.append(close);
+      }
+      return tab;
+    }));
+    trail.replaceChildren(el('', options.title ?? 'Blueprint', 'span'), el('', '›', 'span'), el('gv-here', graphs[shown].name, 'span'));
+    back.disabled = at <= 0;
+    forward.disabled = at >= history.length - 1;
+  }
+
+  back.addEventListener('click', () => { if (at > 0) show(history[--at]); });
+  forward.addEventListener('click', () => { if (at < history.length - 1) show(history[++at]); });
+
+  let start = 0;
+  try {
+    const last = sessionStorage.getItem(lastKey);
+    start = Math.max(0, graphs.findIndex((g) => g.name === last));
+  } catch { /* start at the first */ }
+  go(start);
+}

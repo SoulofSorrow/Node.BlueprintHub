@@ -6,8 +6,8 @@ BlueprintHub is a Node site for sharing Unreal Engine graphs. `D:\REPO\PublicREP
 The original already has: paste/view for 7 graph types, versions and diff, public/unlisted/private, expiry, comments, tags, profiles, search, API key upload, legal pages.
 
 ## Graph viewer
-- Graph viewer files live in `public/vendor/graph-render/`, with their MIT `LICENSE` beside them.
-- Viewer call: `new window.blueprintUE.render.Main(text, element, {height}).start(cb)`. Wrap it in one file, `public/js/graph-viewer.js`, so it can be replaced later.
+- The graph viewer is our own, in `public/js/viewer/`.
+- Pages reach it only through `public/js/graph-viewer.js`, which calls `mountBlueprint`.
 - `render.js` is minified, so restyle through our own CSS. Node shapes stay theirs.
 - Height handle (saved per user) and fullscreen button.
 - Use our own logo and icons. Don't copy textures or icons out of the engine: the UE EULA limits redistributing them in a public repo.

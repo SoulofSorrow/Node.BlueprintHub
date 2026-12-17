@@ -224,11 +224,13 @@ const store = (/** @type {string} */ value) => { try { localStorage.setItem('bh-
 /**
  * @param {{ height?: string, replicated?: string, repnotify?: string, type?: string, links?: Record<string, NodeLink>,
  *   edit?: { action: string, csrf: string },
- *   save?: { action: string, csrf: string, base: string }, onChange?: (content: string) => void }} [options]
+ *   save?: { action: string, csrf: string, base: string }, onChange?: (content: string) => void,
+ *   name?: string, screen?: HTMLElement, open?: (node: GraphNode) => boolean,
+ *   whole?: (content: string) => string, changed?: () => boolean, session?: { saved: boolean } }} [options]
  */
 export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ holder, options = {}) {
   let nodes = parseNodes(content).slice(0, MAX_NODES);
-  const frame = el('frame gv');
+  const frame = el('gv');
   frame.tabIndex = 0;
   frame.setAttribute('aria-label', `Graph with ${nodes.length} nodes. Arrow keys pan, plus and minus zoom.`);
   if (options.height) frame.style.height = options.height;
@@ -240,14 +242,16 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   const full = tool('gv-full', 'fullscreen', 'Fullscreen');
   const help = tool('gv-help-button', 'help', 'Controls');
   const fullLabel = () => {
-    const on = document.fullscreenElement === frame;
+    const on = document.fullscreenElement === (options.screen ?? frame);
     setIcon(full, on ? 'exit' : 'fullscreen', on ? 'Leave fullscreen' : 'Fullscreen');
   };
   fullLabel();
   // An embed may not be allowed to fill the screen.
   full.hidden = !document.fullscreenEnabled;
-  full.addEventListener('click', () => (document.fullscreenElement === frame ? document.exitFullscreen() : frame.requestFullscreen()));
-  frame.addEventListener('fullscreenchange', fullLabel);
+  // A blueprint with several graphs fills the screen with its graph list and tabs too.
+  const screen = options.screen ?? frame;
+  full.addEventListener('click', () => (document.fullscreenElement === screen ? document.exitFullscreen() : screen.requestFullscreen()));
+  screen.addEventListener('fullscreenchange', fullLabel);
   const tools = el('gv-tools');
   tools.append(wireButton, reset, full, help);
   // The graph's kind in the corner, as the editor writes it.
@@ -256,7 +260,7 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   frame.append(mark, world, tools);
   const links = options.links ?? {};
   // Saving a node setting reloads the page; come back to the same spot in the graph.
-  const viewKey = `bh-view ${location.pathname}`;
+  const viewKey = `bh-view ${location.pathname} ${options.name ?? ''}`;
   const mode = (/** @type {GraphNode} */ node) => {
     if (!usesReplicated(node, options.replicated ?? '')) return 'none';
     return usesReplicated(node, options.repnotify ?? '') ? 'repnotify' : 'replicated';
@@ -375,10 +379,15 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
     if (kept) { [scale, x, y] = kept; apply(); }
   } catch { /* start fitted */ }
 
+  let current = content;
   const editing = editor({
     frame, holder, wires, content, save: options.save, notice,
+    whole: options.whole ?? ((text) => text),
+    changed: options.changed ?? (() => current !== content),
+    session: options.session ?? { saved: false },
     view: () => ({ scale, x, y }), nodes: () => nodes, boxes: () => boxes,
     show: (next) => {
+      current = next;
       nodes = parseNodes(next).slice(0, MAX_NODES);
       draw();
       apply();
@@ -444,8 +453,9 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   // Double left-click follows a node's link.
   frame.addEventListener('dblclick', (event) => {
     const index = nodeAt(event);
-    const link = index < 0 ? undefined : links[keyOf(nodes[index])];
-    if (index < 0 || !keyOf(nodes[index])) return;
+    // A function or macro kept in this blueprint opens here, as in the editor.
+    if (index < 0 || options.open?.(nodes[index]) || !keyOf(nodes[index])) return;
+    const link = links[keyOf(nodes[index])];
     if (!link) {
       notice(options.edit ? 'Not linked yet. Double right-click the node to link it.'
         : 'No blueprint is linked to this node. Fork this blueprint to link your own.');
@@ -504,4 +514,5 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   };
   frame.addEventListener('wheel', (event) => { if (!menu.contains(/** @type {Node} */ (event.target))) closeMenu(); }, { passive: true });
   frame.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeMenu(); });
+  return { refresh: editing.mark };
 }

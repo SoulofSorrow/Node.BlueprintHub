@@ -10,6 +10,7 @@ const GRID = 16;
  * @param {{
  *   frame: HTMLElement, holder: HTMLElement, wires: SVGElement, content: string,
  *   save?: { action: string, csrf: string, base: string },
+ *   whole: (content: string) => string, changed: () => boolean, session: { saved: boolean },
  *   view: () => { scale: number, x: number, y: number },
  *   nodes: () => GraphNode[], boxes: () => HTMLElement[],
  *   show: (content: string) => void, notice: (text: string) => void,
@@ -28,7 +29,8 @@ export function editor(graph) {
   const redone = [];
   /** @type {Set<string>} */
   const selected = new Set();
-  const dirty = () => content !== saved;
+  // Unsaved work in any graph of the blueprint counts: one save stores them all.
+  const dirty = () => graph.changed();
 
   /** @typedef {{ node: string, pin: string }[]} Ends */
   /** A connection started with Shift+click, waiting for its other end. @type {Ends | null} */
@@ -124,7 +126,7 @@ export function editor(graph) {
   ok.addEventListener('click', () => { dialog.close(); add(text.value); });
   holder.append(dialog);
 
-  const warn = (/** @type {BeforeUnloadEvent} */ event) => { if (dirty()) event.preventDefault(); };
+  const warn = (/** @type {BeforeUnloadEvent} */ event) => { if (dirty() && !graph.session.saved) event.preventDefault(); };
   if (canEdit) addEventListener('beforeunload', warn);
 
   const store = async () => {
@@ -134,13 +136,13 @@ export function editor(graph) {
     try {
       const response = await fetch(target.action, {
         method: 'POST',
-        body: new URLSearchParams({ _csrf: target.csrf, content, base_version: target.base }),
+        body: new URLSearchParams({ _csrf: target.csrf, content: graph.whole(content), base_version: target.base }),
       });
       if (!response.ok) {
         const problem = await response.json().catch(() => ({}));
         throw new Error(problem.error || 'The server did not accept it.');
       }
-      removeEventListener('beforeunload', warn);
+      graph.session.saved = true;
       location.reload();
     } catch (error) {
       mark();

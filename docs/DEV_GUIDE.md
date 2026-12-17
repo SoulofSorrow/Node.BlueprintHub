@@ -10,7 +10,7 @@
 | `src/functions/` | All rules and SQL. The API and MCP server (M3) must call these, not repeat them |
 | `src/libs/` | Database, crypto, errors, mail, markdown, image check, request helpers |
 | `screens/` | Eta templates |
-| `public/` | CSS, browser scripts, vendored graph viewer |
+| `public/` | CSS, browser scripts, graph viewer |
 | `test/` | `node:test` suites and the load test |
 
 No build step: Node 24 strips the types. That is why `tsconfig.json` sets `erasableSyntaxOnly`
@@ -72,8 +72,8 @@ operation rewrites only the `LinkedTo`, position and name lines it must, so ever
 understand survives and the result still pastes into Unreal. `editor.js` holds the mouse and keyboard side.
 The type rules in `whyNot` are deliberately simple; Unreal has the final say when the nodes are pasted.
 
-**The graph reader is separate from the viewer** (`functions/graph.ts`). The vendored viewer is minified and
-browser-only, so the summary, diff, thumbnail and asset matching parse the text themselves. Keep its regexes
+**One parser for page and server** (`public/js/viewer/parse.js`, re-exported by `functions/graph.ts`). The
+summary, diff, thumbnail and asset matching read the same nodes as the viewer. Keep its regexes
 linear: the input is whatever someone pasted (there is a timing test). The engine-version table is short on
 purpose; add a line only for a feature you know an older editor cannot read.
 
@@ -88,8 +88,15 @@ With a proxy, `TRUST_PROXY=true` is required.
 **Google sign-in never links by email alone.** Local email addresses are not verified, so an attacker could
 register yours first and wait for you to "sign in with Google" into their account.
 
-**Vendored viewer is minified** and used unmodified. Only `public/js/graph-viewer.js` talks to it. Restyle with
-CSS; to change node drawing you need a new renderer behind that file.
+**A blueprint's graphs share one text** (`public/js/viewer/graphs.js`). A `#graph <kind> <name>` line starts each
+one. So there is no extra table or migration: versions, forks, export, search and the summary work unchanged,
+and an unchanged function costs nothing beyond its text. Text without headers is one event graph, which keeps
+old rows valid. Code that draws or edits must call `splitGraphs` first, because node positions and names repeat
+between graphs. Pages call `mountBlueprint` (`blueprint.js`), which mounts one viewer per graph the first time it
+is shown; a save posts all of them. `widgets.js` reads the Designer hierarchy.
+
+**No third-party viewer.** Write viewer code from Unreal's clipboard text and editor behaviour, never from
+another site's source.
 
 ## Known limits
 - Windows queues about 200 new connections at once; a burst larger than that is refused before reaching the app.

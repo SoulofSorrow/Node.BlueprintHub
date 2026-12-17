@@ -3,8 +3,8 @@
 Share Unreal Engine graphs: copy nodes in the editor, paste them on the site, send a link.
 Star, fork, discuss and collect them, edit them together, and embed them in other pages.
 Works on phones, and every account can download its data or delete itself.
-Built on Node.js, with our own graph viewer and editor in `public/js/viewer/`. The older viewer in
-`public/vendor/graph-render/` (`?viewer=old`) is MIT-licensed; keep its `LICENSE` file with it.
+One blueprint holds its event graphs, functions, macros and, for Widget Blueprints, the Designer hierarchy.
+Built on Node.js, with our own graph viewer and editor in `public/js/viewer/`.
 
 See [FEATURES.md](FEATURES.md) and [CHANGELOG.md](CHANGELOG.md).
 

@@ -28,7 +28,7 @@ import socialRoutes from './routes/social.ts';
 const root = resolve(import.meta.dirname, '..');
 
 const CSP = [
-  "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", // the graph viewer styles inline
+  "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", // pages and the graph viewer set style attributes
   "img-src 'self' data: blob: https:", "font-src 'self' data:", "object-src 'none'", "base-uri 'none'",
   "form-action 'self' https://accounts.google.com", "frame-ancestors 'self'",
 ].join('; ');

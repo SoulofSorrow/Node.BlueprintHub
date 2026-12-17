@@ -117,8 +117,6 @@ textarea.code { font: 12px/1.45 ui-monospace, Consolas, monospace; white-space: 
 #graph { text-align: left; line-height: normal; }
 #graph-resize { height: 14px; cursor: ns-resize; touch-action: none; background: var(--bg2); position: relative; }
 #graph-resize::after { content: ''; position: absolute; inset: 5px calc(50% - 24px); border-radius: 4px; background: var(--accent); opacity: .7; }
-/* BlueprintHub skin over the vendored viewer: chrome only, node styling stays as in the editor. */
-#graph .frame-header { background: rgb(8 11 20 / .85); border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
 
 .prose { overflow-wrap: anywhere; }
 .prose img { max-width: 100%; }
@@ -199,3 +197,8 @@ th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spa
 .btn.count svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
 .btn.count.on svg { fill: currentColor; }
 .prose img { max-width: 100%; height: auto; border-radius: 8px; }
+.graph-part { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin: 0 0 10px; min-width: 0; }
+.graph-part textarea { display: block; width: 100%; margin-top: 8px; box-sizing: border-box; }
+#graph-parts { display: flex; flex-direction: column; align-items: flex-start; }
+#graph-parts > label, #graph-parts > .graph-list { align-self: stretch; }
+#graph-parts > label[hidden] { display: none; }

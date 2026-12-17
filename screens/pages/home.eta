@@ -11,7 +11,7 @@
 </section>
 
 <section class="features">
-  <article><%~ include('/partials/icon', { name: 'graph' }) %><h3>Ten graph types</h3><p>Blueprint, function and macro libraries, Material, Animation, Behavior Tree, Niagara, MetaSound and PCG.</p></article>
+  <article><%~ include('/partials/icon', { name: 'graph' }) %><h3>Whole blueprints</h3><p>Event graphs, functions and macros under one link, Widget Blueprints, function and macro libraries, Material, Animation, Behavior Tree, Niagara, MetaSound and PCG.</p></article>
   <article><%~ include('/partials/icon', { name: 'graph' }) %><h3>Edit in the browser</h3><p>Move, wire, delete and paste nodes, then save a new version. <a href="/how-to#graph">All controls</a>.</p></article>
   <article><%~ include('/partials/icon', { name: 'graph' }) %><h3>Linked nodes and replication</h3><p>Jump from a call or cast to its blueprint, and mark variables Replicated or RepNotify.</p></article>
   <article><%~ include('/partials/icon', { name: 'tag' }) %><h3>Star, fork and collect</h3><p>Comment, follow authors and tags, and work with collaborators.</p></article>

@@ -3,6 +3,7 @@
 Goal: replace `public/vendor/graph-render/` with code and icons that are ours, then delete the folder.
 
 ## Status (2026-12-16)
+The old viewer and `public/vendor/` are deleted (phase 5), on the owner's request that no code be copied.
 First slice is in and is the default since the owner asked for it (`?viewer=old` for the previous one): shared parser, function/pure/event/cast/branch/variable/comment/reroute
 nodes, typed wires, pan, zoom, reset. Compact math nodes and engine images are in. Not yet: cast shapes, selection, subgraphs, save as
 image, per-graph-type looks, and checks against editor screenshots beyond the first function node.

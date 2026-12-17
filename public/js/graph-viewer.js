@@ -1,4 +1,4 @@
-// The only file that talks to the vendored viewer, so it can be replaced without touching pages.
+// Joins the page to the graph viewer: height, copy button and settings from the page's attributes.
 (() => {
   const source = document.getElementById('graph-source');
   const holder = document.getElementById('graph');
@@ -10,45 +10,42 @@
   // An embed fills its frame, and may not be allowed to use storage inside another site.
   const embedded = holder.hasAttribute('data-embed');
   let height = embedded
-    ? Math.max(200, window.innerHeight - 40)
+    ? Math.max(200, window.innerHeight - (source.value.startsWith('#graph ') ? 100 : 40))
     : clamp(Number(localStorage.getItem('bh-graph-height')) || Number(holder.dataset.height) || 600);
-  const frame = () => holder.querySelector('.frame');
 
   function setHeight(value) {
     height = clamp(value);
-    if (frame()) frame().style.height = `${height}px`;
+    for (const view of holder.querySelectorAll('.gv, .gv-widgets')) view.style.height = `${height}px`;
     localStorage.setItem('bh-graph-height', String(height));
   }
 
-  // Our own viewer (docs/VIEWER_PLAN.md) is the default; ?viewer=old shows the one it is replacing.
-  const failed = (error) => {
-    console.error(error);
-    holder.textContent = 'This graph could not be drawn. You can still copy the nodes.';
-  };
-  if (new URLSearchParams(window.location.search).get('viewer') !== 'old') {
-    const image = document.getElementById('graph-image');
-    if (image) image.hidden = true; // not built yet
-    const fullscreen = document.getElementById('graph-fullscreen');
-    if (fullscreen) fullscreen.hidden = true; // the viewer has its own, on the graph
-    import('/static/js/viewer/main.js')
-      .then((viewer) => viewer.mount(source.value, holder, { height: `${height}px`, replicated: holder.dataset.replicated, repnotify: holder.dataset.repnotify, type: holder.dataset.type,
-        links: JSON.parse(holder.dataset.links || '{}'),
-        edit: holder.dataset.edit ? { action: holder.dataset.edit, csrf: holder.dataset.csrf } : undefined,
-        save: holder.dataset.base ? { action: holder.dataset.save, csrf: holder.dataset.csrf, base: holder.dataset.base } : undefined,
-        // Copy nodes and the raw text card show the graph as it is being edited.
-        onChange: (text) => {
-          source.value = text;
-          const card = document.querySelector('.raw-text textarea');
-          if (card) card.value = text;
-        } }))
-      .catch(failed);
-  } else {
-    try {
-      new window.blueprintUE.render.Main(source.value, holder, { height: `${height}px` }).start();
-    } catch (error) {
-      failed(error);
-    }
-  }
+  // The graph on screen. Copy nodes takes this one, since Unreal pastes into one graph at a time.
+  let shown = source.value;
+  const copy = document.getElementById('copy-graph');
+  const hint = document.getElementById('copy-hint');
+
+  import('/static/js/viewer/blueprint.js')
+    .then((viewer) => viewer.mountBlueprint(source.value, holder, { height: `${height}px`, title: holder.dataset.title,
+      replicated: holder.dataset.replicated, repnotify: holder.dataset.repnotify, type: holder.dataset.type,
+      links: JSON.parse(holder.dataset.links || '{}'),
+      edit: holder.dataset.edit ? { action: holder.dataset.edit, csrf: holder.dataset.csrf } : undefined,
+      save: holder.dataset.base ? { action: holder.dataset.save, csrf: holder.dataset.csrf, base: holder.dataset.base } : undefined,
+      // The raw text card shows the blueprint as it is being edited.
+      onChange: (text) => {
+        source.value = text;
+        const card = document.querySelector('.raw-text textarea');
+        if (card) card.value = text;
+      },
+      onGraph: (graph) => {
+        shown = graph.text;
+        if (!hint) return;
+        hint.textContent = graph.kind === 'widget' ? 'Then press Ctrl+V on the Hierarchy in the Widget Blueprint Designer.'
+          : `Then press Ctrl+V in the Unreal graph editor${source.value.startsWith('#graph ') ? `, in ${graph.name}` : ''}.`;
+      } }))
+    .catch((error) => {
+      console.error(error);
+      holder.textContent = 'This graph could not be drawn. You can still copy the nodes.';
+    });
 
   // No browser menu over the graph, so a right-drag pans like in the editor.
   holder.addEventListener('contextmenu', (event) => {
@@ -71,26 +68,21 @@
     setHeight(height + step);
   });
 
-  // The viewer's own export, also reachable from its gear menu.
-  document.getElementById('graph-image')?.addEventListener('click',
-    () => holder.querySelector('[data-feature-panel-name="generate-image"]')?.click());
-
-  document.getElementById('graph-fullscreen')?.addEventListener('click', () => frame()?.requestFullscreen());
   document.addEventListener('fullscreenchange', () => {
-    if (!frame()) return;
-    frame().style.height = document.fullscreenElement === frame() ? '100%' : `${height}px`;
+    const full = document.fullscreenElement;
+    for (const view of holder.querySelectorAll('.gv, .gv-widgets')) view.style.height = full ? '' : `${height}px`;
   });
 
-  const copy = document.getElementById('copy-graph');
   copy.addEventListener('click', async () => {
     try {
-      await navigator.clipboard.writeText(source.value);
+      await navigator.clipboard.writeText(shown);
     } catch {
       // Clipboard API needs HTTPS or localhost.
-      source.hidden = false;
-      source.select();
+      const box = document.body.appendChild(document.createElement('textarea'));
+      box.value = shown;
+      box.select();
       document.execCommand('copy');
-      source.hidden = true;
+      box.remove();
     }
     copy.textContent = 'Copied';
     setTimeout(() => { copy.textContent = 'Copy nodes'; }, 1500);

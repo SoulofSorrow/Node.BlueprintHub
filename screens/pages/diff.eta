@@ -11,7 +11,7 @@
 <% if (!it.changes.length) { %><p class="empty">No node differences between these versions.</p><% } %>
 <% it.changes.forEach((c) => { %>
   <details class="panel change" <%= c.status === 'changed' ? 'open' : '' %>>
-    <summary><span class="pill <%= c.status %>"><%= c.status %></span> <code><%= c.name %></code></summary>
+    <summary><span class="pill <%= c.status %>"><%= c.status %></span> <% if (c.graph) { %><span class="hint"><%= c.graph %> ›</span> <% } %><code><%= c.name %></code></summary>
     <div class="diff"><% c.removed.forEach((l) => { %><del>- <%= l %></del><% }) %><% c.added.forEach((l) => { %><ins>+ <%= l %></ins><% }) %></div>
   </details>
 <% }) %>

@@ -1,6 +1,8 @@
 /** Reads Unreal clipboard text into nodes. Used by the summary, the version diff and the thumbnail. */
 import { linkKey, parseNodes } from '../../public/js/viewer/parse.js';
 
+import { splitGraphs } from '../../public/js/viewer/graphs.js';
+
 export { parseNodes };
 
 /** Content paths outside /Script and /Engine: the project's own and plugin assets. */
@@ -63,25 +65,32 @@ export function neededEngine(content: string, declared: string) {
   return detected && number(detected) > number(declared) ? detected : declared;
 }
 
-export interface NodeChange { name: string; status: 'added' | 'removed' | 'changed' | 'moved'; removed: string[]; added: string[]; }
+export interface NodeChange { graph: string; name: string; status: 'added' | 'removed' | 'changed' | 'moved'; removed: string[]; added: string[]; }
 
-/** Compares two versions node by node, matched by NodeGuid. */
+/** Each node with the graph it sits in; `graph` is empty when there is only one. */
+function placed(content: string) {
+  const graphs = splitGraphs(content);
+  return graphs.flatMap((g) => parseNodes(g.text).map((node) => (
+    { node, graph: graphs.length > 1 ? g.name : '', key: `${g.kind} ${g.name} ${node.id}` })));
+}
+
+/** Compares two versions node by node, matched by graph and NodeGuid. */
 export function diffGraphs(before: string, after: string): NodeChange[] {
-  const old = new Map(parseNodes(before).map((n) => [n.id, n]));
+  const old = new Map(placed(before).map((p) => [p.key, p]));
   const changes: NodeChange[] = [];
   const position = /^NodePos[XY]=/;
-  for (const node of parseNodes(after)) {
-    const was = old.get(node.id);
-    old.delete(node.id);
-    if (!was) { changes.push({ name: node.name, status: 'added', removed: [], added: node.lines }); continue; }
+  for (const { node, graph, key } of placed(after)) {
+    const was = old.get(key)?.node;
+    old.delete(key);
+    if (!was) { changes.push({ graph, name: node.name, status: 'added', removed: [], added: node.lines }); continue; }
     const beforeLines = new Set(was.lines);
     const afterLines = new Set(node.lines);
     const removed = was.lines.filter((l) => !afterLines.has(l));
     const added = node.lines.filter((l) => !beforeLines.has(l));
     if (!removed.length && !added.length && was.x === node.x && was.y === node.y) continue;
     const moved = [...removed, ...added].every((l) => position.test(l));
-    changes.push({ name: node.name, status: moved ? 'moved' : 'changed', removed, added });
+    changes.push({ graph, name: node.name, status: moved ? 'moved' : 'changed', removed, added });
   }
-  for (const node of old.values()) changes.push({ name: node.name, status: 'removed', removed: node.lines, added: [] });
+  for (const { node, graph } of old.values()) changes.push({ graph, name: node.name, status: 'removed', removed: node.lines, added: [] });
   return changes;
 }

@@ -5,6 +5,7 @@ import { AppError, forbidden, notFound } from '../libs/errors.ts';
 import { BLUEPRINT_TYPES, CLASS_TAGS, ENGINE_VERSIONS, EXPIRATIONS, VISIBILITIES } from './constants.ts';
 import { detectType, findSecrets, isGraphText } from './detect.ts';
 import { assetRefs } from './graph.ts';
+import { graphProblem } from '../../public/js/viewer/graphs.js';
 import { notify, team } from './notify.ts';
 import type { User } from './users.ts';
 
@@ -80,6 +81,8 @@ function validate(input: BlueprintInput, user: User, maxBytes: number) {
   if (!title || title.length > 120) throw new AppError('Title must be 1 to 120 characters.');
   if (Buffer.byteLength(input.content) > maxBytes) throw new AppError(`Paste is larger than ${maxBytes} bytes.`, 413);
   if (!isGraphText(input.content)) throw new AppError('That does not look like Unreal graph text (no "Begin Object" blocks).');
+  const problem = graphProblem(input.content);
+  if (problem) throw new AppError(problem);
   if (!ENGINE_VERSIONS.includes(input.ue_version)) throw new AppError('Pick an engine version.');
   if (input.class_tag && !CLASS_TAGS.includes(input.class_tag)) throw new AppError('Unknown class.');
   if (!(VISIBILITIES as readonly string[]).includes(input.visibility)) throw new AppError('Invalid visibility.');
@@ -167,7 +170,7 @@ export async function createBlueprint(db: Db, user: User, input: BlueprintInput,
     const { id } = await q.run(
       `INSERT INTO blueprints (slug, user_id, project_id, title, type, ue_version, class_tag, description,
         visibility, content_hash, expires_at, created_at, updated_at, video_url, replicated) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      slug, user.id, projectId, title, detectType(input.content), input.ue_version, input.class_tag ?? '',
+      slug, user.id, projectId, title, detectType(input.content, input.class_tag), input.ue_version, input.class_tag ?? '',
       input.description ?? '', input.visibility, hash, lifetime ? now + lifetime : null, now, now, input.video_url ?? '',
       parseNames(input.replicated ?? ''));
     await q.run('INSERT INTO blueprint_versions (blueprint_id, version, content, user_id, reason, created_at) VALUES (?,1,?,?,?,?)',
@@ -212,7 +215,7 @@ export async function updateBlueprint(db: Db, user: User, slug: string, baseVers
     await q.run(
       `UPDATE blueprints SET title=?, type=?, ue_version=?, class_tag=?, description=?, visibility=?, project_id=?,
        current_version=?, content_hash=?, updated_at=?, video_url=?, replicated=?, revision=revision+1 WHERE id=?`,
-      title, detectType(input.content), input.ue_version, input.class_tag ?? '', input.description ?? '',
+      title, detectType(input.content, input.class_tag), input.ue_version, input.class_tag ?? '', input.description ?? '',
       input.visibility, projectId, version, hash, now, input.video_url ?? '',
       parseNames(input.replicated ?? ''), bp.id);
     await saveIndex(q, bp.id, title, input.description ?? '', tags);

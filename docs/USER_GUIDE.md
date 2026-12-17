@@ -6,6 +6,17 @@
 3. Paste into *Graph text*. Add a title, engine version, class, tags and a description (Markdown).
 4. Choose visibility and project, then **Create blueprint** and share the address.
 
+## Functions, macros and widgets
+Keep a whole Blueprint under one link. On **Create** or **Edit**, paste the event graph in the first box, then press
+**Add function, macro or designer** for each other graph. In Unreal open that graph, select all, copy and paste it
+in its box. Type the name as it is in Unreal (a function's name is filled in when its entry node is in the paste).
+
+On the page, pick graphs in **My Blueprint**, use the tabs and arrows, or double-click a function or macro call.
+**Copy nodes** takes the graph on screen.
+
+**Widget Blueprints**: paste the event graph and functions as above. For the Designer, select the widgets in the
+Hierarchy, copy, and paste them in their own box. The page shows the widget tree, not the drawn layout.
+
 ## Use a graph
 Press **Copy nodes**, then Ctrl+V in an Unreal graph editor. Referenced variables and assets must exist in your project.
 
@@ -54,7 +65,7 @@ shows on your page; it shows on the other page only if you own both.
 ## Images, video, embed
 Upload up to five PNG, JPEG or WebP images (1 MB each) on the blueprint page and add a video link in the editor.
 Copied nodes do not say which variables replicate. List them under "Replicated variables" in the editor and their Get and Set nodes show the replication mark.
-**Save as image** downloads the graph as a PNG. **Embed or share** has the code for another website and the link
+**Embed or share** has the code for another website and the link
 that shows a preview card in Discord. Private blueprints have neither.
 
 ## What a graph needs

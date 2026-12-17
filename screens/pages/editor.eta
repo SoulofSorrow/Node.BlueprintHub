@@ -18,9 +18,12 @@
   <input type="hidden" name="_csrf" value="<%= it.csrf %>">
   <% if (edit) { %><input type="hidden" name="base_version" value="<%= v.base_version %>"><input type="hidden" name="base_revision" value="<%= v.base_revision || '' %>"><% } %>
   <label>Title <input name="title" required maxlength="120" value="<%= v.title || '' %>"></label>
-  <label>Graph text
-    <textarea name="content" rows="10" required spellcheck="false" class="code" placeholder="Select nodes in Unreal, press Ctrl+C, then paste here"><%= v.content || '' %></textarea>
-  </label>
+  <div id="graph-parts">
+    <label>Graph text
+      <textarea name="content" rows="10" required spellcheck="false" class="code" placeholder="Select nodes in Unreal, press Ctrl+C, then paste here"><%= v.content || '' %></textarea>
+    </label>
+  </div>
+  <script type="module" src="/static/js/graph-parts.js"></script>
   <div class="grid">
     <label>Engine <select name="ue_version"><% it.constants.ENGINE_VERSIONS.forEach((e) => { %><option <%= sel(v.ue_version, e) %>><%= e %></option><% }) %></select></label>
     <label>Class <select name="class_tag"><option value="">Not set</option><% it.constants.CLASS_TAGS.forEach((c) => { %><option <%= sel(v.class_tag, c) %>><%= c %></option><% }) %></select></label>
