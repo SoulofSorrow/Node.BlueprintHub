@@ -30,13 +30,13 @@ const root = resolve(import.meta.dirname, '..');
 
 const CSP = [
   "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", // pages and the graph viewer set style attributes
-  "img-src 'self' data: blob: https:", "font-src 'self' data:", "object-src 'none'", "base-uri 'none'",
+  "img-src 'self' data: blob:", "font-src 'self' data:", "object-src 'none'", "base-uri 'none'",
   "form-action 'self' https://accounts.google.com", "frame-ancestors 'self'",
 ].join('; ');
 
 export async function buildApp(config: Config, db: Db, options: { logger?: boolean } = {}) {
   const app = Fastify({
-    logger: options.logger ? { level: 'warn' } : false,
+    logger: options.logger ? { level: config.logLevel } : false,
     trustProxy: config.trustProxy,
     // URL encoding can triple the size of a paste.
     bodyLimit: config.maxPasteBytes * 3 + 200_000,
@@ -113,6 +113,9 @@ export async function buildApp(config: Config, db: Db, options: { logger?: boole
       ? CSP.replace("frame-ancestors 'self'", 'frame-ancestors *') : CSP);
     reply.header('X-Content-Type-Options', 'nosniff');
     reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    reply.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    if (!req.url.startsWith('/embed/')) reply.header('Cross-Origin-Opener-Policy', 'same-origin');
+    if (config.baseUrl.startsWith('https://')) reply.header('Strict-Transport-Security', 'max-age=31536000');
   });
 
   app.setErrorHandler((error: Error & { statusCode?: number }, req, reply) => {

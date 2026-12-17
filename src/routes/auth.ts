@@ -5,6 +5,7 @@ import { createGuest, getUser, googleSignIn, login, register, requestReset, rese
 import { safeEqual, token } from '../libs/crypto.ts';
 import { AppError, notFound } from '../libs/errors.ts';
 import { failureLimiter } from '../libs/limiter.ts';
+import { verifyIdToken } from '../libs/google.ts';
 import { sendMail } from '../libs/mail.ts';
 import { body, cookieOptions, query, safeNext, signIn, tight, type Body, type Ctx } from '../libs/web.ts';
 
@@ -60,7 +61,7 @@ export default function authRoutes(app: FastifyInstance, ctx: Ctx) {
     const identity = (b.identity ?? '').trim();
     const key = identity.toLowerCase();
     if (config.rateLimit) failures.check(key);
-    let user;
+    let user: User;
     try {
       user = await login(db, identity, b.password ?? '');
     } catch (error) {
@@ -134,12 +135,7 @@ export default function authRoutes(app: FastifyInstance, ctx: Ctx) {
     });
     const { id_token } = (await response.json()) as { id_token?: string };
     if (!response.ok || !id_token) throw new AppError('Google sign-in failed.');
-    // The token came straight from Google over TLS, which OpenID Connect accepts in place of a signature check.
-    const claims = JSON.parse(Buffer.from(id_token.split('.')[1], 'base64url').toString());
-    if (claims.aud !== config.google.clientId || !/^(https:\/\/)?accounts\.google\.com$/.test(claims.iss)
-      || claims.exp * 1000 < Date.now() || claims.email_verified !== true) {
-      throw new AppError('Google sign-in failed.');
-    }
+    const claims = await verifyIdToken(id_token, config.google.clientId);
     const userId = await googleSignIn(db, String(claims.sub), String(claims.email), req.user);
     return finish(req, reply, (await getUser(db, userId))!, '/portal');
   });
