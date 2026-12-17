@@ -213,4 +213,6 @@ export const migrations: string[] = [
   ALTER TABLE users ADD COLUMN totp_pending TEXT;
   ALTER TABLE users ADD COLUMN totp_last_step INTEGER NOT NULL DEFAULT 0;
   `,
+  // Default values the author typed for variables, as JSON of name to text: a paste does not carry them.
+  "ALTER TABLE blueprints ADD COLUMN variable_defaults TEXT NOT NULL DEFAULT '{}'",
 ];

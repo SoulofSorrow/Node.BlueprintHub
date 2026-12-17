@@ -50,6 +50,7 @@
   <ul>
     <li>Double right-click a function call, cast or macro node to link it to another blueprint. Double-click a linked node to open it.</li>
     <li>Double right-click a variable node to mark it Replicated or RepNotify, and link the blueprint with its OnRep function.</li>
+    <li>Double-click a variable node to give its default value. It shows under "What this graph needs".</li>
     <li>Right-click a comparison or math node to convert the operator or its pin type.</li>
   </ul>
   <h2>On a phone</h2>

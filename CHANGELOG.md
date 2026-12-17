@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Double-click a variable node to see or set its default value; "What this graph needs" lists it.
+- The double right-click window lets you edit a node's raw text and apply it to the graph.
 - Longer terms of service and privacy policy, without the draft notices.
 - **Feedback** now opens a GitHub issue form instead of the built-in form. `FEEDBACK_URL` changes where it goes.
 - **Save as image**: the picture icon on a graph downloads all of it as a PNG.

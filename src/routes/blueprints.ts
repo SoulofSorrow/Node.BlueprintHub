@@ -4,7 +4,7 @@ import {
   updateBlueprint, VersionConflict, type BlueprintInput,
 } from '../functions/blueprints.ts';
 import { listWorkspaces } from '../functions/workspaces.ts';
-import { nodeLinks, setNodeLink, setReplication } from '../functions/nodes.ts';
+import { nodeLinks, setDefault, setNodeLink, setReplication } from '../functions/nodes.ts';
 import { myCollections } from '../functions/collections.ts';
 import { listCollaborators, listImages, related } from '../functions/extras.ts';
 import { neededEngine, summarize } from '../functions/graph.ts';
@@ -133,7 +133,8 @@ export default function blueprintRoutes(app: FastifyInstance, { db, config }: Ct
     const user = requireUser(req);
     const slug = param(req, 'slug');
     const form = body(req);
-    if (form.variable !== undefined) await setReplication(db, user, slug, form.variable, form.mode ?? '', form.target);
+    if (form.variable !== undefined && form.value !== undefined) await setDefault(db, user, slug, form.variable, form.value);
+    else if (form.variable !== undefined) await setReplication(db, user, slug, form.variable, form.mode ?? '', form.target);
     else await setNodeLink(db, user, slug, form.key ?? '', form.target ?? '');
     return reply.redirect(`/blueprint/${slug}#graph`, 303);
   });

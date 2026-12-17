@@ -241,3 +241,18 @@ export function convertType(/** @type {string} */ content, /** @type {string} */
     return block.replace(/^([ \t]*FunctionReference=.*MemberName=")[^"]*"/m, (_, start) => `${start}${op}_${suffix}"`);
   }));
 }
+
+/**
+ * Puts hand-edited text in place of one node. It must still be one node of the same name,
+ * since other nodes' wires point at that name.
+ * @returns {{ content: string, error: string }}
+ */
+export function replaceNode(/** @type {string} */ content, /** @type {string} */ name, /** @type {string} */ text) {
+  const edited = text.replace(/\r\n/g, '\n').trim();
+  const found = parseNodes(edited);
+  if (found.length !== 1 || found[0].raw.trim() !== edited) {
+    return { content, error: 'Keep it to one node, from "Begin Object" to "End Object".' };
+  }
+  if (found[0].name !== name) return { content, error: `Keep the node's name, ${name}: its wires point to it.` };
+  return { content: join(parseNodes(content).map((node) => (node.name === name ? found[0].raw : node.raw))), error: '' };
+}

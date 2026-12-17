@@ -29,6 +29,7 @@
     .then((viewer) => viewer.mountBlueprint(source.value, holder, { height: `${height}px`, title: holder.dataset.title,
       replicated: holder.dataset.replicated, repnotify: holder.dataset.repnotify, type: holder.dataset.type,
       links: JSON.parse(holder.dataset.links || '{}'),
+      defaults: JSON.parse(holder.dataset.defaults || '{}'),
       edit: holder.dataset.edit ? { action: holder.dataset.edit, csrf: holder.dataset.csrf } : undefined,
       save: holder.dataset.base ? { action: holder.dataset.save, csrf: holder.dataset.csrf, base: holder.dataset.base } : undefined,
       // The raw text card shows the blueprint as it is being edited.

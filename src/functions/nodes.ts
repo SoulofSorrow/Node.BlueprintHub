@@ -1,11 +1,14 @@
-// What an editor adds to single nodes: a link to another blueprint, and how variables replicate.
+// What an editor adds to single nodes: a link to another blueprint, and how variables replicate and start.
 import type { Db, Query, Row } from '../libs/db.ts';
 import { AppError, forbidden, notFound } from '../libs/errors.ts';
 import { linkKey, parseNodes } from '../../public/js/viewer/parse.js';
 import { curatedList, getBlueprint, parseNames } from './blueprints.ts';
+import { summarize } from './graph.ts';
 import type { User } from './users.ts';
 
 const MAX_NODE_LINKS = 100;
+const MAX_DEFAULTS = 200;
+const MAX_DEFAULT_LENGTH = 1000;
 
 export interface NodeLink { slug: string; title: string }
 
@@ -91,5 +94,20 @@ export async function setReplication(db: Db, user: User, slug: string, variable:
     if (mode !== 'repnotify') {
       if (links[key]) await saveLink(q, bp, links, key, '');
     } else if (wanted !== undefined) await saveLink(q, bp, links, key, wanted);
+  });
+}
+
+/** Keeps the default value of one variable the graph uses; an empty value removes it. */
+export async function setDefault(db: Db, user: User, slug: string, variable: string, value: string) {
+  const text = value.replace(/\r\n/g, '\n').trim();
+  if (text.length > MAX_DEFAULT_LENGTH) throw new AppError(`A default value holds ${MAX_DEFAULT_LENGTH} characters at most.`);
+  await change(db, user, slug, async (q, bp, content) => {
+    // A map, so that a variable may be called anything, "__proto__" included.
+    const defaults = new Map(Object.entries(stored(bp.variable_defaults)));
+    if (!text) defaults.delete(variable);
+    else if (summarize(content).variables.some((v) => v.name === variable)) defaults.set(variable, text);
+    else throw new AppError('That variable is not in this blueprint.');
+    if (defaults.size > MAX_DEFAULTS) throw new AppError('Too many default values.');
+    await q.run('UPDATE blueprints SET variable_defaults=? WHERE id=?', JSON.stringify(Object.fromEntries(defaults)), bp.id);
   });
 }

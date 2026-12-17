@@ -5,7 +5,7 @@ import { angled, curved, WIRE_STYLES } from './wires.js';
 import { el, helpDialog, setIcon, SVG, tool } from './ui.js';
 import { editor } from './editor.js';
 import { saveImage } from './image.js';
-import { conversions, convertOperator, convertType } from './edit.js';
+import { conversions, convertOperator, convertType, replaceNode } from './edit.js';
 import { eventNode, localCall, look, member, onSelf, pinColour, pinTip, property, replication, unescape, usesReplicated, words } from './kinds.js';
 
 /** @typedef {import('./parse.js').GraphNode} GraphNode */
@@ -125,20 +125,30 @@ function nodeForm(/** @type {{ action: string, csrf: string }} */ edit, /** @typ
 }
 
 /**
- * A window with one node's text and, for those who may edit, its settings.
- * It opens over the page, fullscreen included.
+ * A window with one node's text and, for those who may edit, its settings. For a variable it also
+ * opens without the text, to show just the default value. It opens over the page, fullscreen included.
  * @param {{ links: Record<string, NodeLink>, keyOf: (node: GraphNode) => string, mode: (node: GraphNode) => string,
- *   edit?: { action: string, csrf: string }, leaving: () => void }} about
+ *   defaults: Record<string, string>, target: (node: GraphNode) => Target | undefined,
+ *   apply: (name: string, text: string) => string, edit?: { action: string, csrf: string }, leaving: () => void }} about
  */
-function rawDialog({ links, keyOf, mode, edit, leaving }) {
+function rawDialog({ links, keyOf, mode, defaults, target: leadsTo, apply, edit, leaving }) {
   const dialog = /** @type {HTMLDialogElement} */ (el('gv-raw', '', 'dialog'));
   const title = el('gv-raw-title', '', 'strong');
   const settings = el('gv-raw-settings');
   const text = /** @type {HTMLTextAreaElement} */ (el('code', '', 'textarea'));
-  text.readOnly = true;
   text.spellcheck = false;
   text.setAttribute('aria-label', 'Raw node text');
   const copy = el('btn', 'Copy node', 'button');
+  const change = /** @type {HTMLButtonElement} */ (el('btn', 'Apply changes', 'button'));
+  const problem = el('hint');
+  problem.setAttribute('role', 'alert');
+  change.type = 'button';
+  let shown = '';
+  change.addEventListener('click', () => {
+    problem.textContent = apply(shown, text.value);
+    if (!problem.textContent) dialog.close();
+  });
+  text.addEventListener('input', () => { change.disabled = false; copy.textContent = 'Copy node'; });
   const close = el('btn ghost', 'Close', 'button');
   copy.setAttribute('type', 'button');
   close.setAttribute('type', 'button');
@@ -149,12 +159,48 @@ function rawDialog({ links, keyOf, mode, edit, leaving }) {
     copy.textContent = 'Copied';
   });
   const buttons = el('row');
-  buttons.append(copy, close);
-  dialog.append(title, settings, text, buttons);
+  buttons.append(change, copy, close);
+  dialog.append(title, settings, text, problem, buttons);
   dialog.addEventListener('submit', leaving);
+
+  /** The variable's default: a box to type in for editors, plain text for everyone else. */
+  const defaultValue = (/** @type {GraphNode} */ node, /** @type {boolean} */ unsaved) => {
+    const name = member(node, 'VariableReference');
+    const value = Object.hasOwn(defaults, name) ? defaults[name] : '';
+    const bool = node.pins.find((p) => p.name === name)?.category === 'bool';
+    if (!edit || unsaved) {
+      settings.append(el('gv-raw-default', value ? `Default value: ${value}` : 'Default value: not given', 'div'));
+      return;
+    }
+    const form = nodeForm(edit, { variable: name });
+    const input = /** @type {HTMLInputElement | HTMLSelectElement} */ (el('wide', '', bool ? 'select' : 'input'));
+    input.name = 'value';
+    input.setAttribute('aria-label', 'Default value');
+    if (input instanceof HTMLSelectElement) {
+      for (const [key, label] of [['', 'Not given'], ['true', 'True'], ['false', 'False'], ...(['', 'true', 'false'].includes(value) ? [] : [[value, value]])]) {
+        const option = /** @type {HTMLOptionElement} */ (el('', label, 'option'));
+        option.value = key;
+        input.append(option);
+      }
+    } else {
+      input.maxLength = 1000;
+      input.placeholder = 'Default value, for example 100 or (X=0,Y=0,Z=1)';
+    }
+    input.value = value;
+    form.append(el('', 'Default value', 'span'), input, el('btn ghost', 'Save default', 'button'));
+    settings.append(form, el('hint', 'Copied nodes do not carry it, so it is typed here. It is not pasted into Unreal.'));
+  };
 
   const fill = (/** @type {GraphNode} */ node, /** @type {boolean} */ unsaved) => {
     settings.replaceChildren();
+    const declared = leadsTo(node);
+    if (isVariable(node) && declared) {
+      const go = el('btn ghost', `Go to ${declared.label}`, 'button');
+      go.setAttribute('type', 'button');
+      go.addEventListener('click', () => { dialog.close(); declared.go(); });
+      settings.append(go);
+    }
+    if (isVariable(node)) defaultValue(node, unsaved);
     const key = keyOf(node);
     const link = links[key];
     if (link) {
@@ -166,7 +212,7 @@ function rawDialog({ links, keyOf, mode, edit, leaving }) {
     }
     if (!edit) return;
     if (unsaved) {
-      settings.append(el('hint', 'Save your graph changes to set links or replication.'));
+      settings.append(el('hint', 'Save your graph changes to set defaults, links or replication.'));
       return;
     }
     if (linkKey(node)) {
@@ -208,9 +254,14 @@ function rawDialog({ links, keyOf, mode, edit, leaving }) {
   };
   return {
     dialog,
-    show(/** @type {GraphNode} */ node, unsaved = false) {
-      title.textContent = node.name;
+    /** `brief` shows a variable's name and settings only, without the node's text. */
+    show(/** @type {GraphNode} */ node, unsaved = false, brief = false) {
+      shown = node.name;
+      title.textContent = brief ? member(node, 'VariableReference') : node.name;
+      text.hidden = change.hidden = copy.hidden = brief;
       text.value = node.raw;
+      change.disabled = true;
+      problem.textContent = '';
       copy.textContent = 'Copy node';
       fill(node, unsaved);
       dialog.showModal();
@@ -230,7 +281,7 @@ const store = (/** @type {string} */ value) => { try { localStorage.setItem('bh-
 
 /**
  * @param {{ height?: string, replicated?: string, repnotify?: string, type?: string, links?: Record<string, NodeLink>,
- *   edit?: { action: string, csrf: string },
+ *   defaults?: Record<string, string>, edit?: { action: string, csrf: string },
  *   save?: { action: string, csrf: string, base: string }, onChange?: (content: string) => void,
  *   name?: string, title?: string, local?: boolean, screen?: HTMLElement, find?: (node: GraphNode) => Target | undefined,
  *   whole?: (content: string) => string, changed?: () => boolean, session?: { saved: boolean } }} [options]
@@ -276,7 +327,14 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   // What a node links by: what it calls, or the OnRep function of the variable it uses.
   const keyOf = (/** @type {GraphNode} */ node) => linkKey(node)
     || (mode(node) === 'repnotify' ? `notify:${member(node, 'VariableReference')}` : '');
-  const raw = rawDialog({ links, keyOf, mode, edit: options.edit,
+  const raw = rawDialog({ links, keyOf, mode, edit: options.edit, defaults: options.defaults ?? {},
+    // Both are read only once the window is open, after the graph and its editor exist.
+    target: (node) => target(node),
+    apply: (name, text) => {
+      const result = replaceNode(editing.content(), name, text);
+      if (!result.error) editing.change(result.content);
+      return result.error;
+    },
     leaving: () => { try { sessionStorage.setItem(viewKey, JSON.stringify([scale, x, y])); } catch { /* not kept */ } } });
   const controls = helpDialog(Boolean(options.save || options.local));
   help.addEventListener('click', () => controls.showModal());
@@ -493,6 +551,8 @@ export function mount(/** @type {string} */ content, /** @type {HTMLElement} */ 
   frame.addEventListener('dblclick', (event) => {
     const index = nodeAt(event);
     if (index < 0) return;
+    // A variable shows its default value.
+    if (isVariable(nodes[index])) return raw.show(nodes[index], editing.dirty(), true);
     // A call to something in this blueprint goes there, as in the editor.
     const local = target(nodes[index]);
     if (local) return local.go();

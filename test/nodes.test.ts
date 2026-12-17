@@ -64,3 +64,30 @@ End Object
     await close();
   }
 });
+
+test('editors give variables a default value, which the page lists and forks keep', async () => {
+  const { app, close } = await setup();
+  try {
+    const owner = await registered(app, 'owner');
+    const other = await registered(app, 'other');
+    const slug = await created(owner, { content: `Begin Object Class=/Script/BlueprintGraph.K2Node_VariableGet Name="V"
+   VariableReference=(MemberName="Health",bSelfContext=True)
+End Object
+` });
+    const node = `/blueprint/${slug}/node`;
+    assert.equal((await other.post(node, { variable: 'Health', value: '5' })).statusCode, 403);
+    assert.equal((await owner.post(node, { variable: 'Armour', value: '5' })).statusCode, 400);
+    assert.equal((await owner.post(node, { variable: 'Health', value: 'x'.repeat(1001) })).statusCode, 400);
+    assert.equal((await owner.post(node, { variable: 'Health', value: '<b>100</b>' })).statusCode, 303);
+    const page = (await client(app).get(`/blueprint/${slug}`)).body;
+    assert.match(page, /default<\/span> <code>&lt;b&gt;100&lt;\/b&gt;<\/code>/);
+
+    const forked = await other.post(`/blueprint/${slug}/fork`, {});
+    assert.match((await other.get(String(forked.headers.location))).body, /default<\/span> <code>/);
+
+    await owner.post(node, { variable: 'Health', value: ' ' });
+    assert.doesNotMatch((await client(app).get(`/blueprint/${slug}`)).body, /default<\/span>/);
+  } finally {
+    await close();
+  }
+});

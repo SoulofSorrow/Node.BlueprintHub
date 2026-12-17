@@ -45,9 +45,10 @@
 ## Graph viewer extras
 
 - Watermark, curved or angled wires, fullscreen and reset icons
-- Double right-click a node for its raw text; a card shows the whole paste
+- Double right-click a node to read or edit its raw text; a card shows the whole paste
 - Link function calls, casts and library macros to other blueprints
 - Mark variables as replicated or RepNotify, with a link to the OnRep function
+- Default values for variables, typed by the author: double-click a variable node, listed under "What this graph needs"
 - Right-click operator nodes to convert the comparison or the pin type
 - Graph editor: move, wire, delete and paste nodes, undo and redo, save as a new version
 - "?" button listing the controls

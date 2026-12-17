@@ -239,9 +239,9 @@ export async function forkBlueprint(db: Db, user: User, slug: string) {
     const copy = newSlug();
     const { id } = await q.run(
       `INSERT INTO blueprints (slug, user_id, project_id, title, type, ue_version, class_tag, description,
-        visibility, content_hash, created_at, updated_at, video_url, forked_from, replicated, node_links, repnotify) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+        visibility, content_hash, created_at, updated_at, video_url, forked_from, replicated, node_links, repnotify, variable_defaults) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       copy, user.id, projectId, source.title, source.type, source.ue_version, source.class_tag, source.description,
-      visibility, source.content_hash, now, now, source.video_url, source.id, source.replicated, source.node_links, source.repnotify);
+      visibility, source.content_hash, now, now, source.video_url, source.id, source.replicated, source.node_links, source.repnotify, source.variable_defaults);
     await q.run('INSERT INTO blueprint_versions (blueprint_id, version, content, user_id, reason, created_at) VALUES (?,1,?,?,?,?)',
       id, content, user.id, `Forked from version ${source.current_version}`, now);
     await saveIndex(q, id, source.title, source.description, source.tags ? source.tags.split(',') : []);

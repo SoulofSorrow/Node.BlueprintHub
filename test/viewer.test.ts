@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { replaceNode } from '../public/js/viewer/edit.js';
 import { look, pinTip, replication, usesReplicated, words } from '../public/js/viewer/kinds.js';
 import { linkKey, parseNodes } from '../public/js/viewer/parse.js';
 import { angled } from '../public/js/viewer/wires.js';
@@ -102,4 +103,15 @@ test('the viewer modules load together', async () => {
   // Catches a missing export, which type checking does not see in these files.
   const viewer = await import(new URL('../public/js/viewer/main.js', import.meta.url).href);
   assert.equal(typeof viewer.mount, 'function');
+});
+
+test('hand-edited node text replaces only that node', () => {
+  const graph = 'Begin Object Class=/Script/A.K2Node_Knot Name="A"\n   NodePosX=1\nEnd Object\nBegin Object Class=/Script/A.K2Node_Knot Name="B"\nEnd Object\n';
+  const edited = 'Begin Object Class=/Script/A.K2Node_Knot Name="A"\r\n   NodePosX=9\r\nEnd Object\r\n';
+  assert.equal(replaceNode(graph, 'A', edited).content, graph.replace('NodePosX=1', 'NodePosX=9'));
+  for (const bad of ['', 'hello', `${edited}junk`, edited + edited, edited.replace('Name="A"', 'Name="C"')]) {
+    const result = replaceNode(graph, 'A', bad);
+    assert.ok(result.error);
+    assert.equal(result.content, graph);
+  }
 });

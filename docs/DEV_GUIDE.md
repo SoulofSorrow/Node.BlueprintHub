@@ -145,6 +145,9 @@ Append a new entry to `libs/migrations.ts`. Never edit a shipped one.
 ## Replication and operator menu
 
 - `replicated` and `repnotify` are comma lists of variable names; a variable notifies only if it is in both.
+- `variable_defaults` is JSON of variable name to text, set with `setDefault`. It is typed by hand because the
+  clipboard text has no class defaults, and it is never written into the graph text.
+- `replaceNode` (`edit.js`) applies hand-edited raw text: one node, same name, since wires point at names.
 - Node link keys: `call:Parent.Member`, `cast:Class`, `macro:Name` (engine macros excluded), `notify:Variable`.
 - `conversions`, `convertOperator` and `convertType` in `public/js/viewer/edit.js` follow `K2Node_PromotableOperator.cpp`. Unlike the engine, a pin conversion gives every input the same type.
 

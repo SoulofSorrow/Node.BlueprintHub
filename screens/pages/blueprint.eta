@@ -53,7 +53,7 @@
 
 <textarea id="graph-source" hidden readonly><%= it.version.content %></textarea>
 <div class="graph-box">
-  <div id="graph" data-height="600" data-title="<%= bp.title %>" data-type="<%= it.bp.type %>" data-replicated="<%= it.bp.replicated %>" data-repnotify="<%= it.bp.repnotify %>" data-links="<%= JSON.stringify(it.nodeLinks) %>"<% if (bp.canEdit) { %> data-edit="<%= base %>/node" data-csrf="<%= it.csrf %>"<% } %><% if (bp.canEdit && it.version.version === bp.current_version) { %> data-save="<%= base %>/graph" data-base="<%= bp.current_version %>"<% } %>></div>
+  <div id="graph" data-height="600" data-title="<%= bp.title %>" data-type="<%= it.bp.type %>" data-replicated="<%= it.bp.replicated %>" data-repnotify="<%= it.bp.repnotify %>" data-defaults="<%= it.bp.variable_defaults %>" data-links="<%= JSON.stringify(it.nodeLinks) %>"<% if (bp.canEdit) { %> data-edit="<%= base %>/node" data-csrf="<%= it.csrf %>"<% } %><% if (bp.canEdit && it.version.version === bp.current_version) { %> data-save="<%= base %>/graph" data-base="<%= bp.current_version %>"<% } %>></div>
   <div id="graph-resize" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Drag or use arrow keys to change graph height"></div>
 </div>
 <div class="row">
@@ -103,13 +103,14 @@
 
 <% const s = it.summary; %>
 <% const linked = (key) => Object.hasOwn(it.nodeLinks, key) ? it.nodeLinks[key] : null; %>
+<% const defaults = JSON.parse(it.bp.variable_defaults); %>
 <% const plain = (n) => n.replace(/[ _]/g, '').toLowerCase(); %>
 <% const listed = (list, name) => String(list).split(',').some((n) => plain(n) === plain(name)); %>
 <% if (s.macros.length || s.casts.length || s.variables.length || s.functions.length || s.events.length || s.assets.length || s.modules.length) { %>
 <details class="panel fold" id="needs" open>
   <summary><h2>What this graph needs</h2></summary>
   <div class="needs">
-    <% if (s.variables.length) { %><div><h3>Variables</h3><ul><% s.variables.forEach((v) => { %><li><code><%= v.name %></code> <span class="hint"><%= v.type %> · <%= v.get %> get, <%= v.set %> set</span><% if (listed(it.bp.replicated, v.name)) { %><% if (listed(it.bp.repnotify, v.name)) { %> <span class="hint">· RepNotify</span> <code>OnRep_<%= v.name %></code><% const to = linked('notify:' + v.name); if (to) { %> <a href="/blueprint/<%= to.slug %>" target="_blank" rel="noopener"><%= to.title %> ↗</a><% } %><% } else { %> <span class="hint">· Replicated</span><% } %><% } %></li><% }) %></ul></div><% } %>
+    <% if (s.variables.length) { %><div><h3>Variables</h3><ul><% s.variables.forEach((v) => { %><li><code><%= v.name %></code> <span class="hint"><%= v.type %> · <%= v.get %> get, <%= v.set %> set</span><% if (Object.hasOwn(defaults, v.name)) { %> <span class="hint">· default</span> <code><%= defaults[v.name] %></code><% } %><% if (listed(it.bp.replicated, v.name)) { %><% if (listed(it.bp.repnotify, v.name)) { %> <span class="hint">· RepNotify</span> <code>OnRep_<%= v.name %></code><% const to = linked('notify:' + v.name); if (to) { %> <a href="/blueprint/<%= to.slug %>" target="_blank" rel="noopener"><%= to.title %> ↗</a><% } %><% } else { %> <span class="hint">· Replicated</span><% } %><% } %></li><% }) %></ul></div><% } %>
     <% if (s.events.length) { %><div><h3>Events</h3><ul><% s.events.forEach((e) => { %><li><code><%= e %></code></li><% }) %></ul></div><% } %>
     <% if (s.functions.length) { %><div><h3>Functions called</h3><ul><% s.functions.forEach((f) => { %><li><code><%= f.name %></code><% if (f.uses > 1) { %> <span class="hint">× <%= f.uses %></span><% } %><% const to = linked('call:' + f.name); if (to) { %> <a href="/blueprint/<%= to.slug %>" target="_blank" rel="noopener"><%= to.title %> ↗</a><% } %></li><% }) %></ul></div><% } %>
     <% if (s.macros.length) { %><div><h3>Macros used</h3><ul><% s.macros.forEach((f) => { %><li><code><%= f.name %></code><% if (f.uses > 1) { %> <span class="hint">× <%= f.uses %></span><% } %><% const to = linked('macro:' + f.name); if (to) { %> <a href="/blueprint/<%= to.slug %>" target="_blank" rel="noopener"><%= to.title %> ↗</a><% } %></li><% }) %></ul></div><% } %>
