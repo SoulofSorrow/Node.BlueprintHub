@@ -195,7 +195,7 @@ Next release:
   `public/js/globals.d.ts` for `window.bhTheme`).
 - Compose publishes the port on `127.0.0.1` only. Set `BIND_ADDRESS=0.0.0.0` if clients connect without a
   proxy on the same host.
-- CI in `.github/workflows/ci.yml` (lint, types, tests on Node 22 and 24, image to GHCR), Dependabot, and
+- CI in `.github/workflows/ci.yml` (lint, types, tests on Node 22 and 24, image to GHCR: `latest` and the commit SHA from `main`, the version from `v*` tags), Dependabot, and
   Biome as linter (`npm run lint`). Node 22.18 or newer is enough.
 
 ## Graph viewer and engine style
