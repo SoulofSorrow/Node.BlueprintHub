@@ -1,45 +1,7 @@
 /** Reads Unreal clipboard text into nodes. Used by the summary, the version diff and the thumbnail. */
-export interface Pin { name: string; output: boolean; category: string; links: string[]; }
-export interface GraphNode {
-  name: string; cls: string; id: string; x: number; y: number;
-  /** Every line of the block, trimmed, nested objects included. */
-  lines: string[]; pins: Pin[];
-}
+import { parseNodes } from '../../public/js/viewer/parse.js';
 
-export function parseNodes(content: string): GraphNode[] {
-  const nodes: GraphNode[] = [];
-  let depth = 0;
-  let node: GraphNode | undefined;
-  for (const raw of content.split('\n')) {
-    const line = raw.trim();
-    if (line.startsWith('Begin Object')) {
-      if (depth++ === 0) {
-        const name = /\bName="([^"]*)"/.exec(line)?.[1] ?? `node_${nodes.length}`;
-        node = { name, cls: /\bClass=([^\s]+)/.exec(line)?.[1]?.split('.').pop() ?? '', id: name, x: 0, y: 0, lines: [], pins: [] };
-        nodes.push(node);
-        continue;
-      }
-    } else if (line === 'End Object') {
-      if (depth > 0 && --depth === 0) node = undefined;
-      if (depth === 0) continue;
-    }
-    if (!node || !line) continue;
-    node.lines.push(line);
-    if (depth !== 1) continue;
-    if (line.startsWith('NodePosX=')) node.x = Number(line.slice(9)) || 0;
-    else if (line.startsWith('NodePosY=')) node.y = Number(line.slice(9)) || 0;
-    else if (line.startsWith('NodeGuid=')) node.id = line.slice(9);
-    else if (line.startsWith('CustomProperties Pin')) {
-      node.pins.push({
-        name: /PinName="([^"]*)"/.exec(line)?.[1] ?? '',
-        output: line.includes('Direction="EGPD_Output"'),
-        category: /PinType\.PinCategory="([^"]*)"/.exec(line)?.[1] ?? '',
-        links: [...(/LinkedTo=\(([^)]*)\)/.exec(line)?.[1] ?? '').matchAll(/(?:^|,)([^\s,]+) [0-9A-Fa-f]+/g)].map((m) => m[1]),
-      });
-    }
-  }
-  return nodes;
-}
+export { parseNodes };
 
 /** Content paths outside /Script and /Engine: the project's own and plugin assets. */
 export function assetRefs(content: string) {

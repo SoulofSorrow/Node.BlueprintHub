@@ -2,7 +2,7 @@
 
 Share Unreal Engine graphs: copy nodes in the editor, paste them on the site, send a link.
 Star, fork, discuss and collect them, edit them together, and embed them in other pages.
-A Node.js rewrite inspired by [blueprintUE](https://blueprintue.com), using its MIT-licensed graph viewer.
+Built on Node.js. The graph viewer in `public/vendor/graph-render/` is MIT-licensed; keep its `LICENSE` file with it.
 
 See [FEATURES.md](FEATURES.md) and [CHANGELOG.md](CHANGELOG.md).
 

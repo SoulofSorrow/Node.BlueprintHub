@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title><%= it.title %> · BlueprintHub</title>
-  <link rel="stylesheet" href="/static/vendor/bue-render/render.css">
+  <link rel="stylesheet" href="/static/vendor/graph-render/render.css">
+  <link rel="stylesheet" href="/static/css/viewer.css">
   <link rel="stylesheet" href="/static/css/site.css">
 </head>
 <body class="embed-page">
@@ -16,7 +17,7 @@
     <span class="hint">by <%= it.bp.author %> · UE <%= it.bp.ue_version %></span>
     <button type="button" class="btn small" id="copy-graph">Copy nodes</button>
   </div>
-  <script src="/static/vendor/bue-render/render.js"></script>
+  <script src="/static/vendor/graph-render/render.js"></script>
   <script src="/static/js/graph-viewer.js"></script>
 </body>
 </html>

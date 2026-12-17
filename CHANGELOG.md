@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Removed the third-party footer credit and notice file; the graph viewer now lives in `public/vendor/graph-render/` with its MIT licence.
+- Scrolling over a graph now zooms it, with no Ctrl key needed.
+- First part of our own graph viewer, tried with `?viewer=new`: engine-style nodes with a "Target is …" line.
+
 ## 0.2.0: social (2026-12-16)
 
 - Stars and forks, filed in your own categories; comments; most starred and most discussed lists.

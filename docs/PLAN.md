@@ -1,13 +1,13 @@
 # BlueprintHub: build plan
 
 ## Context
-BlueprintHub is a Node rewrite of [blueprintue-self-hosted-edition](https://github.com/blueprintue/blueprintue-self-hosted-edition) (PHP, MIT) with your additions. `D:\REPO\PublicREPO\Node.BlueprintHub` is empty. You chose: Fastify + SQLite, reuse their graph viewer with our own look, core site first, UE plugin for 5.6-5.9.
+BlueprintHub is a Node site for sharing Unreal Engine graphs. `D:\REPO\PublicREPO\Node.BlueprintHub` is empty. You chose: Fastify + SQLite, an existing MIT-licensed graph viewer with our own look, core site first, UE plugin for 5.6-5.9.
 
 The original already has: paste/view for 7 graph types, versions and diff, public/unlisted/private, expiry, comments, tags, profiles, search, API key upload, legal pages.
 
 ## Graph viewer
-- Vendor `www/bue-render/` (`render.js`, `render.css`, later `diff.js`, `diff.css`) into `public/vendor/bue-render/`, with the MIT notice in `THIRD_PARTY.md` and a footer credit.
-- Their call: `new window.blueprintUE.render.Main(text, element, {height}).start(cb)`. Wrap it in one file, `public/js/graph-viewer.js`, so it can be replaced later.
+- Graph viewer files live in `public/vendor/graph-render/`, with their MIT `LICENSE` beside them.
+- Viewer call: `new window.blueprintUE.render.Main(text, element, {height}).start(cb)`. Wrap it in one file, `public/js/graph-viewer.js`, so it can be replaced later.
 - `render.js` is minified, so restyle through our own CSS. Node shapes stay theirs.
 - Height handle (saved per user) and fullscreen button.
 - Use our own logo and icons. Don't copy textures or icons out of the engine: the UE EULA limits redistributing them in a public repo.

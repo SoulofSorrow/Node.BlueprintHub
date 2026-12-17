@@ -23,7 +23,8 @@
   <% if (it.user) { %><meta name="signed-in" content="1"><% } %>
   <link rel="icon" href="/static/img/logo.svg" type="image/svg+xml">
   <script src="/static/js/theme.js"></script>
-  <% if (it.graph) { %><link rel="stylesheet" href="/static/vendor/bue-render/render.css"><% } %>
+  <% if (it.graph) { %><link rel="stylesheet" href="/static/vendor/graph-render/render.css"><% } %>
+  <% if (it.graph) { %><link rel="stylesheet" href="/static/css/viewer.css"><% } %>
   <link rel="stylesheet" href="/static/css/site.css">
 </head>
 <body>
@@ -64,7 +65,6 @@
     <div>
       <strong>BlueprintHub</strong>
       <p>Share Unreal Engine graphs. Not affiliated with Epic Games; Unreal Engine is their trademark.</p>
-      <p>Graph viewer from <a href="https://github.com/blueprintue/blueprintue-self-hosted-edition" rel="noopener">blueprintUE</a> (MIT).</p>
     </div>
     <div class="links">
       <a href="/how-to">How to</a>
@@ -77,7 +77,7 @@
   </footer>
   <script src="/static/js/app.js"></script>
   <% if (it.graph) { %>
-    <script src="/static/vendor/bue-render/render.js"></script>
+    <script src="/static/vendor/graph-render/render.js"></script>
     <script src="/static/js/graph-viewer.js"></script>
   <% } %>
 </body>

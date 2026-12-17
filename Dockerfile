@@ -8,7 +8,7 @@ COPY src ./src
 COPY screens ./screens
 COPY public ./public
 COPY scripts ./scripts
-COPY CHANGELOG.md THIRD_PARTY.md tsconfig.json ./
+COPY CHANGELOG.md tsconfig.json ./
 RUN mkdir /data && chown node:node /data
 USER node
 VOLUME /data

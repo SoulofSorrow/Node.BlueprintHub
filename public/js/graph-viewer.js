@@ -20,11 +20,23 @@
     localStorage.setItem('bh-graph-height', String(height));
   }
 
-  try {
-    new window.blueprintUE.render.Main(source.value, holder, { height: `${height}px` }).start();
-  } catch (error) {
+  // Our own viewer is being built (docs/VIEWER_PLAN.md): ?viewer=new tries it.
+  const failed = (error) => {
     console.error(error);
     holder.textContent = 'This graph could not be drawn. You can still copy the nodes.';
+  };
+  if (new URLSearchParams(window.location.search).get('viewer') === 'new') {
+    const image = document.getElementById('graph-image');
+    if (image) image.hidden = true; // not built yet
+    import('/static/js/viewer/main.js')
+      .then((viewer) => viewer.mount(source.value, holder, { height: `${height}px` }))
+      .catch(failed);
+  } else {
+    try {
+      new window.blueprintUE.render.Main(source.value, holder, { height: `${height}px` }).start();
+    } catch (error) {
+      failed(error);
+    }
   }
 
   const handle = document.getElementById('graph-resize');
